@@ -132,7 +132,8 @@ SCOPES.forEach(s=>provider.addScope(s));
 provider.setCustomParameters({prompt:"consent",access_type:"offline",include_granted_scopes:"true"});
 
 const API="https://codepro-gateway-production.up.railway.app";
-const state={token:null,user:null,history:[],service:"gmail",model:"open_isaiah"};
+const state={token:null,user:null,history:[],service:"gmail",model:"open_isaiah",mobileClientId:(localStorage.getItem("isaiahai-mobile-client-id")||"")};
+if(!state.mobileClientId){state.mobileClientId=(crypto.randomUUID?crypto.randomUUID():("mobile-"+Date.now()+"-"+Math.random().toString(36).slice(2)));localStorage.setItem("isaiahai-mobile-client-id",state.mobileClientId);}
 
 const $=id=>document.getElementById(id);
 const authStatus=$("authStatus"),authEmail=$("authEmail"),googleBtn=$("googleBtn"),workspace=$("workspace"),wsContent=$("wscontent"),wsStatus=$("workspaceStatus");
@@ -343,7 +344,7 @@ async function send(){
    history[index].images=history[index].images.slice(0,remainingHistoryImages);
    remainingHistoryImages-=history[index].images.length;
   }
-  const body={model:state.model,message:text,history:history,images:images,searchWebEnabled:true,showThinking:true,reasoningMode:state.model==="isaiahai_7_super"?"auto":"thinking",reasoningEffort:state.model==="isaiahai_7_super"?"low":"medium",workspaceContext,stream:true,mobileChat:true,systemInstruction:ISAIAH_MOBILE_SYSTEM};
+  const body={model:state.model,message:text,history:history,images:images,mobileClientId:state.mobileClientId,searchWebEnabled:true,showThinking:true,reasoningMode:state.model==="isaiahai_7_super"?"auto":"thinking",reasoningEffort:state.model==="isaiahai_7_super"?"low":"medium",workspaceContext,stream:true,mobileChat:true,systemInstruction:ISAIAH_MOBILE_SYSTEM};
   if(state.model==="open_isaiah")body.systemInstruction=workspacePrompt();
   const res=await fetch(API+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
   if(!res.ok){const data=await res.json().catch(()=>({}));throw new Error(data.error||data.message||"IsaiahAI returned an error.");}
