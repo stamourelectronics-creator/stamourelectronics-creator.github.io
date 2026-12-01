@@ -23,10 +23,24 @@ header{height:64px;display:flex;align-items:center;gap:10px;padding:0 14px;borde
 #messages{display:flex;flex-direction:column;gap:13px}.msg{max-width:94%;padding:13px 15px;border:1px solid #252b3a;border-radius:18px;line-height:1.62;white-space:pre-wrap;overflow-wrap:anywhere}.user{align-self:flex-end;background:linear-gradient(135deg,#252c46,#1d2234);border-color:#394568}.assistant{align-self:flex-start;background:linear-gradient(145deg,#171a24,#12151e)}.label{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#aebaff;margin-bottom:6px;font-weight:700}.workspace-warning{padding:9px 11px;border-radius:10px;background:#251f10;border:1px solid #5d4c22;color:#e9d9a6;font-size:11px;line-height:1.45}
 .composer{position:fixed;bottom:0;left:0;right:0;padding:10px 13px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#08090d 20%);z-index:10}.compose-inner{max-width:930px;margin:auto;display:flex;gap:8px;align-items:flex-end;background:#151925;border:1px solid #353c51;border-radius:20px;padding:8px;box-shadow:0 15px 55px #0009}#prompt{flex:1;resize:none;max-height:150px;min-height:44px;border:0;outline:0;background:transparent;color:#fff;padding:11px 8px;line-height:1.4}.send{width:45px;height:45px;border:0;border-radius:15px;background:linear-gradient(145deg,#f1cc78,#d99d3d);color:#17120a;font-size:21px;font-weight:800}.attach-image{width:42px;height:44px;flex:0 0 42px;border:1px solid #353c51;border-radius:14px;background:#20243a;color:#dbe4ff;font-size:22px}.image-previews{max-width:930px;margin:0 auto 7px;display:flex;gap:7px;overflow-x:auto;padding:2px}.image-previews[hidden]{display:none!important}.image-preview{position:relative;width:58px;height:58px;flex:0 0 58px;border:1px solid #47516b;border-radius:12px;overflow:hidden;background:#151925}.image-preview img{width:100%;height:100%;object-fit:cover}.image-preview button{position:absolute;right:2px;top:2px;width:19px;height:19px;border:0;border-radius:50%;background:#090a10dd;color:#fff;font-size:13px;line-height:18px;padding:0}.msg-images{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}.msg-images img{max-width:190px;max-height:190px;border-radius:12px;border:1px solid #39415f;object-fit:contain}.status{font-size:12px;color:#a9b3cb;text-align:center;min-height:21px;padding-top:7px;display:flex;align-items:center;justify-content:center;gap:8px}.status.busy:before{content:"";width:7px;height:7px;border-radius:50%;background:#8ea6ff;box-shadow:0 0 12px #8ea6ff;animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.35;transform:scale(.7)}}
 @media(max-width:700px){.layout{display:block}aside{position:fixed;z-index:19;inset:64px auto 0 0;width:min(285px,85vw);transform:translateX(-105%);transition:transform .24s ease;box-shadow:20px 0 60px #0008}.layout.nav-open aside{transform:translateX(0)}main{padding:10px 11px 150px}.welcome{padding:22px 7px 16px}.pill{display:none}.wsgrid{grid-template-columns:repeat(2,1fr)}.toolbar{position:sticky;top:64px;z-index:8;background:#090a10ed;padding:7px 0}.authbar{align-items:flex-start}.google{padding:8px 9px}.msg{max-width:97%}}
+
+/* IsaiahAI Mobile v7 chat-first redesign */
+.install-sheet{position:fixed;inset:auto 10px calc(10px + env(safe-area-inset-bottom)) 10px;z-index:100;background:transparent}.install-card{display:grid;grid-template-columns:42px 1fr auto;gap:11px;align-items:center;padding:12px;border:1px solid #ffffff18;border-radius:20px;background:rgba(24,27,39,.88);backdrop-filter:blur(28px) saturate(160%);box-shadow:0 18px 60px #000b}.install-mark{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#9db8ff,#8d68e8);font-weight:900}.install-copy strong{display:block;font-size:12px}.install-copy span{display:block;color:#9ba6ba;font-size:10px;line-height:1.4;margin-top:3px}.install-primary,.premium-btn{border:1px solid #ffffff22;border-radius:12px;background:linear-gradient(135deg,#9eb9ff,#aa8df0);color:#101525;font-weight:850;padding:9px 11px;white-space:nowrap}.install-later{position:absolute;right:8px;top:-8px;width:23px;height:23px;border:1px solid #ffffff1a;border-radius:50%;background:#151925;color:#aeb8ca;font-size:13px}.plan-card{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding:12px 13px;border:1px solid #ffffff12;border-radius:17px;background:linear-gradient(145deg,#151a28,#10131d);box-shadow:0 8px 28px #0003}.plan-card>div{min-width:0}.plan-eyebrow{display:block;font-size:8px;letter-spacing:1.6px;color:#9b8cf0;font-weight:850}.plan-card strong{display:block;font-size:13px;margin-top:3px}.plan-card small{display:block;color:#8d98ac;font-size:9px;line-height:1.4;margin-top:3px}.premium-btn{font-size:10px;background:linear-gradient(135deg,#f2d48b,#e0aa55);padding:9px 10px}.model-caption{font-size:10px;font-weight:850;color:#9da8bc;letter-spacing:.3px;flex:none}.toolbar{position:sticky;top:0;z-index:12;margin:0 0 10px;padding:7px 0;background:rgba(8,9,13,.78);backdrop-filter:blur(22px);border-bottom:1px solid #ffffff0d}.toolbar select{appearance:none;background:rgba(24,28,40,.86);border:1px solid #ffffff16;border-radius:999px;padding:8px 30px 8px 12px;font-size:11px;box-shadow:inset 0 1px #ffffff08}.toolbar .secondary{display:none}#messages{gap:18px}.msg{max-width:96%;border-radius:20px;padding:12px 14px;border-color:#ffffff0d;box-shadow:0 5px 20px #0002}.assistant{background:transparent;border-color:transparent;box-shadow:none;padding-left:3px}.user{background:#20263a;border-color:#394568}.label{font-size:8px;letter-spacing:1.2px;color:#9eabca}.composer{padding-top:14px;background:linear-gradient(transparent,#08090d 28%)}.compose-inner{border-radius:23px;background:rgba(21,25,37,.9);backdrop-filter:blur(24px);border-color:#ffffff18;box-shadow:0 12px 45px #000a}.send{background:linear-gradient(145deg,#b4c8ff,#a88de9);color:#101525}.welcome{padding:24px 8px 14px}.welcome h1{font-size:30px}.authbar,.workspace{display:none!important}@media(max-width:700px){main{padding:6px 10px 145px}.install-card{grid-template-columns:38px 1fr;}.install-mark{width:38px;height:38px}.install-primary{grid-column:2;justify-self:start}.plan-card{align-items:flex-start}.premium-btn{margin-top:2px}.pill{display:none}}
 </style>
 </head>
 <body>
 <header><button id="menuBtn" class="iconbtn" aria-label="Open menu">☰</button><div class="brand"><div class="logo">I</div><span>IsaiahSearch</span></div><span class="pill">MOBILE EDITION</span><button id="workspaceBtn" class="iconbtn" aria-label="Workspace">▦</button></header>
+<div id="installSheet" class="install-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+  <div class="install-card">
+    <div class="install-mark">I</div>
+    <div class="install-copy">
+      <strong id="installTitle">Add IsaiahAI to your Home Screen</strong>
+      <span id="installText">Install IsaiahAI as a Home Screen app for the full mobile chat experience. Once installed, this message will stay hidden.</span>
+    </div>
+    <button id="installBtn" class="install-primary">Add to Home Screen</button>
+    <button id="installLater" class="install-later">Not now</button>
+  </div>
+</div>
 <div class="layout" id="layout">
 <aside>
 <button class="sideNew" id="sideNew">＋ &nbsp; New chat</button>
@@ -43,6 +57,14 @@ header{height:64px;display:flex;align-items:center;gap:10px;padding:0 14px;borde
 </aside>
 <main>
 <section class="welcome" id="welcome"><div class="logo" style="width:54px;height:54px;border-radius:18px;margin:auto;font-size:24px">I</div><h1>Your AI, on the go.</h1><p>Use every IsaiahAI model from one mobile chat, then connect your Google Workspace account when you want IsaiahAI to read or change your Gmail, Calendar, Docs, Slides, Tasks, and Chat.</p></section>
+<section class="plan-card">
+  <div>
+    <span class="plan-eyebrow">ISAIAHAI MOBILE</span>
+    <strong>Free plan · 500K tokens</strong>
+    <small>120 messages/day · 5 bigger-model messages · 8 requests/min · 20 web searches/day</small>
+  </div>
+  <button id="premiumBtn" class="premium-btn">Premium · $10/mo</button>
+</section>
 
 <section class="authbar">
 <div class="authcopy"><strong id="authStatus">Google Workspace: Not Connected</strong><span id="authEmail">Sign in to enable Workspace tools.</span></div>
@@ -62,7 +84,7 @@ header{height:64px;display:flex;align-items:center;gap:10px;padding:0 14px;borde
 <div class="wscontent" id="wscontent"></div>
 </section>
 
-<div class="toolbar"><select id="model" aria-label="Choose AI model">
+<div class="toolbar"><div class="model-caption">IsaiahAI</div><select id="model" aria-label="Choose AI model">
 <option value="open_isaiah">Open-Isaiah · Workspace</option>
 <option value="isaiahai_7_super">IsaiahAI 7.0 SUPER</option>
 <option value="isaiah_codepro">IsaiahAI CodePro</option>
@@ -303,7 +325,7 @@ async function renderWorkspace(){
 document.querySelectorAll(".service").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".service").forEach(x=>x.classList.remove("active"));b.classList.add("active");state.service=b.dataset.service;renderWorkspace()}));
 $("workspaceBtn").addEventListener("click",()=>{if(!state.token){alert("Sign in with Google first.");return}workspace.scrollIntoView({behavior:"smooth"});});
 function syncModel(m){state.model=m;modelEl.value=m;document.querySelectorAll(".modelList button").forEach(b=>b.classList.toggle("active",b.dataset.model===m))}
-modelEl.addEventListener("change",()=>syncModel(modelEl.value));document.querySelectorAll(".modelList button").forEach(b=>b.addEventListener("click",()=>syncModel(b.dataset.model)));syncModel("open_isaiah");
+modelEl.addEventListener("change",()=>syncModel(modelEl.value));document.querySelectorAll(".modelList button").forEach(b=>b.addEventListener("click",()=>syncModel(b.dataset.model)));syncModel("isaiah_5_3");
 
 async function send(){
  const images=pendingImages.splice(0);
@@ -321,7 +343,7 @@ async function send(){
    history[index].images=history[index].images.slice(0,remainingHistoryImages);
    remainingHistoryImages-=history[index].images.length;
   }
-  const body={model:state.model,message:text,history:history,images:images,searchWebEnabled:true,showThinking:true,reasoningMode:state.model==="isaiahai_7_super"?"auto":"thinking",reasoningEffort:state.model==="isaiahai_7_super"?"low":"medium",workspaceContext,stream:true};
+  const body={model:state.model,message:text,history:history,images:images,searchWebEnabled:true,showThinking:true,reasoningMode:state.model==="isaiahai_7_super"?"auto":"thinking",reasoningEffort:state.model==="isaiahai_7_super"?"low":"medium",workspaceContext,stream:true,mobileChat:true,systemInstruction:ISAIAH_MOBILE_SYSTEM};
   if(state.model==="open_isaiah")body.systemInstruction=workspacePrompt();
   const res=await fetch(API+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
   if(!res.ok){const data=await res.json().catch(()=>({}));throw new Error(data.error||data.message||"IsaiahAI returned an error.");}
