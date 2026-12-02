@@ -1,8 +1,8 @@
 {
   "name": "isaiahsearch-browser",
   "productName": "IsaiahSearch",
-  "version": "1.6.19",
-  "description": "IsaiahSearch desktop browser and IsaiahAI agent for Windows and Ubuntu, with reliable chat streaming, persistent Google sign-in, Claude Fable 5.2 heavy-task routing, and safe in-place installer upgrades.",
+  "version": "1.6.20",
+  "description": "IsaiahSearch desktop browser and IsaiahAI agent for Windows and Ubuntu, with clearer command approval diagnostics and corrected PowerShell command validation.",
   "main": "main.cjs",
   "license": "UNLICENSED",
   "scripts": {
