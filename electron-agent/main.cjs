@@ -1017,11 +1017,18 @@ function validateWorkspaceCommand(payload) {
 }
 
 function validateWorkspaceCommandBatch(payload) {
-  const commands = Array.isArray(payload && payload.commands)
+  const supplied = Array.isArray(payload && payload.commands)
     ? payload.commands
     : (typeof (payload && payload.command) === 'string' ? [payload.command] : []);
+  // Some model responses put multiple physical lines inside one fenced command block.
+  // Treat each non-empty line as a separate command so the native approval dialog
+  // can display and approve every executable line explicitly.
+  const commands = supplied.flatMap(value =>
+    String(value == null ? '' : value).split(/\\r\\n|\\n|\\r|\\u2028|\\u2029/)
+      .map(line => line.trim()).filter(Boolean)
+  );
   if (!commands.length || commands.length > 100) {
-    throw new Error('A command batch must contain between one and one hundred separate commands.');
+    throw new Error('A command batch must contain between one and one hundred non-empty command lines.');
   }
   const shell = String(payload && payload.shell || '').trim().toLowerCase();
   const validated = commands.map(command => validateWorkspaceCommand({ shell, command }));
