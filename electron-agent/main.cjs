@@ -991,7 +991,7 @@ ipcMain.handle('workspace:write', async (_event, payload) => {
 });
 
 
-const BLOCKED_PRIVILEGE_PATTERN = /\b(?:sudo|runas|invoke-expression|iex|invoke-command|enter-pssession|new-pssession|ssh|scp|sftp|ftp|telnet|diskpart|clear-disk|initialize-disk|remove-partition|format-volume|format-disk|format-partition|shutdown(?:\.exe)?|restart-computer|stop-computer|reg(?:\.exe)?|set-executionpolicy|bcdedit|takeown|icacls|taskkill|wmic|netsh|schtasks|powershell|pwsh|cmd(?:\.exe)?|bash|sh|wsl)\b/i;
+const BLOCKED_PRIVILEGE_PATTERN = /\b(?:sudo|runas|invoke-expression|iex|invoke-command|enter-pssession|new-pssession|ssh|scp|sftp|ftp|telnet|diskpart|clear-disk|initialize-disk|remove-partition|format-volume|format-disk|format-partition|shutdown(?:\.exe)?|restart-computer|stop-computer|reg(?:\.exe)?|set-executionpolicy|bcdedit|takeown|icacls|taskkill|wmic|netsh|schtasks|wsl)\b/i;
 const BLOCKED_SECRET_PATTERN = /(?:\.env(?:\.[a-z0-9_-]+)?|secrets?|credentials?|password|api[_-]?key|access[_-]?token|authorization|private[_-]?key|id_rsa|id_ed25519|\.ssh|\.aws|\.azure|appdata|localappdata)/i;
 
 function validateWorkspaceCommand(payload) {
