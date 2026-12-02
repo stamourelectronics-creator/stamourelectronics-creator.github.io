@@ -1448,7 +1448,7 @@ async function sendChat(prompt){
     let resultText='';
     if(commandError){
      resultText='[Local command batch was not run]\n'+commandError;
-     setAgentProgress(progress,'The command batch was blocked before execution.','failed');
+     setAgentProgress(progress,'The command batch was blocked before execution: '+commandError,'failed');
     }else if(commandResult&&commandResult.approved){
      const rows=Array.isArray(commandResult.results)?commandResult.results:[];
      resultText='[Actual local command batch results]\nWorking directory: '+String(commandResult.cwd||workspacePath)+'\nExecuted '+rows.length+' of '+batchSize+' approved command(s).\n'+rows.map(function(item,index){
