@@ -10,6 +10,27 @@ if (scripts.length !== 1) {
   throw new Error('The desktop renderer must have exactly one inline application script; found ' + scripts.length + '.');
 }
 new vm.Script(scripts[0][1], { filename: 'isaiahai-chat-renderer.js' });
+const requiredChatHelpers = [
+  'function isHttpUrl(value)',
+  'async function initializeApi()',
+  'async function readGatewayEventStream(response,callbacks,label)',
+  'function modelLabel(model)',
+  'function appendMessage(role,content,sources,thinkingSummary,provider,modelName)',
+  'function startThinking()',
+  'function stopThinking()',
+  'async function refreshPuterAuth()',
+  "fetch(CODEPRO_API+'/health'",
+  "fetch(CODEPRO_API+'/api/agent'",
+  "const PUTER_FABLE_MODEL='anthropic/claude-fable-5-2'",
+  'function isHeavyCodeProTask(message,history,files,images)',
+  'requestChatTurn(requestMessage,historyForRequest,selectedModel,images,files,actionCount===0&&showThinking,actionCount===0,streamCallbacks,prompt)'
+];
+for (const item of requiredChatHelpers) {
+  if (!scripts[0][1].includes(item)) throw new Error('Desktop chat reliability check missing: ' + item);
+}
+if (scripts[0][1].includes("agentModeToggle').addEventListener")) {
+  throw new Error('The removed agent-mode toggle must remain unwired.');
+}
 
 const markupIds = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]));
 const clickBindings = [...scripts[0][1].matchAll(/\$\(['"]([^'"]+)['"]\)\.addEventListener/g)];
