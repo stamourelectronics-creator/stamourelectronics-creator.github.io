@@ -15,6 +15,7 @@ import { SchoolDocSyncModal } from './components/SchoolDocSyncModal';
 import { generateIsaiahsiImage, signInPuter, isPuterSignedIn } from './lib/puterClient';
 import { formatMathAndFractions, MATH_FRACTION_SYMBOLS, MATH_OPERATION_SYMBOLS } from './lib/mathFormatter';
 import { runGoogleAgentAction } from './lib/googleWorkspace';
+import { isIsaiahCloudConfigured, loadIsaiahCloudConversations, saveIsaiahCloudConversation, deleteIsaiahCloudConversation } from './lib/isaiahCloud';
 import { pickLocalFile, pickLocalDirectory, readFileText, writeFileText, extractCodeBlockFromResponse, LocalFileItem, isFileSystemAccessSupported } from './lib/localWorkspace';
 import MawAI from "./lib/MawAI";
 import { RotatingWebIcon } from './components/RotatingWebIcon';
@@ -37,13 +38,21 @@ Read actions may run automatically after Google access is granted. Sending email
 Never claim a write action succeeded until the Google API confirms it.
 `;
 function extractGoogleAgentAction(content: string): { action: string; args: any } | null {
-  const match = String(content || '').match(/\`\`\`google_action\\s*\\n([\\s\\S]*?)\\n\`\`\`/i);
+  const match = String(content || '').match(/```google_action\s*\n([\s\S]*?)\n```/i);
   if (!match) return null;
-  try { const parsed = JSON.parse(match[1]); return parsed && typeof parsed.action === 'string' ? { action: parsed.action, args: parsed.args || {} } : null; } catch { return null; }
+  try {
+    const parsed = JSON.parse(match[1]);
+    return parsed && typeof parsed.action === 'string'
+      ? { action: parsed.action, args: parsed.args || {} }
+      : null;
+  } catch {
+    return null;
+  }
 }
 function removeGoogleAgentAction(content: string): string {
-  return String(content || '').replace(/\`\`\`google_action\\s*\\n[\\s\\S]*?\\n\`\`\`/gi, '').trim();
+  return String(content || '').replace(/```google_action\s*[\s\S]*?\n```/gi, '').trim();
 }
+
 function formatGoogleAgentResult(action: string, result: any): string {
   if (action === 'gmail.list') return '### Gmail\\n' + ((Array.isArray(result) && result.length) ? result.map((m: any) => `- **${m.subject || '(no subject)'}** — ${m.from || 'unknown sender'}\\n  ${m.snippet || ''}`).join('\\n') : 'No matching Gmail messages were found.');
   if (action === 'calendar.list') return '### Calendar\\n' + ((Array.isArray(result) && result.length) ? result.map((e: any) => `- **${e.summary}** — ${e.start || ''}`).join('\\n') : 'No upcoming Calendar events were found.');
@@ -456,8 +465,18 @@ export default function App() {
   }, []);
 
   const loadCloudSessions = async (userId: string) => {
-    if (!db) return;
     try {
+      if (isIsaiahCloudConfigured()) {
+        const fetchedSessions = await loadIsaiahCloudConversations();
+        if (fetchedSessions.length > 0) {
+          setSessions(fetchedSessions);
+          setActiveSessionId(fetchedSessions[0].id);
+        } else {
+          createDefaultOnboardingSession(userId);
+        }
+        return;
+      }
+      if (!db) return;
       const chatsRef = collection(db, 'user_chats');
       const q = query(chatsRef, where('userId', '==', userId));
       const querySnapshot = await getDocs(q);
@@ -485,7 +504,7 @@ export default function App() {
   };
 
   const createDefaultOnboardingSession = (userId?: string) => {
-    const welcomeId = 'welcome-session';
+    const welcomeId = userId ? 'welcome-' + userId : 'welcome-session';
     const defaultSession: ChatSession = {
       id: welcomeId,
       title: 'Welcome to IsaiahAI',
@@ -502,8 +521,12 @@ export default function App() {
   };
 
   const syncSessionToCloud = async (session: ChatSession) => {
-    if (!currentUser || !db) return;
     try {
+      if (isIsaiahCloudConfigured()) {
+        await saveIsaiahCloudConversation(makePersistableSession(session));
+        return;
+      }
+      if (!currentUser || !db) return;
       const chatRef = doc(db, 'user_chats', session.id);
       await setDoc(chatRef, {
         userId: currentUser.uid,
@@ -718,6 +741,61 @@ export default function App() {
       return null;
     }
   };
+
+  const runGoogleActionWithReconnect = async (action: string, args: any, initialToken?: string | null, sessionId?: string): Promise<any> => {
+    let token = initialToken || googleAccessToken || sessionStorage.getItem('google_access_token') || localStorage.getItem('google_access_token');
+    const rememberPendingAction = () => {
+      if (sessionId) sessionStorage.setItem('isaiah_pending_google_action', JSON.stringify({ action, args, sessionId }));
+    };
+    if (!token) {
+      rememberPendingAction();
+      token = await handleGoogleWorkspaceSignIn();
+    }
+    if (!token) throw new Error('Google sign-in is continuing. IsaiahAI will resume this action when you return.');
+    try {
+      const result = await runGoogleAgentAction(token, action, args);
+      sessionStorage.removeItem('isaiah_pending_google_action');
+      return result;
+    } catch (firstError: any) {
+      const message = String(firstError?.message || firstError || '');
+      if (!/401|403|expired|invalid credentials|unauthorized|insufficient authentication/i.test(message)) throw firstError;
+      setGoogleAccessToken(null);
+      sessionStorage.removeItem('google_access_token');
+      localStorage.removeItem('google_access_token');
+      rememberPendingAction();
+      const refreshedToken = await handleGoogleWorkspaceSignIn();
+      if (!refreshedToken) throw new Error('Google sign-in is continuing. IsaiahAI will resume this action when you return.');
+      const result = await runGoogleAgentAction(refreshedToken, action, args);
+      sessionStorage.removeItem('isaiah_pending_google_action');
+      return result;
+    }
+  };
+
+  // Resume an approved or read-only Google action after mobile OAuth redirects back to IsaiahAI.
+  useEffect(() => {
+    if (!currentUser || !googleAccessToken) return;
+    const raw = sessionStorage.getItem('isaiah_pending_google_action');
+    if (!raw) return;
+    let pending: { action: string; args: any; sessionId: string };
+    try { pending = JSON.parse(raw); } catch { sessionStorage.removeItem('isaiah_pending_google_action'); return; }
+    if (!pending?.action || !pending?.sessionId) return;
+    sessionStorage.removeItem('isaiah_pending_google_action');
+    void runGoogleAgentAction(googleAccessToken, pending.action, pending.args || {})
+      .then((result) => {
+        const success: Message = {
+          id: 'msg-' + Date.now() + '-google-agent',
+          role: 'assistant',
+          content: formatGoogleAgentResult(pending.action, result),
+          model: 'google_agent',
+          modelDisplayName: 'Google Account Agent',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        };
+        saveSessionsToCache(prev => prev.map(session => session.id === pending.sessionId
+          ? { ...session, messages: [...session.messages, success], updatedAt: new Date().toISOString() }
+          : session));
+      })
+      .catch((error: any) => setShareNotice('Google Agent action failed after reconnecting: ' + String(error?.message || error)));
+  }, [currentUser?.uid, googleAccessToken]);
 
   const handleGoogleSignOut = async () => {
     if (!auth) return;
@@ -1563,17 +1641,17 @@ export default function App() {
         console.error("Failed to write sessions to localStorage:", err);
       }
       // Sync to cloud storage and real-time live shared channels
-      if (db) {
+      if (db || isIsaiahCloudConfigured()) {
         newSessions.forEach(session => {
-          if (session.id.startsWith('shared_')) {
+          if (session.id.startsWith('shared_') && db) {
             setDoc(doc(db, 'shared_chats', session.id), {
               id: session.id,
               title: session.title,
               messages: makePersistableSession(session).messages,
               updatedAt: new Date().toISOString()
             }, { merge: true }).catch(e => console.warn("Live shared chat sync write error:", e));
-          } else if (currentUser) {
-            syncSessionToCloud(session);
+          } else if (currentUser || isIsaiahCloudConfigured()) {
+            void syncSessionToCloud(session);
           }
         });
       }
@@ -1656,7 +1734,9 @@ export default function App() {
   const handleDeleteSession = (id: string) => {
     const filtered = sessions.filter(ses => ses.id !== id);
     setSessions(filtered);
-    if (currentUser && db) {
+    if (isIsaiahCloudConfigured()) {
+      void deleteIsaiahCloudConversation(id).catch(err => console.error('IsaiahCloud chat delete failed:', err));
+    } else if (currentUser && db) {
       deleteDoc(doc(db, 'user_chats', id)).catch(err => console.error("Cloud chat delete failed:", err));
     } else {
       localStorage.setItem('isaiah_sessions', JSON.stringify(filtered.map(makePersistableSession)));
@@ -2432,10 +2512,12 @@ CRITICAL MANDATE FOR ISAIAH MAX 6.0:
               setGoogleActionPending({ ...googleAction, sessionId: targetSessionId });
               data.content += '\\n\\n**Google Agent action ready:** ' + googleAction.action.replace('.', ' → ') + '. Review and confirm it below.';
             } else {
-              let token = googleAccessToken || sessionStorage.getItem('google_access_token') || localStorage.getItem('google_access_token');
-              if (!token) token = await handleGoogleWorkspaceSignIn();
-              if (token) data.content += '\\n\\n' + formatGoogleAgentResult(googleAction.action, await runGoogleAgentAction(token, googleAction.action, googleAction.args));
-              else data.content += '\\n\\nGoogle access is not connected yet. Sign in with Google to let me access that account data.';
+              try {
+                const result = await runGoogleActionWithReconnect(googleAction.action, googleAction.args, undefined, targetSessionId);
+                data.content += '\\n\\n' + formatGoogleAgentResult(googleAction.action, result);
+              } catch (googleError: any) {
+                data.content += '\\n\\nGoogle could not complete that action: ' + String(googleError?.message || googleError);
+              }
             }
           }
         }
@@ -5544,12 +5626,9 @@ Workspace Host: ${window.location.host}
               <button type="button" onClick={async () => {
                 const pending = googleActionPending; setGoogleActionPending(null);
                 try {
-                  let token = googleAccessToken || sessionStorage.getItem('google_access_token') || localStorage.getItem('google_access_token');
-                  if (!token) token = await handleGoogleWorkspaceSignIn();
-                  if (!token) throw new Error('Google access was not granted.');
-                  const result = await runGoogleAgentAction(token, pending.action, pending.args);
+                  const result = await runGoogleActionWithReconnect(pending.action, pending.args, undefined, pending.sessionId);
                   const success: Message = { id: 'msg-' + Date.now() + '-google-agent', role: 'assistant', content: formatGoogleAgentResult(pending.action, result), model: 'google_agent', modelDisplayName: 'Google Account Agent', timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
-                  setSessions(prev => prev.map(session => session.id === pending.sessionId ? { ...session, messages: [...session.messages, success], updatedAt: new Date().toISOString() } : session));
+                  saveSessionsToCache(prev => prev.map(session => session.id === pending.sessionId ? { ...session, messages: [...session.messages, success], updatedAt: new Date().toISOString() } : session));
                 } catch (error: any) { setShareNotice('Google Agent action failed: ' + String(error?.message || error)); }
               }} className="px-4 py-2 rounded-xl bg-cyan-400 text-zinc-950 font-bold">Approve</button>
             </div>
