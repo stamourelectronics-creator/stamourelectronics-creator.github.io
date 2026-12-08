@@ -15,6 +15,7 @@ import { SchoolDocSyncModal } from './components/SchoolDocSyncModal';
 import { generateIsaiahsiImage, signInPuter, isPuterSignedIn } from './lib/puterClient';
 import { formatMathAndFractions, MATH_FRACTION_SYMBOLS, MATH_OPERATION_SYMBOLS } from './lib/mathFormatter';
 import { runGoogleAgentAction } from './lib/googleWorkspace';
+import { isIsaiahCloudConfigured, loadIsaiahCloudConversations, saveIsaiahCloudConversation, deleteIsaiahCloudConversation } from './lib/isaiahCloud';
 import { pickLocalFile, pickLocalDirectory, readFileText, writeFileText, extractCodeBlockFromResponse, LocalFileItem, isFileSystemAccessSupported } from './lib/localWorkspace';
 import MawAI from "./lib/MawAI";
 import { RotatingWebIcon } from './components/RotatingWebIcon';
@@ -37,13 +38,21 @@ Read actions may run automatically after Google access is granted. Sending email
 Never claim a write action succeeded until the Google API confirms it.
 `;
 function extractGoogleAgentAction(content: string): { action: string; args: any } | null {
-  const match = String(content || '').match(/\`\`\`google_action\\s*\\n([\\s\\S]*?)\\n\`\`\`/i);
+  const match = String(content || '').match(/```google_action\\s*\\n([\\s\\S]*?)\\n```/i);
   if (!match) return null;
-  try { const parsed = JSON.parse(match[1]); return parsed && typeof parsed.action === 'string' ? { action: parsed.action, args: parsed.args || {} } : null; } catch { return null; }
+  try {
+    const parsed = JSON.parse(match[1]);
+    return parsed && typeof parsed.action === 'string'
+      ? { action: parsed.action, args: parsed.args || {} }
+      : null;
+  } catch {
+    return null;
+  }
 }
 function removeGoogleAgentAction(content: string): string {
-  return String(content || '').replace(/\`\`\`google_action\\s*\\n[\\s\\S]*?\\n\`\`\`/gi, '').trim();
+  return String(content || '').replace(/```google_action\\s*[\\s\\S]*?\\n```/gi, '').trim();
 }
+
 function formatGoogleAgentResult(action: string, result: any): string {
   if (action === 'gmail.list') return '### Gmail\\n' + ((Array.isArray(result) && result.length) ? result.map((m: any) => `- **${m.subject || '(no subject)'}** — ${m.from || 'unknown sender'}\\n  ${m.snippet || ''}`).join('\\n') : 'No matching Gmail messages were found.');
   if (action === 'calendar.list') return '### Calendar\\n' + ((Array.isArray(result) && result.length) ? result.map((e: any) => `- **${e.summary}** — ${e.start || ''}`).join('\\n') : 'No upcoming Calendar events were found.');
@@ -456,8 +465,18 @@ export default function App() {
   }, []);
 
   const loadCloudSessions = async (userId: string) => {
-    if (!db) return;
     try {
+      if (isIsaiahCloudConfigured()) {
+        const fetchedSessions = await loadIsaiahCloudConversations();
+        if (fetchedSessions.length > 0) {
+          setSessions(fetchedSessions);
+          setActiveSessionId(fetchedSessions[0].id);
+        } else {
+          createDefaultOnboardingSession(userId);
+        }
+        return;
+      }
+      if (!db) return;
       const chatsRef = collection(db, 'user_chats');
       const q = query(chatsRef, where('userId', '==', userId));
       const querySnapshot = await getDocs(q);
@@ -485,7 +504,7 @@ export default function App() {
   };
 
   const createDefaultOnboardingSession = (userId?: string) => {
-    const welcomeId = 'welcome-session';
+    const welcomeId = userId ? 'welcome-' + userId : 'welcome-session';
     const defaultSession: ChatSession = {
       id: welcomeId,
       title: 'Welcome to IsaiahAI',
@@ -502,8 +521,12 @@ export default function App() {
   };
 
   const syncSessionToCloud = async (session: ChatSession) => {
-    if (!currentUser || !db) return;
     try {
+      if (isIsaiahCloudConfigured()) {
+        await saveIsaiahCloudConversation(makePersistableSession(session));
+        return;
+      }
+      if (!currentUser || !db) return;
       const chatRef = doc(db, 'user_chats', session.id);
       await setDoc(chatRef, {
         userId: currentUser.uid,
@@ -1563,7 +1586,7 @@ export default function App() {
         console.error("Failed to write sessions to localStorage:", err);
       }
       // Sync to cloud storage and real-time live shared channels
-      if (db) {
+      if (db || isIsaiahCloudConfigured()) {
         newSessions.forEach(session => {
           if (session.id.startsWith('shared_')) {
             setDoc(doc(db, 'shared_chats', session.id), {
@@ -1572,8 +1595,8 @@ export default function App() {
               messages: makePersistableSession(session).messages,
               updatedAt: new Date().toISOString()
             }, { merge: true }).catch(e => console.warn("Live shared chat sync write error:", e));
-          } else if (currentUser) {
-            syncSessionToCloud(session);
+          } else if (currentUser || isIsaiahCloudConfigured()) {
+            void syncSessionToCloud(session);
           }
         });
       }
@@ -1656,7 +1679,9 @@ export default function App() {
   const handleDeleteSession = (id: string) => {
     const filtered = sessions.filter(ses => ses.id !== id);
     setSessions(filtered);
-    if (currentUser && db) {
+    if (isIsaiahCloudConfigured()) {
+      void deleteIsaiahCloudConversation(id).catch(err => console.error('IsaiahCloud chat delete failed:', err));
+    } else if (currentUser && db) {
       deleteDoc(doc(db, 'user_chats', id)).catch(err => console.error("Cloud chat delete failed:", err));
     } else {
       localStorage.setItem('isaiah_sessions', JSON.stringify(filtered.map(makePersistableSession)));
