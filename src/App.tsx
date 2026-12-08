@@ -297,7 +297,7 @@ export default function App() {
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   
   const [showSettings, setShowSettings] = useState<boolean>(false);
-  const [activeView, setActiveView] = useState<'chat' | 'games' | 'versions' | 'browser'>('browser');
+  const [activeView, setActiveView] = useState<'chat' | 'games' | 'versions' | 'browser'>(() => typeof window !== 'undefined' && window.innerWidth < 768 ? 'chat' : 'browser');
   // Web search is automatic for ordinary chat; no toggle is needed.
   const [imageSize, setImageSize] = useState<'1K' | '2K' | '4K'>('1K');
   const [imageIsPro, setImageIsPro] = useState<boolean>(false);
@@ -305,14 +305,14 @@ export default function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true);
 
   // Mobile environment detection
-  const [isMobile, setIsMobile] = useState<boolean>(false);
+  const [isMobile, setIsMobile] = useState<boolean>(() => typeof window !== 'undefined' && window.innerWidth < 768);
   const [showMobilePlusMenu, setShowMobilePlusMenu] = useState<boolean>(false);
   const [mobileSlidersMenuOpen, setMobileSlidersMenuOpen] = useState<boolean>(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const q = params.get('q') || params.get('search');
-    if (q) {
+    if (q && window.innerWidth >= 768) {
       setActiveView('browser');
     }
   }, []);
@@ -323,6 +323,7 @@ export default function App() {
       setIsMobile(isWindowMobile);
       if (isWindowMobile) {
         setIsSidebarOpen(false);
+        setActiveView('chat');
       }
     };
     handleResize();
@@ -2758,7 +2759,7 @@ CRITICAL MANDATE FOR ISAIAH MAX 6.0:
           sessions={sessions}
           activeSessionId={activeSessionId}
           activeView={activeView}
-          onSelectView={(view: any) => setActiveView(view)}
+          onSelectView={(view: any) => setActiveView(isMobile ? 'chat' : view)}
           onSelectSession={handleSelectSession}
           onCreateSession={handleCreateSession}
           onRenameSession={handleRenameSession}
@@ -2814,17 +2815,6 @@ CRITICAL MANDATE FOR ISAIAH MAX 6.0:
               </div>
               {/* Right Side: Circular Info Button (i), Share, or Action Pill */}
               <div className="flex items-center gap-2">
-                <a
-                  href="https://github.com/stamourelectronics-creator/stamourelectronics-creator.github.io/releases/download/isaiahsearch-browser-build-156/IsaiahSearch-Setup-1.4.3-x64.exe"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  download="IsaiahSearch-Setup-1.4.3-x64.exe"
-                  aria-label="Download IsaiahSearch 1.4.3 Windows installer"
-                  title="Download IsaiahSearch 1.4.3 browser for Windows"
-                  className="w-9 h-9 rounded-full shadow-sm transition-all border flex items-center justify-center bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border-sky-400/30"
-                >
-                  <Download className="w-4 h-4" />
-                </a>
                 <button
                   type="button"
                   onClick={handleShareActiveSession}
