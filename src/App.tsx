@@ -3314,7 +3314,7 @@ CRITICAL MANDATE FOR ISAIAH MAX 6.0:
                       >
                          {!isAI ? (
                            /* User Prompt Block: Capsule box with copy & edit actions inside */
-                           <div className={`w-full ${isLight ? 'bg-white/85 border-zinc-200/80 shadow-md' : 'bg-[#1e1e21] border-zinc-800/40'} border rounded-2xl px-5 py-3.5 flex flex-col gap-2.5 group relative select-text`}>
+                           <div className={`isaiah-glass-message-user w-full ${isLight ? 'bg-white/85 border-zinc-200/80 shadow-md' : 'bg-[#1e1e21] border-zinc-800/40'} border rounded-2xl px-5 py-3.5 flex flex-col gap-2.5 group relative select-text`}>
                              <div className="flex items-start justify-between w-full">
                                <div className={`font-sans font-medium text-[15px] ${isLight ? 'text-zinc-850 font-semibold' : 'text-zinc-100'} pr-8 break-words whitespace-pre-wrap`}>
                                  {msg.content}
@@ -3379,7 +3379,7 @@ CRITICAL MANDATE FOR ISAIAH MAX 6.0:
                            </div>
                          ) : (
                           /* AI Response Block: Transparent plain text, inline web search, action buttons */
-                          <div className="space-y-3 w-full pr-1 select-text">
+                          <div className="isaiah-glass-message-ai space-y-3 w-full pr-1 select-text">
 
                             {/* Active Model Indicator Header (Matching IMG_0316.jpeg) */}
                             {(() => {
