@@ -742,23 +742,60 @@ export default function App() {
     }
   };
 
-  const runGoogleActionWithReconnect = async (action: string, args: any, initialToken?: string | null): Promise<any> => {
+  const runGoogleActionWithReconnect = async (action: string, args: any, initialToken?: string | null, sessionId?: string): Promise<any> => {
     let token = initialToken || googleAccessToken || sessionStorage.getItem('google_access_token') || localStorage.getItem('google_access_token');
-    if (!token) token = await handleGoogleWorkspaceSignIn();
-    if (!token) throw new Error('Google access was not granted. Please connect Google Workspace and try again.');
+    const rememberPendingAction = () => {
+      if (sessionId) sessionStorage.setItem('isaiah_pending_google_action', JSON.stringify({ action, args, sessionId }));
+    };
+    if (!token) {
+      rememberPendingAction();
+      token = await handleGoogleWorkspaceSignIn();
+    }
+    if (!token) throw new Error('Google sign-in is continuing. IsaiahAI will resume this action when you return.');
     try {
-      return await runGoogleAgentAction(token, action, args);
+      const result = await runGoogleAgentAction(token, action, args);
+      sessionStorage.removeItem('isaiah_pending_google_action');
+      return result;
     } catch (firstError: any) {
       const message = String(firstError?.message || firstError || '');
       if (!/401|403|expired|invalid credentials|unauthorized|insufficient authentication/i.test(message)) throw firstError;
       setGoogleAccessToken(null);
       sessionStorage.removeItem('google_access_token');
       localStorage.removeItem('google_access_token');
+      rememberPendingAction();
       const refreshedToken = await handleGoogleWorkspaceSignIn();
-      if (!refreshedToken) throw new Error('Google needs you to reconnect and approve access. Finish Google sign-in, then retry this action.');
-      return runGoogleAgentAction(refreshedToken, action, args);
+      if (!refreshedToken) throw new Error('Google sign-in is continuing. IsaiahAI will resume this action when you return.');
+      const result = await runGoogleAgentAction(refreshedToken, action, args);
+      sessionStorage.removeItem('isaiah_pending_google_action');
+      return result;
     }
   };
+
+  // Resume an approved or read-only Google action after mobile OAuth redirects back to IsaiahAI.
+  useEffect(() => {
+    if (!currentUser || !googleAccessToken) return;
+    const raw = sessionStorage.getItem('isaiah_pending_google_action');
+    if (!raw) return;
+    let pending: { action: string; args: any; sessionId: string };
+    try { pending = JSON.parse(raw); } catch { sessionStorage.removeItem('isaiah_pending_google_action'); return; }
+    if (!pending?.action || !pending?.sessionId) return;
+    sessionStorage.removeItem('isaiah_pending_google_action');
+    void runGoogleAgentAction(googleAccessToken, pending.action, pending.args || {})
+      .then((result) => {
+        const success: Message = {
+          id: 'msg-' + Date.now() + '-google-agent',
+          role: 'assistant',
+          content: formatGoogleAgentResult(pending.action, result),
+          model: 'google_agent',
+          modelDisplayName: 'Google Account Agent',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        };
+        saveSessionsToCache(prev => prev.map(session => session.id === pending.sessionId
+          ? { ...session, messages: [...session.messages, success], updatedAt: new Date().toISOString() }
+          : session));
+      })
+      .catch((error: any) => setShareNotice('Google Agent action failed after reconnecting: ' + String(error?.message || error)));
+  }, [currentUser?.uid, googleAccessToken]);
 
   const handleGoogleSignOut = async () => {
     if (!auth) return;
@@ -2476,7 +2513,7 @@ CRITICAL MANDATE FOR ISAIAH MAX 6.0:
               data.content += '\\n\\n**Google Agent action ready:** ' + googleAction.action.replace('.', ' → ') + '. Review and confirm it below.';
             } else {
               try {
-                const result = await runGoogleActionWithReconnect(googleAction.action, googleAction.args);
+                const result = await runGoogleActionWithReconnect(googleAction.action, googleAction.args, undefined, targetSessionId);
                 data.content += '\\n\\n' + formatGoogleAgentResult(googleAction.action, result);
               } catch (googleError: any) {
                 data.content += '\\n\\nGoogle could not complete that action: ' + String(googleError?.message || googleError);
@@ -5589,7 +5626,7 @@ Workspace Host: ${window.location.host}
               <button type="button" onClick={async () => {
                 const pending = googleActionPending; setGoogleActionPending(null);
                 try {
-                  const result = await runGoogleActionWithReconnect(pending.action, pending.args);
+                  const result = await runGoogleActionWithReconnect(pending.action, pending.args, undefined, pending.sessionId);
                   const success: Message = { id: 'msg-' + Date.now() + '-google-agent', role: 'assistant', content: formatGoogleAgentResult(pending.action, result), model: 'google_agent', modelDisplayName: 'Google Account Agent', timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
                   saveSessionsToCache(prev => prev.map(session => session.id === pending.sessionId ? { ...session, messages: [...session.messages, success], updatedAt: new Date().toISOString() } : session));
                 } catch (error: any) { setShareNotice('Google Agent action failed: ' + String(error?.message || error)); }
