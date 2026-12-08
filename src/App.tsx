@@ -2792,7 +2792,7 @@ CRITICAL MANDATE FOR ISAIAH MAX 6.0:
         
         {/* Top Header Selector (Model Switcher dropdown lookalike) */}
         {activeView !== 'browser' && (
-          <header className="h-16 px-4 md:px-5 flex items-center justify-between flex-shrink-0 bg-transparent select-none border-b border-zinc-900/40 md:border-b-0">
+          <header className="isaiah-glass-header h-16 px-4 md:px-5 flex items-center justify-between flex-shrink-0 bg-transparent select-none border-b border-zinc-900/40 md:border-b-0">
           {isMobile ? (
             /* MOBILE SPECIFIC HEADER (MATCHING IMG_1422.jpeg & IMG_1424.png) */
             <>
@@ -4040,7 +4040,7 @@ CRITICAL MANDATE FOR ISAIAH MAX 6.0:
                 )}
 
                 {/* MOBILE CHAT BAR (Matching IMG_0315.jpeg with Isaiah AI models) */}
-                <div className={`md:hidden relative rounded-[28px] border transition-all p-3.5 shadow-xl ${
+                <div className={`isaiah-glass-composer md:hidden relative rounded-[28px] border transition-all p-3.5 shadow-xl ${
                     isLight 
                       ? 'bg-zinc-100/95 border-zinc-300/80 text-zinc-900 shadow-zinc-200/50' 
                       : 'bg-[#212124] border-zinc-750/70 text-zinc-100 shadow-black/40'
