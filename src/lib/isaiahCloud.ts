@@ -75,3 +75,14 @@ export async function runIsaiahCloudGoogleAction(action: string, args: any = {})
 export async function disconnectIsaiahCloudGoogle(): Promise<void> {
   await request('/v1/connectors/google/disconnect', { method: 'POST', body: '{}' });
 }
+
+export async function fetchIsaiahCloudChat(_legacyPath: string, init: RequestInit): Promise<Response> {
+  if (!BASE_URL) throw new Error('IsaiahCloud is not configured for this build. Chat generation is intentionally disabled until the cloud backend is connected.');
+  const user = auth?.currentUser;
+  if (!user || user.isAnonymous) throw new Error('Sign in with your Google account before using IsaiahCloud chat.');
+  const idToken = await user.getIdToken();
+  return fetch(BASE_URL + '/v1/chat/completions', {
+    ...init,
+    headers: { ...(init.headers || {}), Authorization: 'Bearer ' + idToken },
+  });
+}
