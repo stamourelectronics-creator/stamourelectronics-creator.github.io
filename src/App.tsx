@@ -38,7 +38,7 @@ Read actions may run automatically after Google access is granted. Sending email
 Never claim a write action succeeded until the Google API confirms it.
 `;
 function extractGoogleAgentAction(content: string): { action: string; args: any } | null {
-  const match = String(content || '').match(/```google_action\\s*\\n([\\s\\S]*?)\\n```/i);
+  const match = String(content || '').match(/```google_action\s*\n([\s\S]*?)\n```/i);
   if (!match) return null;
   try {
     const parsed = JSON.parse(match[1]);
@@ -50,7 +50,7 @@ function extractGoogleAgentAction(content: string): { action: string; args: any 
   }
 }
 function removeGoogleAgentAction(content: string): string {
-  return String(content || '').replace(/```google_action\\s*[\\s\\S]*?\\n```/gi, '').trim();
+  return String(content || '').replace(/```google_action\s*[\s\S]*?\n```/gi, '').trim();
 }
 
 function formatGoogleAgentResult(action: string, result: any): string {
