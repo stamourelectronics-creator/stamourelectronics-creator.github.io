@@ -742,6 +742,24 @@ export default function App() {
     }
   };
 
+  const runGoogleActionWithReconnect = async (action: string, args: any, initialToken?: string | null): Promise<any> => {
+    let token = initialToken || googleAccessToken || sessionStorage.getItem('google_access_token') || localStorage.getItem('google_access_token');
+    if (!token) token = await handleGoogleWorkspaceSignIn();
+    if (!token) throw new Error('Google access was not granted. Please connect Google Workspace and try again.');
+    try {
+      return await runGoogleAgentAction(token, action, args);
+    } catch (firstError: any) {
+      const message = String(firstError?.message || firstError || '');
+      if (!/401|403|expired|invalid credentials|unauthorized|insufficient authentication/i.test(message)) throw firstError;
+      setGoogleAccessToken(null);
+      sessionStorage.removeItem('google_access_token');
+      localStorage.removeItem('google_access_token');
+      const refreshedToken = await handleGoogleWorkspaceSignIn();
+      if (!refreshedToken) throw new Error('Google needs you to reconnect and approve access. Finish Google sign-in, then retry this action.');
+      return runGoogleAgentAction(refreshedToken, action, args);
+    }
+  };
+
   const handleGoogleSignOut = async () => {
     if (!auth) return;
     try {
@@ -2457,10 +2475,12 @@ CRITICAL MANDATE FOR ISAIAH MAX 6.0:
               setGoogleActionPending({ ...googleAction, sessionId: targetSessionId });
               data.content += '\\n\\n**Google Agent action ready:** ' + googleAction.action.replace('.', ' → ') + '. Review and confirm it below.';
             } else {
-              let token = googleAccessToken || sessionStorage.getItem('google_access_token') || localStorage.getItem('google_access_token');
-              if (!token) token = await handleGoogleWorkspaceSignIn();
-              if (token) data.content += '\\n\\n' + formatGoogleAgentResult(googleAction.action, await runGoogleAgentAction(token, googleAction.action, googleAction.args));
-              else data.content += '\\n\\nGoogle access is not connected yet. Sign in with Google to let me access that account data.';
+              try {
+                const result = await runGoogleActionWithReconnect(googleAction.action, googleAction.args);
+                data.content += '\\n\\n' + formatGoogleAgentResult(googleAction.action, result);
+              } catch (googleError: any) {
+                data.content += '\\n\\nGoogle could not complete that action: ' + String(googleError?.message || googleError);
+              }
             }
           }
         }
@@ -5569,12 +5589,9 @@ Workspace Host: ${window.location.host}
               <button type="button" onClick={async () => {
                 const pending = googleActionPending; setGoogleActionPending(null);
                 try {
-                  let token = googleAccessToken || sessionStorage.getItem('google_access_token') || localStorage.getItem('google_access_token');
-                  if (!token) token = await handleGoogleWorkspaceSignIn();
-                  if (!token) throw new Error('Google access was not granted.');
-                  const result = await runGoogleAgentAction(token, pending.action, pending.args);
+                  const result = await runGoogleActionWithReconnect(pending.action, pending.args);
                   const success: Message = { id: 'msg-' + Date.now() + '-google-agent', role: 'assistant', content: formatGoogleAgentResult(pending.action, result), model: 'google_agent', modelDisplayName: 'Google Account Agent', timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
-                  setSessions(prev => prev.map(session => session.id === pending.sessionId ? { ...session, messages: [...session.messages, success], updatedAt: new Date().toISOString() } : session));
+                  saveSessionsToCache(prev => prev.map(session => session.id === pending.sessionId ? { ...session, messages: [...session.messages, success], updatedAt: new Date().toISOString() } : session));
                 } catch (error: any) { setShareNotice('Google Agent action failed: ' + String(error?.message || error)); }
               }} className="px-4 py-2 rounded-xl bg-cyan-400 text-zinc-950 font-bold">Approve</button>
             </div>
