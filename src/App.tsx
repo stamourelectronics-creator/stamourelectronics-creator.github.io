@@ -5,6 +5,7 @@ import { SettingsModal } from './components/SettingsModal';
 import { GamesDashboard } from './components/GamesDashboard';
 import { BrowserView } from './components/BrowserView';
 import { BrandLogo } from './components/BrandLogo';
+import { MobileOrb } from './components/MobileOrb';
 import { SlideCarousel } from './components/SlideCarousel';
 import { FaceTimeVoiceModal } from './components/FaceTimeVoiceModal';
 import { GmailComposeModal } from './components/GmailComposeModal';
@@ -3014,15 +3015,15 @@ CRITICAL MANDATE FOR ISAIAH MAX 6.0:
               {!hasMessages ? (
                 isMobile ? (
                   /* IsaiahAI Original Mobile Empty State */
-                  <div className="h-full flex flex-col items-center justify-center text-center max-w-sm mx-auto p-4 select-none animate-fade-in pt-12">
-                    <div className="w-20 h-20 mx-auto rounded-full shadow-md bg-white border border-zinc-200 flex items-center justify-center mb-4">
-                      <BrandLogo size={60} includeBackground={false} className="rounded-full" />
+                  <div className="mobile-home h-full flex flex-col items-center justify-center text-center max-w-md mx-auto px-5 pb-8 select-none animate-fade-in">
+                    <MobileOrb />
+                    <div className="mt-7 mb-8">
+                      <p className="mobile-eyebrow">ST.AMOUR ELECTRONICS PRESENTS</p>
+                      <h2 className="mobile-home-title">How can I help you today?</h2>
+                      <p className="mobile-home-subtitle">Your ideas, questions, and next big things start here.</p>
                     </div>
-                    <h2 className={`font-bold text-2xl tracking-tight mb-8 ${isLight ? 'text-zinc-900' : 'text-zinc-100'}`}>
-                      Isaiah.ai, by St.Amour
-                    </h2>
 
-                    <div className="flex flex-wrap items-center justify-center gap-2.5 max-w-[280px]">
+                    <div className="mobile-suggestions flex flex-wrap items-center justify-center gap-2.5 max-w-[340px]">
                       <button onClick={() => setChatMode('general')} className={`flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-semibold transition-all shadow-sm ${isLight ? 'bg-zinc-100 border-zinc-200 text-zinc-800' : 'bg-zinc-800 border-zinc-700 text-zinc-200'}`}>
                         <Sparkles className="w-4 h-4" /> Chat Suggestions
                       </button>
