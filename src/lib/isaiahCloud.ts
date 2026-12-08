@@ -59,3 +59,19 @@ export async function saveIsaiahCloudConversation(session: ChatSession): Promise
 export async function deleteIsaiahCloudConversation(id: string): Promise<void> {
   await request('/v1/conversations/' + encodeURIComponent(id), { method: 'DELETE' });
 }
+
+export async function startIsaiahCloudGoogleConnect(): Promise<void> {
+  const data = await request('/v1/connectors/google/start', { method: 'POST', body: '{}' });
+  if (!data?.authorizationUrl) throw new Error('IsaiahCloud did not return a Google authorization URL.');
+  window.location.assign(data.authorizationUrl);
+}
+export async function getIsaiahCloudGoogleStatus(): Promise<{ connected: boolean; email?: string | null; scopes?: string }> {
+  return request('/v1/connectors/google/status', { method: 'GET' });
+}
+export async function runIsaiahCloudGoogleAction(action: string, args: any = {}): Promise<any> {
+  const data = await request('/v1/connectors/google/action', { method: 'POST', body: JSON.stringify({ action, args }) });
+  return data.result;
+}
+export async function disconnectIsaiahCloudGoogle(): Promise<void> {
+  await request('/v1/connectors/google/disconnect', { method: 'POST', body: '{}' });
+}
