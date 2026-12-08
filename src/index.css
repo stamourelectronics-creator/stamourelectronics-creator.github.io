@@ -393,3 +393,28 @@ html, body {
     backdrop-filter: blur(22px) saturate(170%);
   }
 }
+
+
+@media (max-width: 767px) {
+  .isaiah-glass-message-user {
+    background: linear-gradient(145deg, rgba(45,77,119,.55), rgba(13,28,51,.68)) !important;
+    border: 1px solid rgba(170,211,255,.18) !important;
+    border-radius: 23px 23px 8px 23px !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 10px 30px rgba(0,0,0,.17) !important;
+    -webkit-backdrop-filter: blur(25px) saturate(170%);
+    backdrop-filter: blur(25px) saturate(170%);
+  }
+  .isaiah-glass-message-ai {
+    border-radius: 22px;
+    padding: 4px 2px 10px;
+  }
+  .isaiah-glass-message-ai > :first-child {
+    color: #e5efff;
+  }
+  .isaiah-glass-message-ai pre {
+    border: 1px solid rgba(150,197,255,.18);
+    border-radius: 16px;
+    background: rgba(6,17,34,.82);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 12px 30px rgba(0,0,0,.18);
+  }
+}
