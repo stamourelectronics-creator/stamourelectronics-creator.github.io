@@ -16,7 +16,7 @@ import { SchoolDocSyncModal } from './components/SchoolDocSyncModal';
 import { generateIsaiahsiImage, signInPuter, isPuterSignedIn } from './lib/puterClient';
 import { formatMathAndFractions, MATH_FRACTION_SYMBOLS, MATH_OPERATION_SYMBOLS } from './lib/mathFormatter';
 import { runGoogleAgentAction } from './lib/googleWorkspace';
-import { isIsaiahCloudConfigured, loadIsaiahCloudConversations, saveIsaiahCloudConversation, deleteIsaiahCloudConversation } from './lib/isaiahCloud';
+import { isIsaiahCloudConfigured, loadIsaiahCloudConversations, saveIsaiahCloudConversation, deleteIsaiahCloudConversation, startIsaiahCloudGoogleConnect, getIsaiahCloudGoogleStatus, runIsaiahCloudGoogleAction } from './lib/isaiahCloud';
 import { pickLocalFile, pickLocalDirectory, readFileText, writeFileText, extractCodeBlockFromResponse, LocalFileItem, isFileSystemAccessSupported } from './lib/localWorkspace';
 import MawAI from "./lib/MawAI";
 import { RotatingWebIcon } from './components/RotatingWebIcon';
@@ -744,45 +744,41 @@ export default function App() {
     }
   };
 
-  const runGoogleActionWithReconnect = async (action: string, args: any, initialToken?: string | null, sessionId?: string): Promise<any> => {
-    let token = initialToken || googleAccessToken || sessionStorage.getItem('google_access_token') || localStorage.getItem('google_access_token');
-    const rememberPendingAction = () => {
+  const runGoogleActionWithReconnect = async (action: string, args: any, _initialToken?: string | null, sessionId?: string): Promise<any> => {
+    if (!isIsaiahCloudConfigured()) {
+      throw new Error('Google connectors require IsaiahCloud. The cloud API URL has not been configured for this build yet.');
+    }
+    const status = await getIsaiahCloudGoogleStatus();
+    if (!status.connected) {
       if (sessionId) sessionStorage.setItem('isaiah_pending_google_action', JSON.stringify({ action, args, sessionId }));
-    };
-    if (!token) {
-      rememberPendingAction();
-      token = await handleGoogleWorkspaceSignIn();
+      await startIsaiahCloudGoogleConnect();
+      throw new Error('Opening secure Google authorization…');
     }
-    if (!token) throw new Error('Google sign-in is continuing. IsaiahAI will resume this action when you return.');
-    try {
-      const result = await runGoogleAgentAction(token, action, args);
-      sessionStorage.removeItem('isaiah_pending_google_action');
-      return result;
-    } catch (firstError: any) {
-      const message = String(firstError?.message || firstError || '');
-      if (!/401|403|expired|invalid credentials|unauthorized|insufficient authentication/i.test(message)) throw firstError;
-      setGoogleAccessToken(null);
-      sessionStorage.removeItem('google_access_token');
-      localStorage.removeItem('google_access_token');
-      rememberPendingAction();
-      const refreshedToken = await handleGoogleWorkspaceSignIn();
-      if (!refreshedToken) throw new Error('Google sign-in is continuing. IsaiahAI will resume this action when you return.');
-      const result = await runGoogleAgentAction(refreshedToken, action, args);
-      sessionStorage.removeItem('isaiah_pending_google_action');
-      return result;
-    }
+    return runIsaiahCloudGoogleAction(action, args);
   };
 
-  // Resume an approved or read-only Google action after mobile OAuth redirects back to IsaiahAI.
+  // Resume a pending Google Workspace action after the secure IsaiahCloud OAuth redirect.
   useEffect(() => {
-    if (!currentUser || !googleAccessToken) return;
+    if (!currentUser || !isIsaiahCloudConfigured()) return;
+    const params = new URLSearchParams(window.location.search);
+    const connectorResult = params.get('google_connector');
+    if (connectorResult) {
+      params.delete('google_connector');
+      params.delete('reason');
+      const cleanUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '') + window.location.hash;
+      window.history.replaceState({}, '', cleanUrl);
+      if (connectorResult !== 'connected') {
+        setShareNotice('Google connection did not complete. Please try connecting Google again.');
+        return;
+      }
+    }
     const raw = sessionStorage.getItem('isaiah_pending_google_action');
-    if (!raw) return;
+    if (!raw || (connectorResult && connectorResult !== 'connected')) return;
     let pending: { action: string; args: any; sessionId: string };
     try { pending = JSON.parse(raw); } catch { sessionStorage.removeItem('isaiah_pending_google_action'); return; }
     if (!pending?.action || !pending?.sessionId) return;
     sessionStorage.removeItem('isaiah_pending_google_action');
-    void runGoogleAgentAction(googleAccessToken, pending.action, pending.args || {})
+    void runIsaiahCloudGoogleAction(pending.action, pending.args || {})
       .then((result) => {
         const success: Message = {
           id: 'msg-' + Date.now() + '-google-agent',
@@ -796,8 +792,8 @@ export default function App() {
           ? { ...session, messages: [...session.messages, success], updatedAt: new Date().toISOString() }
           : session));
       })
-      .catch((error: any) => setShareNotice('Google Agent action failed after reconnecting: ' + String(error?.message || error)));
-  }, [currentUser?.uid, googleAccessToken]);
+      .catch((error: any) => setShareNotice('Google Agent action failed: ' + String(error?.message || error)));
+  }, [currentUser?.uid]);
 
   const handleGoogleSignOut = async () => {
     if (!auth) return;
