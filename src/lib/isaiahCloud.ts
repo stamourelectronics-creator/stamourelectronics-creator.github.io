@@ -1,7 +1,7 @@
 import { auth } from '../firebase';
 import type { ChatSession } from '../types';
 
-const BASE_URL = String((import.meta as any).env?.VITE_ISAIAHCLOUD_API_BASE_URL || '').replace(/\\/+$/, '');
+const BASE_URL = String((import.meta as any).env?.VITE_ISAIAHCLOUD_API_BASE_URL || '').replace(/\/+$/, '');
 
 export function isIsaiahCloudConfigured(): boolean {
   return Boolean(BASE_URL);
@@ -46,7 +46,7 @@ export async function saveIsaiahCloudConversation(session: ChatSession): Promise
         }
         if (Array.isArray(safe.images)) {
           safe.images = safe.images.filter((image: any) =>
-            typeof image === 'string' && /^https?:\\/\\//i.test(image)
+            typeof image === 'string' && /^https?:\/\//i.test(image)
           );
           if (!safe.images.length) delete safe.images;
         }
