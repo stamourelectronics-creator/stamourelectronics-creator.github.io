@@ -16,7 +16,7 @@ import { SchoolDocSyncModal } from './components/SchoolDocSyncModal';
 import { generateIsaiahsiImage, signInPuter, isPuterSignedIn } from './lib/puterClient';
 import { formatMathAndFractions, MATH_FRACTION_SYMBOLS, MATH_OPERATION_SYMBOLS } from './lib/mathFormatter';
 import { runGoogleAgentAction } from './lib/googleWorkspace';
-import { isIsaiahCloudConfigured, loadIsaiahCloudConversations, saveIsaiahCloudConversation, deleteIsaiahCloudConversation, startIsaiahCloudGoogleConnect, getIsaiahCloudGoogleStatus, runIsaiahCloudGoogleAction } from './lib/isaiahCloud';
+import { isIsaiahCloudConfigured, loadIsaiahCloudConversations, saveIsaiahCloudConversation, deleteIsaiahCloudConversation, startIsaiahCloudGoogleConnect, getIsaiahCloudGoogleStatus, runIsaiahCloudGoogleAction, fetchIsaiahCloudChat } from './lib/isaiahCloud';
 import { pickLocalFile, pickLocalDirectory, readFileText, writeFileText, extractCodeBlockFromResponse, LocalFileItem, isFileSystemAccessSupported } from './lib/localWorkspace';
 import MawAI from "./lib/MawAI";
 import { RotatingWebIcon } from './components/RotatingWebIcon';
@@ -2409,7 +2409,7 @@ export default function App() {
             };
           } else {
             // All selectable chat models are handled by the shared /api/chat route.
-            const response = await fetch('/api/chat', {
+            const response = await fetchIsaiahCloudChat('/api/chat', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
