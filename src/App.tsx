@@ -1643,7 +1643,7 @@ export default function App() {
       // Sync to cloud storage and real-time live shared channels
       if (db || isIsaiahCloudConfigured()) {
         newSessions.forEach(session => {
-          if (session.id.startsWith('shared_')) {
+          if (session.id.startsWith('shared_') && db) {
             setDoc(doc(db, 'shared_chats', session.id), {
               id: session.id,
               title: session.title,
