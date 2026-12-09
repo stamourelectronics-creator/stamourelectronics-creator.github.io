@@ -153,7 +153,7 @@ const GEMINI_IMAGE_MODEL="gemini-3.1-flash-image";
 function getGeminiKey(){
  let key="";try{key=localStorage.getItem(GEMINI_KEY_STORAGE)||""}catch{}
  if(!key){key=prompt("Paste your Gemini API key to connect IsaiahAI 7.5 Sparkle. It will be saved only in this browser on this device.");if(key){key=key.trim();try{localStorage.setItem(GEMINI_KEY_STORAGE,key)}catch{}}}
- if(!key)throw new Error("Gemini API key is required. Open the menu and choose Set Gemini API key.");
+ if(!key)throw new Error("Gemini API key is required. It will be requested once on this device when you first send a message.");
  return key;
 }
 async function apiRequest(path,body){
@@ -221,7 +221,7 @@ function renderList(){list.innerHTML="";if(!chats.length){const empty=h('<p styl
 function save(){if(cur){cur.html=chat.innerHTML;persistChats()}}
 function fresh(){save();cur=null;chat.innerHTML="";app.dataset.m="home";renderList();menu(false);q.focus()}
 async function startGoogleLogin(){try{await signInWithPopup(auth,googleProvider)}catch(error){if(["auth/popup-blocked","auth/popup-closed-by-user","auth/cancelled-popup-request"].includes(error?.code)){await signInWithRedirect(auth,googleProvider);return}alert("Google sign-in failed: "+(error?.message||"Please try again."))}}
-function acct(){const a=$("#acct");a.innerHTML=(firebaseUser?'<div class="me"><i>'+esc((firebaseUser.displayName||firebaseUser.email||"I").slice(0,1).toUpperCase())+'</i><div>'+esc(firebaseUser.displayName||firebaseUser.email||"Signed in")+'<small>'+esc(firebaseUser.email||"Google account")+'</small></div><button id="so">Sign out</button></div>':'<button class="gl" id="gl">'+I.G+'Continue with Google</button>')+'<button id="gk" style="display:block;width:100%;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;text-align:left;font-size:12px;color:var(--mute)">Set Gemini API key</button>';const action=firebaseUser?$("#so"):$("#gl");if(action)action.onclick=async()=>{if(firebaseUser){try{await signOut(auth)}catch(error){alert(error.message)}}else await startGoogleLogin()};$("#gk").onclick=()=>{const value=prompt("Paste your Gemini API key. It is stored in this browser on this device only.",localStorage.getItem(GEMINI_KEY_STORAGE)||"");if(value!==null){if(value.trim())localStorage.setItem(GEMINI_KEY_STORAGE,value.trim());else localStorage.removeItem(GEMINI_KEY_STORAGE);alert(value.trim()?"Gemini API key saved on this device.":"Gemini API key cleared.")}}}
+function acct(){const a=$("#acct");a.innerHTML=firebaseUser?'<div class="me"><i>'+esc((firebaseUser.displayName||firebaseUser.email||"I").slice(0,1).toUpperCase())+'</i><div>'+esc(firebaseUser.displayName||firebaseUser.email||"Signed in")+'<small>'+esc(firebaseUser.email||"Google account")+'</small></div><button id="so">Sign out</button></div>':'<button class="gl" id="gl">'+I.G+'Continue with Google</button>';const action=firebaseUser?$("#so"):$("#gl");if(action)action.onclick=async()=>{if(firebaseUser){try{await signOut(auth)}catch(error){alert(error.message)}}else await startGoogleLogin()}}
 getRedirectResult(auth).catch(error=>console.warn("[IsaiahAI] Google redirect sign-in:",error));
 onAuthStateChanged(auth,account=>{firebaseUser=account;user=account?.displayName||account?.email||null;acct()});
 $("#menuBtn").onclick=()=>menu(true);$("#scrim").onclick=()=>menu(false);$("#nw").onclick=fresh;$("#newBtn").onclick=fresh;
