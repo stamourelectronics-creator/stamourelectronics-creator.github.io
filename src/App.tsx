@@ -5,6 +5,7 @@ import { SettingsModal } from './components/SettingsModal';
 import { GamesDashboard } from './components/GamesDashboard';
 import { BrowserView } from './components/BrowserView';
 import { BrandLogo } from './components/BrandLogo';
+import { MobileOrb } from './components/MobileOrb';
 import { SlideCarousel } from './components/SlideCarousel';
 import { FaceTimeVoiceModal } from './components/FaceTimeVoiceModal';
 import { GmailComposeModal } from './components/GmailComposeModal';
@@ -15,6 +16,7 @@ import { SchoolDocSyncModal } from './components/SchoolDocSyncModal';
 import { generateIsaiahsiImage, signInPuter, isPuterSignedIn } from './lib/puterClient';
 import { formatMathAndFractions, MATH_FRACTION_SYMBOLS, MATH_OPERATION_SYMBOLS } from './lib/mathFormatter';
 import { runGoogleAgentAction } from './lib/googleWorkspace';
+import { isIsaiahCloudConfigured, loadIsaiahCloudConversations, saveIsaiahCloudConversation, deleteIsaiahCloudConversation, startIsaiahCloudGoogleConnect, getIsaiahCloudGoogleStatus, runIsaiahCloudGoogleAction, fetchIsaiahCloudChat } from './lib/isaiahCloud';
 import { pickLocalFile, pickLocalDirectory, readFileText, writeFileText, extractCodeBlockFromResponse, LocalFileItem, isFileSystemAccessSupported } from './lib/localWorkspace';
 import MawAI from "./lib/MawAI";
 import { RotatingWebIcon } from './components/RotatingWebIcon';
@@ -37,13 +39,21 @@ Read actions may run automatically after Google access is granted. Sending email
 Never claim a write action succeeded until the Google API confirms it.
 `;
 function extractGoogleAgentAction(content: string): { action: string; args: any } | null {
-  const match = String(content || '').match(/\`\`\`google_action\\s*\\n([\\s\\S]*?)\\n\`\`\`/i);
+  const match = String(content || '').match(/```google_action\s*\n([\s\S]*?)\n```/i);
   if (!match) return null;
-  try { const parsed = JSON.parse(match[1]); return parsed && typeof parsed.action === 'string' ? { action: parsed.action, args: parsed.args || {} } : null; } catch { return null; }
+  try {
+    const parsed = JSON.parse(match[1]);
+    return parsed && typeof parsed.action === 'string'
+      ? { action: parsed.action, args: parsed.args || {} }
+      : null;
+  } catch {
+    return null;
+  }
 }
 function removeGoogleAgentAction(content: string): string {
-  return String(content || '').replace(/\`\`\`google_action\\s*\\n[\\s\\S]*?\\n\`\`\`/gi, '').trim();
+  return String(content || '').replace(/```google_action\s*[\s\S]*?\n```/gi, '').trim();
 }
+
 function formatGoogleAgentResult(action: string, result: any): string {
   if (action === 'gmail.list') return '### Gmail\\n' + ((Array.isArray(result) && result.length) ? result.map((m: any) => `- **${m.subject || '(no subject)'}** — ${m.from || 'unknown sender'}\\n  ${m.snippet || ''}`).join('\\n') : 'No matching Gmail messages were found.');
   if (action === 'calendar.list') return '### Calendar\\n' + ((Array.isArray(result) && result.length) ? result.map((e: any) => `- **${e.summary}** — ${e.start || ''}`).join('\\n') : 'No upcoming Calendar events were found.');
@@ -232,7 +242,7 @@ async function optimizeMawSearchQuery(
     .slice(0, 100);
 
   try {
-    const response = await fetch('/api/chat', {
+    const response = await fetchIsaiahCloudChat('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -287,7 +297,7 @@ export default function App() {
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   
   const [showSettings, setShowSettings] = useState<boolean>(false);
-  const [activeView, setActiveView] = useState<'chat' | 'games' | 'versions' | 'browser'>('browser');
+  const [activeView, setActiveView] = useState<'chat' | 'games' | 'versions' | 'browser'>(() => typeof window !== 'undefined' && window.innerWidth < 768 ? 'chat' : 'browser');
   // Web search is automatic for ordinary chat; no toggle is needed.
   const [imageSize, setImageSize] = useState<'1K' | '2K' | '4K'>('1K');
   const [imageIsPro, setImageIsPro] = useState<boolean>(false);
@@ -295,14 +305,14 @@ export default function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true);
 
   // Mobile environment detection
-  const [isMobile, setIsMobile] = useState<boolean>(false);
+  const [isMobile, setIsMobile] = useState<boolean>(() => typeof window !== 'undefined' && window.innerWidth < 768);
   const [showMobilePlusMenu, setShowMobilePlusMenu] = useState<boolean>(false);
   const [mobileSlidersMenuOpen, setMobileSlidersMenuOpen] = useState<boolean>(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const q = params.get('q') || params.get('search');
-    if (q) {
+    if (q && window.innerWidth >= 768) {
       setActiveView('browser');
     }
   }, []);
@@ -313,6 +323,7 @@ export default function App() {
       setIsMobile(isWindowMobile);
       if (isWindowMobile) {
         setIsSidebarOpen(false);
+        setActiveView('chat');
       }
     };
     handleResize();
@@ -456,8 +467,18 @@ export default function App() {
   }, []);
 
   const loadCloudSessions = async (userId: string) => {
-    if (!db) return;
     try {
+      if (isIsaiahCloudConfigured()) {
+        const fetchedSessions = await loadIsaiahCloudConversations();
+        if (fetchedSessions.length > 0) {
+          setSessions(fetchedSessions);
+          setActiveSessionId(fetchedSessions[0].id);
+        } else {
+          createDefaultOnboardingSession(userId);
+        }
+        return;
+      }
+      if (!db) return;
       const chatsRef = collection(db, 'user_chats');
       const q = query(chatsRef, where('userId', '==', userId));
       const querySnapshot = await getDocs(q);
@@ -485,7 +506,7 @@ export default function App() {
   };
 
   const createDefaultOnboardingSession = (userId?: string) => {
-    const welcomeId = 'welcome-session';
+    const welcomeId = userId ? 'welcome-' + userId : 'welcome-session';
     const defaultSession: ChatSession = {
       id: welcomeId,
       title: 'Welcome to IsaiahAI',
@@ -502,8 +523,12 @@ export default function App() {
   };
 
   const syncSessionToCloud = async (session: ChatSession) => {
-    if (!currentUser || !db) return;
     try {
+      if (isIsaiahCloudConfigured()) {
+        await saveIsaiahCloudConversation(makePersistableSession(session));
+        return;
+      }
+      if (!currentUser || !db) return;
       const chatRef = doc(db, 'user_chats', session.id);
       await setDoc(chatRef, {
         userId: currentUser.uid,
@@ -718,6 +743,57 @@ export default function App() {
       return null;
     }
   };
+
+  const runGoogleActionWithReconnect = async (action: string, args: any, _initialToken?: string | null, sessionId?: string): Promise<any> => {
+    if (!isIsaiahCloudConfigured()) {
+      throw new Error('Google connectors require IsaiahCloud. The cloud API URL has not been configured for this build yet.');
+    }
+    const status = await getIsaiahCloudGoogleStatus();
+    if (!status.connected) {
+      if (sessionId) sessionStorage.setItem('isaiah_pending_google_action', JSON.stringify({ action, args, sessionId }));
+      await startIsaiahCloudGoogleConnect();
+      throw new Error('Opening secure Google authorization…');
+    }
+    return runIsaiahCloudGoogleAction(action, args);
+  };
+
+  // Resume a pending Google Workspace action after the secure IsaiahCloud OAuth redirect.
+  useEffect(() => {
+    if (!currentUser || !isIsaiahCloudConfigured()) return;
+    const params = new URLSearchParams(window.location.search);
+    const connectorResult = params.get('google_connector');
+    if (connectorResult) {
+      params.delete('google_connector');
+      params.delete('reason');
+      const cleanUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '') + window.location.hash;
+      window.history.replaceState({}, '', cleanUrl);
+      if (connectorResult !== 'connected') {
+        setShareNotice('Google connection did not complete. Please try connecting Google again.');
+        return;
+      }
+    }
+    const raw = sessionStorage.getItem('isaiah_pending_google_action');
+    if (!raw || (connectorResult && connectorResult !== 'connected')) return;
+    let pending: { action: string; args: any; sessionId: string };
+    try { pending = JSON.parse(raw); } catch { sessionStorage.removeItem('isaiah_pending_google_action'); return; }
+    if (!pending?.action || !pending?.sessionId) return;
+    sessionStorage.removeItem('isaiah_pending_google_action');
+    void runIsaiahCloudGoogleAction(pending.action, pending.args || {})
+      .then((result) => {
+        const success: Message = {
+          id: 'msg-' + Date.now() + '-google-agent',
+          role: 'assistant',
+          content: formatGoogleAgentResult(pending.action, result),
+          model: 'google_agent',
+          modelDisplayName: 'Google Account Agent',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        };
+        saveSessionsToCache(prev => prev.map(session => session.id === pending.sessionId
+          ? { ...session, messages: [...session.messages, success], updatedAt: new Date().toISOString() }
+          : session));
+      })
+      .catch((error: any) => setShareNotice('Google Agent action failed: ' + String(error?.message || error)));
+  }, [currentUser?.uid]);
 
   const handleGoogleSignOut = async () => {
     if (!auth) return;
@@ -1563,17 +1639,17 @@ export default function App() {
         console.error("Failed to write sessions to localStorage:", err);
       }
       // Sync to cloud storage and real-time live shared channels
-      if (db) {
+      if (db || isIsaiahCloudConfigured()) {
         newSessions.forEach(session => {
-          if (session.id.startsWith('shared_')) {
+          if (session.id.startsWith('shared_') && db) {
             setDoc(doc(db, 'shared_chats', session.id), {
               id: session.id,
               title: session.title,
               messages: makePersistableSession(session).messages,
               updatedAt: new Date().toISOString()
             }, { merge: true }).catch(e => console.warn("Live shared chat sync write error:", e));
-          } else if (currentUser) {
-            syncSessionToCloud(session);
+          } else if (currentUser || isIsaiahCloudConfigured()) {
+            void syncSessionToCloud(session);
           }
         });
       }
@@ -1656,7 +1732,9 @@ export default function App() {
   const handleDeleteSession = (id: string) => {
     const filtered = sessions.filter(ses => ses.id !== id);
     setSessions(filtered);
-    if (currentUser && db) {
+    if (isIsaiahCloudConfigured()) {
+      void deleteIsaiahCloudConversation(id).catch(err => console.error('IsaiahCloud chat delete failed:', err));
+    } else if (currentUser && db) {
       deleteDoc(doc(db, 'user_chats', id)).catch(err => console.error("Cloud chat delete failed:", err));
     } else {
       localStorage.setItem('isaiah_sessions', JSON.stringify(filtered.map(makePersistableSession)));
@@ -2331,7 +2409,7 @@ export default function App() {
             };
           } else {
             // All selectable chat models are handled by the shared /api/chat route.
-            const response = await fetch('/api/chat', {
+            const response = await fetchIsaiahCloudChat('/api/chat', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
@@ -2432,10 +2510,12 @@ CRITICAL MANDATE FOR ISAIAH MAX 6.0:
               setGoogleActionPending({ ...googleAction, sessionId: targetSessionId });
               data.content += '\\n\\n**Google Agent action ready:** ' + googleAction.action.replace('.', ' → ') + '. Review and confirm it below.';
             } else {
-              let token = googleAccessToken || sessionStorage.getItem('google_access_token') || localStorage.getItem('google_access_token');
-              if (!token) token = await handleGoogleWorkspaceSignIn();
-              if (token) data.content += '\\n\\n' + formatGoogleAgentResult(googleAction.action, await runGoogleAgentAction(token, googleAction.action, googleAction.args));
-              else data.content += '\\n\\nGoogle access is not connected yet. Sign in with Google to let me access that account data.';
+              try {
+                const result = await runGoogleActionWithReconnect(googleAction.action, googleAction.args, undefined, targetSessionId);
+                data.content += '\\n\\n' + formatGoogleAgentResult(googleAction.action, result);
+              } catch (googleError: any) {
+                data.content += '\\n\\nGoogle could not complete that action: ' + String(googleError?.message || googleError);
+              }
             }
           }
         }
@@ -2675,7 +2755,7 @@ CRITICAL MANDATE FOR ISAIAH MAX 6.0:
           sessions={sessions}
           activeSessionId={activeSessionId}
           activeView={activeView}
-          onSelectView={(view: any) => setActiveView(view)}
+          onSelectView={(view: any) => setActiveView(isMobile ? 'chat' : view)}
           onSelectSession={handleSelectSession}
           onCreateSession={handleCreateSession}
           onRenameSession={handleRenameSession}
@@ -2708,7 +2788,7 @@ CRITICAL MANDATE FOR ISAIAH MAX 6.0:
         
         {/* Top Header Selector (Model Switcher dropdown lookalike) */}
         {activeView !== 'browser' && (
-          <header className="h-16 px-4 md:px-5 flex items-center justify-between flex-shrink-0 bg-transparent select-none border-b border-zinc-900/40 md:border-b-0">
+          <header className="isaiah-glass-header h-16 px-4 md:px-5 flex items-center justify-between flex-shrink-0 bg-transparent select-none border-b border-zinc-900/40 md:border-b-0">
           {isMobile ? (
             /* MOBILE SPECIFIC HEADER (MATCHING IMG_1422.jpeg & IMG_1424.png) */
             <>
@@ -2731,17 +2811,6 @@ CRITICAL MANDATE FOR ISAIAH MAX 6.0:
               </div>
               {/* Right Side: Circular Info Button (i), Share, or Action Pill */}
               <div className="flex items-center gap-2">
-                <a
-                  href="https://github.com/stamourelectronics-creator/stamourelectronics-creator.github.io/releases/download/isaiahsearch-browser-build-156/IsaiahSearch-Setup-1.4.3-x64.exe"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  download="IsaiahSearch-Setup-1.4.3-x64.exe"
-                  aria-label="Download IsaiahSearch 1.4.3 Windows installer"
-                  title="Download IsaiahSearch 1.4.3 browser for Windows"
-                  className="w-9 h-9 rounded-full shadow-sm transition-all border flex items-center justify-center bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border-sky-400/30"
-                >
-                  <Download className="w-4 h-4" />
-                </a>
                 <button
                   type="button"
                   onClick={handleShareActiveSession}
@@ -2932,15 +3001,15 @@ CRITICAL MANDATE FOR ISAIAH MAX 6.0:
               {!hasMessages ? (
                 isMobile ? (
                   /* IsaiahAI Original Mobile Empty State */
-                  <div className="h-full flex flex-col items-center justify-center text-center max-w-sm mx-auto p-4 select-none animate-fade-in pt-12">
-                    <div className="w-20 h-20 mx-auto rounded-full shadow-md bg-white border border-zinc-200 flex items-center justify-center mb-4">
-                      <BrandLogo size={60} includeBackground={false} className="rounded-full" />
+                  <div className="mobile-home h-full flex flex-col items-center justify-center text-center max-w-md mx-auto px-5 pb-8 select-none animate-fade-in">
+                    <MobileOrb />
+                    <div className="mt-7 mb-8">
+                      <p className="mobile-eyebrow">ST.AMOUR ELECTRONICS PRESENTS</p>
+                      <h2 className="mobile-home-title">How can I help you today?</h2>
+                      <p className="mobile-home-subtitle">Your ideas, questions, and next big things start here.</p>
                     </div>
-                    <h2 className={`font-bold text-2xl tracking-tight mb-8 ${isLight ? 'text-zinc-900' : 'text-zinc-100'}`}>
-                      Isaiah.ai, by St.Amour
-                    </h2>
 
-                    <div className="flex flex-wrap items-center justify-center gap-2.5 max-w-[280px]">
+                    <div className="mobile-suggestions flex flex-wrap items-center justify-center gap-2.5 max-w-[340px]">
                       <button onClick={() => setChatMode('general')} className={`flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-semibold transition-all shadow-sm ${isLight ? 'bg-zinc-100 border-zinc-200 text-zinc-800' : 'bg-zinc-800 border-zinc-700 text-zinc-200'}`}>
                         <Sparkles className="w-4 h-4" /> Chat Suggestions
                       </button>
@@ -3245,7 +3314,7 @@ CRITICAL MANDATE FOR ISAIAH MAX 6.0:
                       >
                          {!isAI ? (
                            /* User Prompt Block: Capsule box with copy & edit actions inside */
-                           <div className={`w-full ${isLight ? 'bg-white/85 border-zinc-200/80 shadow-md' : 'bg-[#1e1e21] border-zinc-800/40'} border rounded-2xl px-5 py-3.5 flex flex-col gap-2.5 group relative select-text`}>
+                           <div className={`isaiah-glass-message-user w-full ${isLight ? 'bg-white/85 border-zinc-200/80 shadow-md' : 'bg-[#1e1e21] border-zinc-800/40'} border rounded-2xl px-5 py-3.5 flex flex-col gap-2.5 group relative select-text`}>
                              <div className="flex items-start justify-between w-full">
                                <div className={`font-sans font-medium text-[15px] ${isLight ? 'text-zinc-850 font-semibold' : 'text-zinc-100'} pr-8 break-words whitespace-pre-wrap`}>
                                  {msg.content}
@@ -3310,7 +3379,7 @@ CRITICAL MANDATE FOR ISAIAH MAX 6.0:
                            </div>
                          ) : (
                           /* AI Response Block: Transparent plain text, inline web search, action buttons */
-                          <div className="space-y-3 w-full pr-1 select-text">
+                          <div className="isaiah-glass-message-ai space-y-3 w-full pr-1 select-text">
 
                             {/* Active Model Indicator Header (Matching IMG_0316.jpeg) */}
                             {(() => {
@@ -3967,7 +4036,7 @@ CRITICAL MANDATE FOR ISAIAH MAX 6.0:
                 )}
 
                 {/* MOBILE CHAT BAR (Matching IMG_0315.jpeg with Isaiah AI models) */}
-                <div className={`md:hidden relative rounded-[28px] border transition-all p-3.5 shadow-xl ${
+                <div className={`isaiah-glass-composer md:hidden relative rounded-[28px] border transition-all p-3.5 shadow-xl ${
                     isLight 
                       ? 'bg-zinc-100/95 border-zinc-300/80 text-zinc-900 shadow-zinc-200/50' 
                       : 'bg-[#212124] border-zinc-750/70 text-zinc-100 shadow-black/40'
@@ -5544,12 +5613,9 @@ Workspace Host: ${window.location.host}
               <button type="button" onClick={async () => {
                 const pending = googleActionPending; setGoogleActionPending(null);
                 try {
-                  let token = googleAccessToken || sessionStorage.getItem('google_access_token') || localStorage.getItem('google_access_token');
-                  if (!token) token = await handleGoogleWorkspaceSignIn();
-                  if (!token) throw new Error('Google access was not granted.');
-                  const result = await runGoogleAgentAction(token, pending.action, pending.args);
+                  const result = await runGoogleActionWithReconnect(pending.action, pending.args, undefined, pending.sessionId);
                   const success: Message = { id: 'msg-' + Date.now() + '-google-agent', role: 'assistant', content: formatGoogleAgentResult(pending.action, result), model: 'google_agent', modelDisplayName: 'Google Account Agent', timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
-                  setSessions(prev => prev.map(session => session.id === pending.sessionId ? { ...session, messages: [...session.messages, success], updatedAt: new Date().toISOString() } : session));
+                  saveSessionsToCache(prev => prev.map(session => session.id === pending.sessionId ? { ...session, messages: [...session.messages, success], updatedAt: new Date().toISOString() } : session));
                 } catch (error: any) { setShareNotice('Google Agent action failed: ' + String(error?.message || error)); }
               }} className="px-4 py-2 rounded-xl bg-cyan-400 text-zinc-950 font-bold">Approve</button>
             </div>

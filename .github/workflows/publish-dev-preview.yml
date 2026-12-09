@@ -1,0 +1,62 @@
+name: Publish IsaiahAI mobile preview to /dev
+on:
+  push:
+    branches: [isaiahai-mobile-rebuild]
+    paths:
+      - 'vite.config.ts'
+      - 'index.html'
+      - 'src/**'
+      - 'public/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/publish-dev-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: isaiahai-dev-preview
+  cancel-in-progress: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out mobile development branch
+        uses: actions/checkout@v4
+        with:
+          ref: isaiahai-mobile-rebuild
+          path: source
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+      - name: Install and build for /dev/
+        working-directory: source
+        run: |
+          npm ci
+          npm run build:pages
+        env:
+          VITE_BASE_PATH: /dev/
+      - name: Check out Pages branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: pages
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish preview without changing the live root site
+        run: |
+          rm -rf pages/dev
+          mkdir -p pages/dev
+          cp -a source/dist/. pages/dev/
+          cd pages
+          touch .nojekyll
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dev
+          if git diff --cached --quiet; then
+            echo "No /dev preview changes to publish."
+          else
+            git commit -m "Publish IsaiahAI mobile development preview to /dev"
+            git push origin main
+          fi

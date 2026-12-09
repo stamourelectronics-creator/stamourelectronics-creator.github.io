@@ -5,6 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <link rel="icon" type="image/svg+xml" href="/isaiahai-logo.svg" />
     <link rel="apple-touch-icon" href="/isaiahai-logo.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="IsaiahAI" />
+    <meta name="application-name" content="IsaiahAI" />
     <meta name="theme-color" content="#090b13" />
     <title>IsaiahAI</title>
     <style>
@@ -17,7 +22,9 @@
       @keyframes pulse{50%{opacity:.35}}
     </style>
     <script>
-      if (/iPhone|iPad|iPod/i.test(navigator.userAgent) && !location.pathname.startsWith("/mobile")) {
+      if (/iPhone|iPad|iPod/i.test(navigator.userAgent) && location.pathname.startsWith("/dev/") && !location.pathname.endsWith("/isaiahai-mobile.html")) {
+        location.replace("/dev/isaiahai-mobile.html" + location.search + location.hash);
+      } else if (/iPhone|iPad|iPod/i.test(navigator.userAgent) && !location.pathname.startsWith("/mobile") && !location.pathname.startsWith("/dev")) {
         location.replace("/mobile/" + location.search + location.hash);
       }
       window.__isaiahBootFailed = function(message) {
@@ -46,6 +53,15 @@
         </div>
       </div>
     </div>
+    <script>
+      if ("serviceWorker" in navigator && location.protocol === "https:") {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function (error) {
+            console.warn("[IsaiahAI] Offline support could not be enabled:", error);
+          });
+        });
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
