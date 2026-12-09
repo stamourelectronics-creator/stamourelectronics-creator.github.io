@@ -148,7 +148,14 @@ const FIREBASE_CONFIG = { apiKey:"AIzaSyCF51HZqBXNnflJsbw8XDqYEH9f7276eLA", auth
 const firebaseApp=initializeApp(FIREBASE_CONFIG),auth=getAuth(firebaseApp),googleProvider=new GoogleAuthProvider();
 googleProvider.setCustomParameters({prompt:"select_account"});
 const API_BASE=String(window.ISAIAH_API_BASE_URL||"https://isaiah-ai-acel.netlify.app/api").replace(/\/+$/,"");
-async function apiRequest(path,body){const response=await fetch(API_BASE+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"IsaiahAI request failed ("+response.status+").");return data;}
+async function apiRequest(path,body){
+ let response;
+ try{response=await fetch(API_BASE+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),mode:"cors"})}
+ catch(error){throw new Error("IsaiahAI's server could not be reached. The mobile app is online, but its chat API endpoint is unavailable or blocked. Please try again later.");}
+ const raw=await response.text();let data={};try{data=raw?JSON.parse(raw):{}}catch{data={error:"The server returned an invalid response."}}
+ if(!response.ok)throw new Error(data.error||"IsaiahAI request failed ("+response.status+").");
+ return data;
+}
 
 const NAME="Isaiah";
 const S=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -175,11 +182,13 @@ $("#menuBtn").innerHTML=I.chat;$("#newBtn").innerHTML=I.plus;$("#nw").innerHTML=
 $("#hi").textContent="Hello "+NAME;go.innerHTML=I.wave;
 
 /* chats + menu */
-let chats=["Quantum computing basics","Plan my week","Fix my Python script","Gift ideas under $50"].map((t,i)=>({id:i,t,html:'<div class="u">'+t+'</div><div class="md"><p>Sample conversation preview.</p></div>',history:[]}));
+const CHAT_STORAGE_KEY="isaiahai_mobile_chats_v1";
+let chats=[];try{const stored=JSON.parse(localStorage.getItem(CHAT_STORAGE_KEY)||"[]");if(Array.isArray(stored))chats=stored.filter(c=>c&&c.id&&typeof c.t==="string").slice(0,100)}catch{chats=[]}
 let cur=null,user=null,firebaseUser=null;
 const menu=o=>app.classList.toggle("open",o);
-function renderList(){list.innerHTML="";chats.forEach(c=>{const b=h(`<button class="ci${c===cur?" on":""}">${esc(c.t)}</button>`);b.onclick=()=>{save();cur=c;chat.innerHTML=c.html;app.dataset.m="chat";renderList();menu(false);down()};list.append(b)})}
-function save(){if(cur)cur.html=chat.innerHTML}
+function persistChats(){try{localStorage.setItem(CHAT_STORAGE_KEY,JSON.stringify(chats.slice(0,100)))}catch(error){console.warn("[IsaiahAI] Could not save local chat history:",error)}}
+function renderList(){list.innerHTML="";if(!chats.length){const empty=h('<p style="padding:12px;color:var(--mute);font-size:13px">Your conversations will appear here.</p>');list.append(empty);return}chats.forEach(c=>{const b=h(`<button class="ci${c===cur?" on":""}">${esc(c.t)}</button>`);b.onclick=()=>{save();cur=c;chat.innerHTML=c.html||"";app.dataset.m="chat";renderList();menu(false);down()};list.append(b)})}
+function save(){if(cur){cur.html=chat.innerHTML;persistChats()}}
 function fresh(){save();cur=null;chat.innerHTML="";app.dataset.m="home";renderList();menu(false);q.focus()}
 async function startGoogleLogin(){try{await signInWithPopup(auth,googleProvider)}catch(error){if(["auth/popup-blocked","auth/popup-closed-by-user","auth/cancelled-popup-request"].includes(error?.code)){await signInWithRedirect(auth,googleProvider);return}alert("Google sign-in failed: "+(error?.message||"Please try again."))}}
 function acct(){const a=$("#acct");a.innerHTML=firebaseUser?'<div class="me"><i>'+esc((firebaseUser.displayName||firebaseUser.email||"I").slice(0,1).toUpperCase())+'</i><div>'+esc(firebaseUser.displayName||firebaseUser.email||"Signed in")+'<small>'+esc(firebaseUser.email||"Google account")+'</small></div><button id="so">Sign out</button></div>':'<button class="gl" id="gl">'+I.G+'Continue with Google</button>';const action=firebaseUser?$("#so"):$("#gl");if(action)action.onclick=async()=>{if(firebaseUser){try{await signOut(auth)}catch(error){alert(error.message)}}else await startGoogleLogin()}}
@@ -223,9 +232,9 @@ async function reply(text){
   if(imageIntent){s.set("Creating image",I.spark,true);s.det.append(h("<p>Preparing your image prompt and rendering the visual.</p>"));down();data=await apiRequest("/generate-image",{prompt:text,aspectRatio:"1:1",imageSize:"1K"})}
   else{const search=/\b(search|research|look up|latest|current|today|news|weather|price|2026|2027)\b/i.test(text);if(search){s.set("Searching the web",I.globe,true);s.det.append(h("<p>Gathering current information and source context.</p>"));down()}else if(selected.id==="maw_ai_2_0"){s.set("Planning the implementation",I.spark,true);s.det.append(h("<p>Checking technical constraints, platform behavior, and edge cases.</p>"));down()}await sleep(250);s.set(selected.id==="maw_ai_2_0"?"Engineering the response":"Generating response",I.dots,false);data=await apiRequest("/chat",{model:selected.id,selectedModel:selected.id,message:text,history:(cur?.history||[]).slice(0,-1).slice(-18),searchWebEnabled:search,disableWebSearch:!search,stream:false,showThinking:true,reasoningEffort:selected.id==="maw_ai_2_0"?"high":"medium"})}
   const md=h('<div class="md"></div>');blk.append(md);const answer=String(data.content||data.trainedText||"");md.innerHTML=answerHtml(answer);if(data.imageUrl)appendImage(md,data.imageUrl,text);if(data.isFallback)md.insertAdjacentHTML("beforeend","<p><em>This is related reference imagery, not an AI-generated image.</em></p>");if(cur){cur.history=cur.history||[];cur.history.push({role:"assistant",content:answer||"Image generated."})}s.done(imageIntent?(data.isFallback?"Reference image found":"Image created"):"Done");blk.append(h('<div class="fin">'+I.copy+I.share+'<span>'+I.up+'</span><span class="dn">'+I.up+'</span></div>'));down();save()
- }catch(error){s.done("Could not complete");const md=h('<div class="md"></div>');md.innerHTML=answerHtml("**Request failed:** "+(error?.message||"Unknown error"));blk.append(md);down()}
+ }catch(error){s.done("Could not complete");const md=h('<div class="md"></div>');md.innerHTML=answerHtml("**Request failed:** "+(error?.message||"Unknown error"));blk.append(md);down();save()}
 }
-function send(t){if(app.dataset.m==="home"){cur={id:Date.now(),t:t.length>34?t.slice(0,34)+"…":t,html:"",history:[]};chats.unshift(cur);renderList();app.dataset.m="chat"}cur.history=cur.history||[];cur.history.push({role:"user",content:t});chat.append(h('<div class="u">'+esc(t)+'</div>'),h('<div class="acts">'+I.copy+I.edit+'</div>'));down();reply(t)}
+function send(t){if(app.dataset.m==="home"||!cur){cur={id:String(Date.now()),t:t.length>34?t.slice(0,34)+"…":t,html:"",history:[]};chats.unshift(cur);renderList();app.dataset.m="chat"}cur.history=cur.history||[];cur.history.push({role:"user",content:t});chat.append(h('<div class="u">'+esc(t)+'</div>'),h('<div class="acts">'+I.copy+I.edit+'</div>'));save();down();reply(t)}
 /* model picker *//* model picker */
 const MODES=[{id:"isaiahai_7_5_sparkle",name:"IsaiahAI 7.5 Sparkle",desc:"All-purpose · creative · text & images"},{id:"maw_ai_2_0",name:"MawAI 2.0",desc:"Mobile coding · debugging · engineering"}],mm=$("#mm"),mb=$("#mb");
 let mi=localStorage.getItem("isaiahai_mobile_model")==="maw_ai_2_0"?1:0;
