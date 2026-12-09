@@ -149,11 +149,12 @@ const firebaseApp=initializeApp(FIREBASE_CONFIG),auth=getAuth(firebaseApp),googl
 googleProvider.setCustomParameters({prompt:"select_account"});
 const API_BASE=String(window.ISAIAH_API_BASE_URL||"https://isaiah-ai-acel.netlify.app/api").replace(/\/+$/,"");
 async function apiRequest(path,body){
- let response;
- try{response=await fetch(API_BASE+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),mode:"cors"})}
- catch(error){throw new Error("IsaiahAI's server could not be reached. The mobile app is online, but its chat API endpoint is unavailable or blocked. Please try again later.");}
- const raw=await response.text();let data={};try{data=raw?JSON.parse(raw):{}}catch{data={error:"The server returned an invalid response."}}
- if(!response.ok)throw new Error(data.error||"IsaiahAI request failed ("+response.status+").");
+ let response;const idToken=firebaseUser?await firebaseUser.getIdToken():null;
+ const headers={"Content-Type":"application/json"};if(idToken)headers.Authorization="Bearer "+idToken;
+ try{response=await fetch(API_BASE+path,{method:"POST",headers,body:JSON.stringify(body),mode:"cors"})}
+ catch(error){throw new Error("IsaiahCloud could not be reached. Please check the server connection and try again.");}
+ const raw=await response.text();let data={};try{data=raw?JSON.parse(raw):{}}catch{data={error:"IsaiahCloud returned an invalid response."}}
+ if(!response.ok)throw new Error(typeof data.error==="string"?data.error:"IsaiahAI request failed ("+response.status+").");
  return data;
 }
 
