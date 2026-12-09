@@ -922,7 +922,7 @@ Live web findings follow. Use them as evidence and cite useful URLs in Markdown.
     }
   }
   if (!content) {
-    const label = activeModel === 'breakaway_1_0' ? 'Breakaway 1.0' : activeModel === 'isaiah_codepro' ? 'IsaiahAI CodePro' : activeModel === 'open_isaiah' ? 'Open-Isaiah' : 'IsaiahAI 7.0 SUPER';
+    const label = activeModel === 'isaiahai_7_5_sparkle' ? 'IsaiahAI 7.5 Sparkle' : activeModel === 'maw_ai_2_0' ? 'MawAI 2.0' : activeModel === 'breakaway_1_0' ? 'Breakaway 1.0' : activeModel === 'isaiah_codepro' ? 'IsaiahAI CodePro' : activeModel === 'open_isaiah' ? 'Open-Isaiah' : 'IsaiahAI 7.0 SUPER';
     throw new Error(label + ' could not complete this request. ' + String(modelError?.message || 'The selected provider returned an empty answer.'));
   }
   const mergedSources: any[] = [];
@@ -933,7 +933,7 @@ Live web findings follow. Use them as evidence and cite useful URLs in Markdown.
   if (body.showThinking === true) thinking = await makeThinkingSummary(query, content, provider);
   return {
     content, thinking, thinkingSummary: thinking, sources: mergedSources,
-    provider: activeModel === 'breakaway_1_0' ? 'Breakaway 1.0' : activeModel === 'isaiah_codepro' ? 'IsaiahAI CodePro' : activeModel === 'open_isaiah' ? 'Open-Isaiah' : 'IsaiahAI 7.0 SUPER',
+    provider: activeModel === 'isaiahai_7_5_sparkle' ? 'IsaiahAI 7.5 Sparkle' : activeModel === 'maw_ai_2_0' ? 'MawAI 2.0' : activeModel === 'breakaway_1_0' ? 'Breakaway 1.0' : activeModel === 'isaiah_codepro' ? 'IsaiahAI CodePro' : activeModel === 'open_isaiah' ? 'Open-Isaiah' : 'IsaiahAI 7.0 SUPER',
     selectedProvider: provider, selectedModel: activeModel, model: modelUsed, hasImages,
   };
 }
@@ -1154,7 +1154,7 @@ async function generateImage(body: AnyRecord) {
         new Promise((_, reject) => setTimeout(() => reject(new Error('Image generation timed out')), 35000)),
       ]);
       for (const part of response?.candidates?.[0]?.content?.parts || []) {
-        if (part.inlineData?.data) return { imageUrl: `data:${part.inlineData.mimeType || 'image/png'};base64,${part.inlineData.data}`, trainedText: `Isaiahsi Image AI created a visual concept for “${prompt}”.`, isFallback: false };
+        if (part.inlineData?.data) return { imageUrl: `data:${part.inlineData.mimeType || 'image/png'};base64,${part.inlineData.data}`, trainedText: `IsaiahAI 7.5 Sparkle created a visual for “${prompt}”.`, isFallback: false };
       }
     } catch { /* continue with search-backed visual fallback */ }
   }
