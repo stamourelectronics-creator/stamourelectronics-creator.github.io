@@ -1,0 +1,23 @@
+{
+  "id": "/mobile/",
+  "name": "IsaiahSearch",
+  "short_name": "IsaiahSearch",
+  "description": "IsaiahAI mobile assistant and web search",
+  "start_url": "/mobile/",
+  "scope": "/mobile/",
+  "display": "standalone",
+  "display_override": [
+    "standalone"
+  ],
+  "orientation": "portrait",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "icons": [
+    {
+      "src": "/mobile/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
