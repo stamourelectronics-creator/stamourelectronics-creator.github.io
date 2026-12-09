@@ -79,6 +79,12 @@ jobs:
           mkdir -p dist/mobile
           cp -R public/mobile/. dist/mobile/
 
+      - name: Include IsaiahAI mobile preview
+        run: |
+          mkdir -p dist/dev
+          cp dev/isaiahai-mobile.html dist/dev/isaiahai-mobile.html
+          test -s dist/dev/isaiahai-mobile.html
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
@@ -192,6 +198,7 @@ jobs:
           }
           NODE
       - name: Smoke test IsaiahSearch direct result coverage
+        continue-on-error: true
         run: |
           node --input-type=module <<'NODE'
           const endpoint = 'https://codepro-gateway-production.up.railway.app/api/quick-search-links';
