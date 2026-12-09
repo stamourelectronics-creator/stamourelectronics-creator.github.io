@@ -22,7 +22,7 @@
       @keyframes pulse{50%{opacity:.35}}
     </style>
     <script>
-      if (/iPhone|iPad|iPod/i.test(navigator.userAgent) && !location.pathname.startsWith("/mobile")) {
+      if (/iPhone|iPad|iPod/i.test(navigator.userAgent) && !location.pathname.startsWith("/mobile") && !location.pathname.startsWith("/dev")) {
         location.replace("/mobile/" + location.search + location.hash);
       }
       window.__isaiahBootFailed = function(message) {
