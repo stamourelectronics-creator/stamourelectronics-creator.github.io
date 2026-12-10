@@ -168,7 +168,7 @@ async function apiRequest(path,body){
  try{
   const text=String(body?.message||"");
   const heavy=/\b(build|create|implement|refactor|rewrite|migrate|upgrade|debug|repair|fix|integrate|develop)\b/i.test(text)&&/\b(project|repo(?:sitory)?|codebase|application|website|backend|frontend|multiple files|full[- ]stack|large|complex|multi[- ]step)\b/i.test(text);
-  if(path!=="/generate-image"&&body?.model==="maw_ai_2_0"&&(text.length>=1400||heavy)&&!(Array.isArray(body?.images)&&body.images.length)){
+  if(path!=="/generate-image"&&["maw_ai_2_0","isaiahai_7_5_sparkle"].includes(body?.model)&&(text.length>=1400||heavy)&&!(Array.isArray(body?.images)&&body.images.length)){
    const start=await fetch(API_BASE_URL+"/.netlify/functions/tasks",{method:"POST",headers,body:JSON.stringify({...body,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone||"America/Toronto"})});
    if(start.status===202){
     const queued=await start.json(),jobId=String(queued.jobId||"");
