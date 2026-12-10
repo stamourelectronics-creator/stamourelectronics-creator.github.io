@@ -64,7 +64,7 @@
       '<img src="/isaiahai-logo.svg" alt="IsaiahAI" style="display:block;width:104px;height:104px;object-fit:contain;margin:2px auto 16px;filter:drop-shadow(0 8px 24px rgba(69,135,255,.28));">' +
       '<div style="font-size:10px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#9bb8ff;margin-bottom:9px;">Model retirement announcement</div>' +
       '<h2 id="isaiahai-53-retirement-title" style="margin:0 0 12px;font-size:clamp(22px,5vw,30px);line-height:1.15;font-weight:750;letter-spacing:-.5px;">IsaiahAI 5.3 Flash is retiring</h2>' +
-      '<p style="margin:0 auto 18px;max-width:430px;color:#c2cce0;font-size:14px;line-height:1.65;">On <strong style="color:#fff;">January 1, 2027</strong>, IsaiahAI 5.3 Flash will be removed from the IsaiahAI website, mobile app, and PC app. It is an older model that is no longer maintained.</p>' +
+      '<p style="margin:0 auto 18px;max-width:430px;color:#c2cce0;font-size:14px;line-height:1.65;">On <strong style="color:#fff;">January 1, 2027</strong>, IsaiahAI 5.3 Flash will be removed from the IsaiahAI website, mobile app, and PC app. It is a year-and-a-half-old model that is no longer maintained.</p>' +
       '<p style="margin:0 auto 21px;max-width:430px;color:#96a5c1;font-size:12px;line-height:1.5;">Please switch to a maintained IsaiahAI model before the retirement date.</p>' +
       '<button type="button" id="isaiahai-53-retirement-ack" style="width:100%;padding:13px 18px;border:0;border-radius:14px;background:linear-gradient(135deg,#a8c7ff,#6f95ee);color:#081225;font-size:14px;font-weight:800;cursor:pointer;">Got it</button>' +
     '</section>';
