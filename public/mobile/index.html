@@ -173,7 +173,7 @@ async function apiRequest(path,body){
    if(start.status===202){
     const queued=await start.json(),jobId=String(queued.jobId||"");
     if(!jobId)throw new Error("The background task did not return a task ID.");
-    const deadline=Date.now()+14*60*1000;
+    const deadline=Date.now()+18*60*1000;
     while(Date.now()<deadline){
      await new Promise(resolve=>setTimeout(resolve,1600));
      const check=await fetch(API_BASE_URL+"/.netlify/functions/tasks?id="+encodeURIComponent(jobId),{headers,cache:"no-store"});
