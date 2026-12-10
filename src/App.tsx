@@ -29,17 +29,18 @@ import {
 } from './firebase';
 
 const ISAIAHSEARCH_GATEWAY_BASE_URL = String((import.meta as any).env?.VITE_GATEWAY_API_BASE_URL || (import.meta as any).env?.VITE_API_BASE_URL || '').replace(/\/+$/, '');
-async function getFirebaseApiHeaders(): Promise<Record<string, string>> {
+async function getFirebaseApiHeaders(requireFirebaseToken = false): Promise<Record<string, string>> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (!requireFirebaseToken) return headers;
+
   let user = auth.currentUser;
   if (!user) {
     const credential = await signInAnonymously(auth);
     user = credential.user;
   }
   const idToken = await user.getIdToken();
-  return {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${idToken}`,
-  };
+  headers.Authorization = `Bearer ${idToken}`;
+  return headers;
 }
 
 const GOOGLE_AGENT_SYSTEM_INSTRUCTION = `
@@ -2347,7 +2348,7 @@ export default function App() {
             // All selectable chat models are handled by the shared /api/chat route.
             const response = await fetch('/api/chat', {
               method: 'POST',
-              headers: await getFirebaseApiHeaders(),
+              headers: await getFirebaseApiHeaders(requestModelToSend === 'isaiahai_7_5_sparkle'),
               body: JSON.stringify({
                 message: promptToSend,
                 history: chatHistoryMap,
