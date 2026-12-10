@@ -24,7 +24,7 @@
     });
     document.querySelectorAll('button').forEach(function (button) {
       const label = (button.textContent || '') + ' ' + (button.getAttribute('title') || '') + ' ' + (button.getAttribute('aria-label') || '');
-      if (/IsaiahAI 5\.3 Flash|toggle 5\.3/i.test(label)) button.remove();
+      if (/5\.3 Flash|toggle 5\.3/i.test(label)) button.remove();
     });
   }
   function retireLegacyModel() {
