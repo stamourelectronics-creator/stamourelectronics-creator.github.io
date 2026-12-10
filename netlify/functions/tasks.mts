@@ -1,8 +1,6 @@
 import { getStore } from '@netlify/blobs';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 
-export const config = { path: '/api/tasks' };
-
 const PROJECT_ID = 'isaiahsi';
 const jwks = createRemoteJWKSet(new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'));
 const store = getStore({ name: 'isaiahai-background-tasks', consistency: 'strong' });
