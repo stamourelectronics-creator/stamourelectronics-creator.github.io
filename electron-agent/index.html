@@ -587,7 +587,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 <script>
 (function(){
 'use strict';
-let API='https://isaiahsearch.netlify.app/api',CODEPRO_API='https://isaiahsearch.netlify.app',SEARCH_API=CODEPRO_API+'/api';
+let API='https://isaiah-ai-acel.netlify.app/api',CODEPRO_API='https://isaiah-ai-acel.netlify.app',SEARCH_API=CODEPRO_API+'/api';
 const $=function(id){return document.getElementById(id);};
 let messages=[],lastAssistantContent='',workspacePath='',commandFolderPath='',selectedWorkspaceFile='',pinnedFileContexts=[],workspaceFiles=[],thinkingTimer=null,showThinking=false,apiReady=null,apiHealth=null,codeProHealth=null,workspaceReady=Promise.resolve(),currentPanel='browser',pendingAttachments=[],progressNodes=new Map(),agentRunSequence=0,puterSdkPromise=null,puterSignedIn=false,puterUser=null,puterModelId='',puterMonthlyUsage=null,desktopPlatform='win32';
 const FIREBASE_DESKTOP_CONFIG = {
