@@ -14,6 +14,11 @@
     try { window.localStorage.setItem(key, value); } catch { /* storage may be disabled */ }
   }
   function removeLegacyChoices() {
+    const desktopPicker = document.getElementById('modelSelect');
+    if (desktopPicker && desktopPicker.value === 'isaiah_5_3') {
+      desktopPicker.value = FALLBACK_MODEL;
+      desktopPicker.dispatchEvent(new Event('change', { bubbles: true }));
+    }
     document.querySelectorAll('option').forEach(function (option) {
       if (option.value === 'isaiah_5_3' || /IsaiahAI 5\.3 Flash/i.test(option.textContent || '')) option.remove();
     });
@@ -21,11 +26,6 @@
       const label = (button.textContent || '') + ' ' + (button.getAttribute('title') || '') + ' ' + (button.getAttribute('aria-label') || '');
       if (/IsaiahAI 5\.3 Flash|toggle 5\.3/i.test(label)) button.remove();
     });
-    const desktopPicker = document.getElementById('modelSelect');
-    if (desktopPicker && desktopPicker.value === 'isaiah_5_3') {
-      desktopPicker.value = FALLBACK_MODEL;
-      desktopPicker.dispatchEvent(new Event('change', { bubbles: true }));
-    }
   }
   function retireLegacyModel() {
     let shouldReload = false;
