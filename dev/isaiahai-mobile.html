@@ -8,6 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
+<link rel="manifest" href="/mobile/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/mobile/icon.svg">
+<script src="/isaiahcloud-config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -110,6 +113,8 @@ h1{margin-top:16px;font-size:clamp(34px,10.4vw,48px);line-height:1.1;font-weight
 .me button{margin-left:auto;color:#9db8ff;font-size:13px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
  .md pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:13px;border-radius:14px;background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.1);font:13px ui-monospace,monospace;margin:12px 0}.md h3{font-size:19px;margin:14px 0 8px;color:#fff}.md img{object-fit:contain}
+.install-btn{margin-top:22px;padding:10px 16px;border:1px solid rgba(255,255,255,.2);border-radius:24px;background:rgba(255,255,255,.08);color:#dce8ff;font-size:13px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(14px)}
+.install-btn[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -125,6 +130,7 @@ h1{margin-top:16px;font-size:clamp(34px,10.4vw,48px);line-height:1.1;font-weight
     <canvas class="oc" id="hc" aria-hidden="true"></canvas>
     <p class="hi" id="hi"></p>
     <h1>How can I help<br>you today?</h1>
+    <button class="install-btn" id="installBtn" type="button" hidden>Add IsaiahAI to Home Screen</button>
   </main>
   <section id="chat" aria-live="polite"></section>
   <form class="comp" id="f" autocomplete="off">
@@ -143,48 +149,30 @@ h1{margin-top:16px;font-size:clamp(34px,10.4vw,48px);line-height:1.1;font-weight
 </div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
 const FIREBASE_CONFIG = { apiKey:"AIzaSyCF51HZqBXNnflJsbw8XDqYEH9f7276eLA", authDomain:"isaiahsi.firebaseapp.com", projectId:"isaiahsi", storageBucket:"isaiahsi.firebasestorage.app", messagingSenderId:"791614054722", appId:"1:791614054722:web:feabd277ccdd97516a28db", measurementId:"G-XC2C9C1NM3" };
 const firebaseApp=initializeApp(FIREBASE_CONFIG),auth=getAuth(firebaseApp),googleProvider=new GoogleAuthProvider();
 googleProvider.setCustomParameters({prompt:"select_account"});
-const GEMINI_KEY_STORAGE="isaiahai_gemini_api_key_v1";
-const GEMINI_TEXT_MODEL="gemini-3.8-flash";
-const GEMINI_IMAGE_MODEL="gemini-3.1-flash-image";
-function getGeminiKey(){
- let key="";try{key=localStorage.getItem(GEMINI_KEY_STORAGE)||""}catch{}
- if(!key){key=prompt("Paste your Gemini API key to connect IsaiahAI 7.5 Sparkle. It will be saved only in this browser on this device.");if(key){key=key.trim();try{localStorage.setItem(GEMINI_KEY_STORAGE,key)}catch{}}}
- if(!key)throw new Error("Gemini API key is required. It will be requested once on this device when you first send a message.");
- return key;
-}
+const API_BASE_URL=String(window.ISAIAHCLOUD_API_BASE_URL||"").trim().replace(/\\/+$/,"");
 async function apiRequest(path,body){
- const key=getGeminiKey();
- const imageRequest=path==="/generate-image";
- const model=imageRequest?GEMINI_IMAGE_MODEL:GEMINI_TEXT_MODEL;
- const contents=[];
- if(!imageRequest){
-  for(const item of (Array.isArray(body.history)?body.history:[]).slice(-18)){
-   if(!item||!["user","assistant","model"].includes(item.role)||!item.content)continue;
-   contents.push({role:item.role==="assistant"?"model":item.role,parts:[{text:String(item.content)}]});
-  }
-  contents.push({role:"user",parts:[{text:String(body.message||"")}]});
- }
- const systemText=body.model==="maw_ai_2_0"
-  ?"You are MawAI 2.0, IsaiahAI's mobile-first software engineering and coding specialist. Be systematic, technically precise, explain assumptions, produce complete working code when requested, and prioritize debugging, architecture, and practical implementation."
-  :"You are IsaiahAI 7.5 Sparkle, a warm, capable general-purpose AI assistant created by St.Amour Electronics. Be clear, thoughtful, creative, and honest. Do not claim to have live web access unless a tool actually provides it.";
- const requestBody=imageRequest
-  ?{contents:[{role:"user",parts:[{text:"Create an image: "+String(body.prompt||"")}]}],generationConfig:{responseModalities:["TEXT","IMAGE"],imageConfig:{aspectRatio:body.aspectRatio||"1:1",imageSize:body.imageSize||"1K"}}}
-  :{systemInstruction:{parts:[{text:systemText}]},contents,generationConfig:{temperature:0.7,maxOutputTokens:8192}};
+ if(!API_BASE_URL)throw new Error("IsaiahCloud is not connected to a live server yet. You do not need to enter an API key. Please use another connected IsaiahAI model until the server is deployed.");
+ let account=auth.currentUser;
+ if(!account)account=(await signInAnonymously(auth)).user;
+ const idToken=await account.getIdToken();
+ const endpoint=path==="/generate-image"?"/api/generate-image":"/api/chat";
  let response;
- try{response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(requestBody)})}
- catch(error){throw new Error("Could not reach the Gemini API. Check your internet connection and try again.");}
- const raw=await response.text();let data={};try{data=raw?JSON.parse(raw):{}}catch{data={error:{message:"Gemini returned an invalid response."}}}
- if(!response.ok){const message=data?.error?.message||"Gemini API request failed ("+response.status+").";if(response.status===400||response.status===401||response.status===403)throw new Error(message+" Check that your API key is valid and Gemini API access is enabled.");throw new Error(message)}
- const parts=data?.candidates?.[0]?.content?.parts||[];
- const content=parts.filter(p=>p.text).map(p=>p.text).join("\n").trim();
- const imagePart=parts.find(p=>p.inlineData?.data||p.inline_data?.data);
- const inline=imagePart?.inlineData||imagePart?.inline_data;
- const imageUrl=inline?.data?"data:"+(inline.mimeType||inline.mime_type||"image/png")+";base64,"+inline.data:null;
- return {content:content|| (imageRequest?"Image generated.":""),imageUrl};
+ try{
+  response=await fetch(API_BASE_URL+endpoint,{
+   method:"POST",
+   headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},
+   body:JSON.stringify(body)
+  });
+ }catch(error){
+  throw new Error("Could not reach IsaiahCloud. Check your internet connection and try again.");
+ }
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||"IsaiahCloud returned HTTP "+response.status+".");
+ return data;
 }
 
 const NAME="Isaiah";
@@ -223,7 +211,7 @@ function fresh(){save();cur=null;chat.innerHTML="";app.dataset.m="home";renderLi
 async function startGoogleLogin(){try{await signInWithPopup(auth,googleProvider)}catch(error){if(["auth/popup-blocked","auth/popup-closed-by-user","auth/cancelled-popup-request"].includes(error?.code)){await signInWithRedirect(auth,googleProvider);return}alert("Google sign-in failed: "+(error?.message||"Please try again."))}}
 function acct(){const a=$("#acct");a.innerHTML=firebaseUser?'<div class="me"><i>'+esc((firebaseUser.displayName||firebaseUser.email||"I").slice(0,1).toUpperCase())+'</i><div>'+esc(firebaseUser.displayName||firebaseUser.email||"Signed in")+'<small>'+esc(firebaseUser.email||"Google account")+'</small></div><button id="so">Sign out</button></div>':'<button class="gl" id="gl">'+I.G+'Continue with Google</button>';const action=firebaseUser?$("#so"):$("#gl");if(action)action.onclick=async()=>{if(firebaseUser){try{await signOut(auth)}catch(error){alert(error.message)}}else await startGoogleLogin()}}
 getRedirectResult(auth).catch(error=>console.warn("[IsaiahAI] Google redirect sign-in:",error));
-onAuthStateChanged(auth,account=>{firebaseUser=account;user=account?.displayName||account?.email||null;acct()});
+onAuthStateChanged(auth,account=>{firebaseUser=account&&!account.isAnonymous?account:null;user=firebaseUser?.displayName||firebaseUser?.email||null;acct()});
 $("#menuBtn").onclick=()=>menu(true);$("#scrim").onclick=()=>menu(false);$("#nw").onclick=fresh;$("#newBtn").onclick=fresh;
 addEventListener("keydown",e=>{if(e.key==="Escape")menu(false)});
 
@@ -314,6 +302,33 @@ go.onclick=e=>{if(!q.value.trim()){e.preventDefault();voiceOn()}};
 orb($("#hc"),()=>0,()=>app.dataset.m==="home"&&!voice.classList.contains("on"));
 orb($("#vc"),()=>(lvl+=(level()-lvl)*.15),()=>voice.classList.contains("on"));
 renderList();acct();
+
+/* Install prompt for supported mobile browsers. iOS Safari uses the Share menu. */
+const installButton=$("#installBtn");
+let deferredInstallPrompt=null;
+const installedApp=window.matchMedia?.("(display-mode: standalone)").matches||navigator.standalone===true;
+const mobileDevice=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+if(installButton&&mobileDevice&&!installedApp)installButton.hidden=false;
+window.addEventListener("beforeinstallprompt",event=>{
+ event.preventDefault();
+ deferredInstallPrompt=event;
+ if(installButton&&mobileDevice&&!installedApp)installButton.hidden=false;
+});
+installButton?.addEventListener("click",async()=>{
+ if(deferredInstallPrompt){
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt=null;
+ }else if(/iPhone|iPad|iPod/i.test(navigator.userAgent)){
+  alert("To add IsaiahAI to your Home Screen, open this page in Safari, tap Share, then choose Add to Home Screen.");
+ }else{
+  alert("Open your browser menu and choose Install app or Add to Home Screen.");
+ }
+});
+window.addEventListener("appinstalled",()=>{if(installButton)installButton.hidden=true;});
+if("serviceWorker" in navigator){
+ navigator.serviceWorker.register("/mobile/sw.js",{scope:"/mobile/"}).catch(error=>console.warn("[IsaiahAI] Mobile service worker registration failed:",error));
+}
 </script>
 </body>
 </html>
