@@ -536,9 +536,9 @@ async function askGroqCodePro(body: AnyRecord, systemInstruction: string) {
       model: 'openai/gpt-oss-120b',
       messages,
       reasoning_effort: reasoningEffort,
-      max_completion_tokens: body.showThinking === true ? 8192 : 4096,
+      max_completion_tokens: body.backgroundTask === true ? 8192 : body.showThinking === true ? 8192 : 4096,
     }),
-    signal: AbortSignal.timeout(body.showThinking === true ? 26000 : 18000),
+    signal: AbortSignal.timeout(body.backgroundTask === true ? 120000 : body.showThinking === true ? 26000 : 18000),
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(`Groq GPT-OSS 120B request failed (${response.status}): ${data?.error?.message || data?.message || 'Provider error'}`);
@@ -612,7 +612,7 @@ async function askOpenRouter(body: AnyRecord, systemInstruction: string, preferr
   let lastError: any;
   const seen = new Set<string>();
   const startedAt = Date.now();
-  const overallBudgetMs = Math.max(5000, Math.min(30000, Number(budgetOverrideMs) || 26000));
+  const overallBudgetMs = Math.max(5000, Math.min(120000, Number(budgetOverrideMs) || 26000));
   for (const model of candidates) {
     if (seen.has(model)) continue;
     seen.add(model);
@@ -621,7 +621,8 @@ async function askOpenRouter(body: AnyRecord, systemInstruction: string, preferr
     try {
       // Do not strip the screenshot on fallback: every candidate in the image list is vision-capable.
       const selectedMessages = messages;
-      const modelTimeoutMs = model === models.vision ? 15000 : model === models.reasoning ? 22000 : model === models.fast ? 13000 : 9000;
+      const backgroundTask = requestOptions.backgroundTask === true;
+      const modelTimeoutMs = backgroundTask ? (model === models.vision ? 60000 : model === models.reasoning ? 90000 : model === models.fast ? 60000 : 30000) : (model === models.vision ? 15000 : model === models.reasoning ? 22000 : model === models.fast ? 13000 : 9000);
       const timeoutMs = Math.max(1000, Math.min(modelTimeoutMs, remainingMs - 250));
       return await openRouterChat(model, selectedMessages, timeoutMs, requestOptions);
     } catch (error: any) {
@@ -638,7 +639,13 @@ async function askGemini(body: AnyRecord, systemInstruction: string, webSearch: 
   const ai = new GoogleGenAI({ apiKey: key });
   const contents = dedupeMessages(body.history || [], body.message || '', body.images || [], body.files || []);
   const fastResponse = body.fastResponse === true;
-  const attempts = fastResponse
+  const attempts = body.backgroundTask === true
+    ? [
+        { model: 'gemini-4-argon', timeoutMs: 90000, highReasoning: true },
+        { model: 'gemini-3.8-flash', timeoutMs: 60000, highReasoning: true },
+        { model: 'gemini-3.5-flash', timeoutMs: 45000, highReasoning: false },
+      ]
+    : fastResponse
     ? [
         { model: 'gemini-3.8-flash', timeoutMs: 6000, highReasoning: false },
         { model: 'gemini-3.5-flash', timeoutMs: 4500, highReasoning: false },
@@ -650,13 +657,13 @@ async function askGemini(body: AnyRecord, systemInstruction: string, webSearch: 
       ];
   let lastError: any;
   const startedAt = Date.now();
-  const totalBudgetMs = fastResponse ? 10500 : 21500;
+  const totalBudgetMs = body.backgroundTask === true ? 240000 : fastResponse ? 10500 : 21500;
   for (const attempt of attempts) {
     if (Date.now() - startedAt > totalBudgetMs) break;
     try {
       const config: AnyRecord = {
         systemInstruction,
-        maxOutputTokens: fastResponse ? 1800 : attempt.model === 'gemini-4-argon' ? 32768 : 8192,
+        maxOutputTokens: body.backgroundTask === true ? 16384 : fastResponse ? 1800 : attempt.model === 'gemini-4-argon' ? 32768 : 8192,
       };
       if (attempt.highReasoning) {
         const effort = String(body.reasoningEffort || 'high').toUpperCase();
@@ -837,7 +844,7 @@ Live web findings follow. Use them as evidence and cite useful URLs in Markdown.
     }
     if (!content && (env('OPENROUTER_API_KEY') || env('ISAIAH_OPENROUTER_API_KEY'))) {
       try {
-        const fallback = await askOpenRouter({ ...body, message: query }, system, 'openrouter/free', 15000, { reasoningEffort: 'medium', maxTokens: 4096, temperature: 0.35 });
+        const fallback = await askOpenRouter({ ...body, message: query }, system, 'openrouter/free', body.backgroundTask === true ? 90000 : 15000, { reasoningEffort: 'medium', maxTokens: body.backgroundTask === true ? 8192 : 4096, temperature: 0.35, backgroundTask: body.backgroundTask === true });
         content = extractOpenRouterContent(fallback).trim();
         modelUsed = String(fallback?.model || 'OpenRouter free backup');
         provider = 'OpenRouter';
