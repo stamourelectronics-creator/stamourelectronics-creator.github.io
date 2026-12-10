@@ -44,12 +44,12 @@ class IsaiahAppErrorBoundary extends React.Component<
 // GitHub Pages is static. IsaiahCloud is the dedicated route for Sparkle.
 // Other legacy model routes may continue through the configured legacy API.
 if (typeof window !== 'undefined') {
-  const legacyApiBase = String(import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\\/+$/, '');
-  const gatewayApiBase = String(import.meta.env.VITE_GATEWAY_API_BASE_URL || legacyApiBase).trim().replace(/\\/+$/, '');
+  const legacyApiBase = String(import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+  const gatewayApiBase = String(import.meta.env.VITE_GATEWAY_API_BASE_URL || legacyApiBase).trim().replace(/\/+$/, '');
   const cloudApiBase = String(
     (window as any).ISAIAHCLOUD_API_BASE_URL || import.meta.env.VITE_ISAIAHCLOUD_API_BASE_URL || ''
-  ).trim().replace(/\\/+$/, '');
-  const gatewayPaths = /^\\/api\\/(?:chat|breakaway|quick-search-links|more-search-links|search-summary-brief|search-summary|search-summary-more|search-summary-more-stream|health)$/;
+  ).trim().replace(/\/+$/, '');
+  const gatewayPaths = /^\/api\/(?:chat|breakaway|quick-search-links|more-search-links|search-summary-brief|search-summary|search-summary-more|search-summary-more-stream|health)$/;
   const nativeFetch = window.fetch.bind(window);
 
   window.fetch = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
@@ -57,7 +57,7 @@ if (typeof window !== 'undefined') {
     try {
       const raw = input instanceof Request ? input.url : String(input);
       const url = new URL(raw, window.location.href);
-      if (url.origin === window.location.origin && /^\\/api(?:\\/|$)/.test(url.pathname)) {
+      if (url.origin === window.location.origin && /^\/api(?:\/|$)/.test(url.pathname)) {
         let isSparkleRequest = false;
         if (url.pathname === '/api/chat' && (init?.method || (input instanceof Request ? input.method : 'GET')).toUpperCase() === 'POST') {
           try {
