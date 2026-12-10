@@ -33,5 +33,25 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Type-check frontend and Netlify Functions
         run: npm run lint
+      - name: Syntax-check mobile, desktop, and retirement scripts
+        run: |
+          node --check public/isaiahai-retirement.js
+          node --check electron-agent/main.cjs
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const desktop = fs.readFileSync('electron-agent/index.html', 'utf8');
+          const desktopStart = desktop.lastIndexOf('<script>');
+          const desktopEnd = desktop.lastIndexOf('</script>');
+          if (desktopStart < 0 || desktopEnd <= desktopStart) throw new Error('Desktop inline script is missing.');
+          fs.writeFileSync('/tmp/isaiah-desktop-check.mjs', desktop.slice(desktopStart + 8, desktopEnd));
+          const mobile = fs.readFileSync('public/mobile/index.html', 'utf8');
+          const mobileStart = mobile.indexOf('<script type="module">');
+          const mobileBody = mobile.indexOf('>', mobileStart) + 1;
+          const mobileEnd = mobile.indexOf('</script>', mobileBody);
+          if (mobileStart < 0 || mobileEnd <= mobileBody) throw new Error('Mobile chat module is missing.');
+          fs.writeFileSync('/tmp/isaiah-mobile-check.mjs', mobile.slice(mobileBody, mobileEnd));
+          NODE
+          node --check /tmp/isaiah-desktop-check.mjs
+          node --check /tmp/isaiah-mobile-check.mjs
       - name: Build website and server bundle
         run: npm run build
