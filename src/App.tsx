@@ -248,7 +248,7 @@ async function optimizeMawSearchQuery(
   try {
     const response = await fetch('/api/chat', {
       method: 'POST',
-      headers: await getFirebaseApiHeaders(requestModelToSend === 'isaiahai_7_5_sparkle'),
+      headers: await getFirebaseApiHeaders(),
       body: JSON.stringify({
         taskType: 'maw-query-normalize',
         message: input,
@@ -2389,7 +2389,7 @@ export default function App() {
             // All selectable chat models are handled by the shared /api/chat route.
             const response = await fetch('/api/chat', {
               method: 'POST',
-              headers: await getFirebaseApiHeaders(),
+              headers: await getFirebaseApiHeaders(requestModelToSend === 'isaiahai_7_5_sparkle'),
               body: JSON.stringify({
                 message: promptToSend,
                 history: chatHistoryMap,
