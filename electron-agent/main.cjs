@@ -47,8 +47,8 @@ app.on('second-instance', (_event, argv) => {
   if (url) sendProtocolUrl(url);
 });
 const DEFAULT_LOCAL_UI_PORT = 41737;
-const DEFAULT_API_BASE_URL = 'https://isaiahsearch.netlify.app/api';
-const DEFAULT_CODEPRO_API_BASE_URL = 'https://isaiahsearch.netlify.app';
+const DEFAULT_API_BASE_URL = 'https://isaiah-ai-acel.netlify.app/api';
+const DEFAULT_CODEPRO_API_BASE_URL = 'https://isaiah-ai-acel.netlify.app';
 const SYSTEM_DIAGNOSTIC_TIMEOUT_MS = 120000;
 const WORKSPACE_COMMAND_TIMEOUT_MS = 600000;
 async function loadSavedWorkspace() {
