@@ -111,7 +111,7 @@ if (typeof window !== 'undefined') {
               if (!jobId) return new Response(JSON.stringify({ error: 'The background task did not return a task ID.' }), {
                 status: 502, headers: { 'Content-Type': 'application/json' }
               });
-              const deadline = Date.now() + 14 * 60 * 1000;
+              const deadline = Date.now() + 18 * 60 * 1000;
               while (Date.now() < deadline) {
                 await wait(1600);
                 const statusResponse = await nativeFetch(apiBase + '/.netlify/functions/tasks?id=' + encodeURIComponent(jobId), {
