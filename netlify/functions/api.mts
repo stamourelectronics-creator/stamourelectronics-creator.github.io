@@ -1222,7 +1222,7 @@ export default async function handler(request: Request) {
         isaiah_max_6_0: Boolean(env('OPENROUTER_API_KEY') || env('ISAIAH_OPENROUTER_API_KEY') || env('GEMINI_API_KEY')),
         maw_ai_2_0: Boolean(env('OPENROUTER_API_KEY') || env('ISAIAH_OPENROUTER_API_KEY') || env('GEMINI_API_KEY')),
         isaiahai_7_5_sparkle: Boolean(env('GEMINI_API_KEY')),
-        isaiahai_7_super: Boolean(env('OPENROUTER_API_KEY') || env('ISAIAH_OPENROUTER_API_KEY') || env('GEMINI_API_KEY_70') || env('GEMINI_API_KEY')),
+        isaiahai_7_super: Boolean(env('OPENROUTER_API_KEY') || env('ISAIAH_OPENROUTER_API_KEY')),
         open_isaiah: Boolean(env('OPENROUTER_API_KEY') || env('ISAIAH_OPENROUTER_API_KEY') || env('GEMINI_API_KEY')),
         breakaway_1_0: Boolean(env('GEMINI_API_KEY') || env('OPENROUTER_API_KEY') || env('ISAIAH_OPENROUTER_API_KEY')),
         isaiah_codepro: Boolean(env('GROQ_API_KEY') || env('OPENROUTER_API_KEY') || env('ISAIAH_OPENROUTER_API_KEY') || env('GEMINI_API_KEY')),
