@@ -999,7 +999,7 @@ async function readGatewayEventStream(response,callbacks,label){
 }
 
 async function requestBreakawayBackup(message,history,images,files,callbacks){
- if(!codeProHealth||codeProHealth.ok!==true||!codeProHealth.breakawayConfigured)throw new Error('Breakaway 1.0 has no available vision or text provider right now.');
+ if(!codeProHealth||codeProHealth.ok!==true||!(codeProHealth.models&&codeProHealth.models.breakaway_1_0===true))throw new Error('Breakaway 1.0 has no available vision or text provider right now.');
  const response=await fetch(CODEPRO_API+'/api/chat',{
   method:'POST',headers:{'Content-Type':'application/json','Accept':'text/event-stream'},
   body:JSON.stringify({message:message,history:history,images:Array.isArray(images)?images:[],model:'breakaway_1_0',selectedModel:'breakaway_1_0',stream:false,desktopAgent:true,searchWebEnabled:false}),
@@ -1152,7 +1152,7 @@ async function requestChatTurn(message,history,selectedModel,images,files,showSu
  if(!health||health.ok!==true)throw new Error('The IsaiahAI server is unreachable. Check your internet connection and retry.');
 
  if(selectedModel==='isaiah_codepro'){
-  if(!codeProHealth||codeProHealth.ok!==true||!(codeProHealth.providerReady===true||codeProHealth.cloudflareConfigured===true))throw new Error('The IsaiahAI CodePro gateway is unavailable. Check your internet connection and retry.');
+  if(!codeProHealth||codeProHealth.ok!==true||!(codeProHealth.models&&codeProHealth.models.isaiah_codepro===true))throw new Error('The IsaiahAI CodePro gateway is unavailable. Check the Netlify provider keys and retry.');
   return await withAutomaticRetries('IsaiahAI CodePro',async function(){
    const response=await fetch(CODEPRO_API+'/api/chat',{
     method:'POST',headers:{'Content-Type':'application/json','Accept':'text/event-stream'},
