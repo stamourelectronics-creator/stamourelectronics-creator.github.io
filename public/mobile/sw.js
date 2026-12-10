@@ -3,6 +3,7 @@ const SHELL = [
   "/mobile/",
   "/mobile/manifest.webmanifest",
   "/mobile/icon.svg",
+  "/apple-touch-icon.png",
   "/isaiahcloud-config.js"
 ];
 
