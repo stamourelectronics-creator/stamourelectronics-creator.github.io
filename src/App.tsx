@@ -2031,8 +2031,49 @@ export default function App() {
         const imagePrompt = imagePromptText || 'A futuristic editorial artwork for IsaiahAI';
         setRequestPhase('thinking');
         setIsSearchingWebActive(false);
-        setCurrentSearchPrompt('IsaiahAI Imagery 26 is preparing your image…');
 
+        if (selectedAiModel === 'isaiahai_7_5_sparkle') {
+          setCurrentSearchPrompt('IsaiahAI 7.5 Sparkle is creating your image…');
+          const imageResponse = await fetch('/api/generate-image', {
+            method: 'POST',
+            headers: await getFirebaseApiHeaders(true),
+            body: JSON.stringify({
+              model: 'isaiahai_7_5_sparkle',
+              selectedModel: 'isaiahai_7_5_sparkle',
+              prompt: imagePrompt,
+              aspectRatio: '1:1',
+              imageSize,
+            }),
+          });
+          const imageData = await imageResponse.json().catch(() => ({}));
+          if (!imageResponse.ok) {
+            throw new Error(imageData.error || 'IsaiahCloud image generation failed.');
+          }
+          if (!imageData.imageUrl) {
+            throw new Error('IsaiahCloud returned no generated image.');
+          }
+
+          const assistantMsg: Message = {
+            id: `msg-${Date.now()}-assistant`,
+            role: 'assistant',
+            content: `✨ **IsaiahAI 7.5 Sparkle**\n\nCreated an image from: **"${imagePrompt}"**`,
+            model: 'isaiahai_7_5_sparkle',
+            modelDisplayName: 'IsaiahAI 7.5 Sparkle',
+            images: [imageData.imageUrl],
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          };
+          updatedSession.messages = [...workingMessages, assistantMsg];
+          saveSessionsToCache(prev => {
+            const exists = prev.some(session => session.id === targetSessionId);
+            return exists
+              ? prev.map(session => session.id === targetSessionId ? updatedSession : session)
+              : [updatedSession, ...prev];
+          });
+          speakText(`IsaiahAI 7.5 Sparkle created your image for ${imagePrompt}`);
+          return;
+        }
+
+        setCurrentSearchPrompt('IsaiahAI Imagery 26 is preparing your image…');
         if (!isPuterSignedIn()) {
           await signInPuter();
           setPuterSignedIn(isPuterSignedIn());
