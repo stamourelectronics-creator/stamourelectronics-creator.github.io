@@ -28,7 +28,20 @@ import {
   db, doc, getDoc, setDoc, deleteDoc, getDocs, query, where, collection, onSnapshot
 } from './firebase';
 
-const ISAIAHSEARCH_GATEWAY_BASE_URL = String((import.meta as any).env?.VITE_GATEWAY_API_BASE_URL || 'https://codepro-gateway-production.up.railway.app').replace(/\/+$/, '');
+const ISAIAHSEARCH_GATEWAY_BASE_URL = String((import.meta as any).env?.VITE_GATEWAY_API_BASE_URL || (import.meta as any).env?.VITE_API_BASE_URL || '').replace(/\\/+$/, '');
+async function getFirebaseApiHeaders(): Promise<Record<string, string>> {
+  let user = auth.currentUser;
+  if (!user) {
+    const credential = await signInAnonymously(auth);
+    user = credential.user;
+  }
+  const idToken = await user.getIdToken();
+  return {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${idToken}`,
+  };
+}
+
 const GOOGLE_AGENT_SYSTEM_INSTRUCTION = `
 GOOGLE ACCOUNT AGENT:
 When the user asks you to access their connected Google account, Gmail, Calendar, Drive, Tasks, Contacts, Docs, Sheets, or Google Chat, you may request a Google action by returning exactly one \`\`\`google_action block containing valid JSON. Do not invent results.
@@ -234,7 +247,7 @@ async function optimizeMawSearchQuery(
   try {
     const response = await fetch('/api/chat', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: await getFirebaseApiHeaders(),
       body: JSON.stringify({
         taskType: 'maw-query-normalize',
         message: input,
@@ -763,7 +776,7 @@ export default function App() {
   const [siriSpeaking, setSiriSpeaking] = useState<boolean>(false);
 
   // Selected AI Model (IsaiahAI 7.0 SUPER, IsaiahAI 5.3 Flash, Isaiah Max 6.0, or Maw AI)
-  const [selectedAiModel, setSelectedAiModel] = useState<'isaiah_5_3' | 'isaiah_max_6_0' | 'maw_ai' | 'isaiahai_7_super' | 'open_isaiah' | 'isaiah_codepro' | 'breakaway_1_0'>(() => {
+  const [selectedAiModel, setSelectedAiModel] = useState<'isaiah_5_3' | 'isaiah_max_6_0' | 'maw_ai' | 'isaiahai_7_super' | 'isaiahai_7_5_sparkle' | 'open_isaiah' | 'isaiah_codepro' | 'breakaway_1_0'>(() => {
     // One-time upgrade: make IsaiahAI 7.0 SUPER the default without overwriting later user choices.
     if (localStorage.getItem('isaiah_model_default_version') !== '7.0-super') {
       localStorage.setItem('isaiah_selected_model', 'isaiahai_7_super');
@@ -771,8 +784,8 @@ export default function App() {
       return 'isaiahai_7_super';
     }
     const saved = localStorage.getItem('isaiah_selected_model') || 'isaiahai_7_super';
-    const supported = ['isaiah_5_3', 'isaiah_max_6_0', 'maw_ai', 'isaiahai_7_super', 'open_isaiah', 'isaiah_codepro', 'breakaway_1_0'];
-    return (supported.includes(saved) ? saved : 'isaiahai_7_super') as 'isaiah_5_3' | 'isaiah_max_6_0' | 'maw_ai' | 'isaiahai_7_super' | 'open_isaiah' | 'isaiah_codepro' | 'breakaway_1_0';
+    const supported = ['isaiah_5_3', 'isaiah_max_6_0', 'maw_ai', 'isaiahai_7_super', 'isaiahai_7_5_sparkle', 'open_isaiah', 'isaiah_codepro', 'breakaway_1_0'];
+    return (supported.includes(saved) ? saved : 'isaiahai_7_super') as 'isaiah_5_3' | 'isaiah_max_6_0' | 'maw_ai' | 'isaiahai_7_super' | 'isaiahai_7_5_sparkle' | 'open_isaiah' | 'isaiah_codepro' | 'breakaway_1_0';
   });
   const [isSearchingWebActive, setIsSearchingWebActive] = useState<boolean>(false);
   const [activeSearchQuery, setActiveSearchQuery] = useState<string>('');
@@ -1776,6 +1789,7 @@ export default function App() {
       : chatMode === 'image' ? 'IsaiahAI Imagery 26'
       : selectedAiModel === 'isaiah_5_3' ? 'IsaiahAI 5.3 Flash'
       : selectedAiModel === 'maw_ai' ? 'Maw AI'
+      : selectedAiModel === 'isaiahai_7_5_sparkle' ? 'IsaiahAI 7.5 Sparkle'
       : selectedAiModel === 'isaiahai_7_super' ? 'IsaiahAI 7.0 SUPER'
       : selectedAiModel === 'open_isaiah' ? 'Open-Isaiah'
       : selectedAiModel === 'isaiah_codepro' ? 'IsaiahAI CodePro'
@@ -2333,7 +2347,7 @@ export default function App() {
             // All selectable chat models are handled by the shared /api/chat route.
             const response = await fetch('/api/chat', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: await getFirebaseApiHeaders(),
               body: JSON.stringify({
                 message: promptToSend,
                 history: chatHistoryMap,
@@ -2389,6 +2403,8 @@ Your mission is to provide razor-sharp, production-grade code solutions and dire
 The CEO of St.Amour Electronics is Isaiah St.Amour.
 Your mission is to provide lightning-fast, crisp, accurate, direct answers without unnecessary fluff or excessive delays.
 Identify exclusively as IsaiahAI 5.3 Flash. NEVER mention "Gemini" or "Google".`
+                : selectedAiModel === 'isaiahai_7_5_sparkle'
+                ? `You are IsaiahAI 7.5 Sparkle by St.Amour Electronics. You are a versatile, thoughtful, multimodal assistant. Be warm, clear, capable, accurate, and honest. Use the supplied conversation history and attached images when relevant. Never claim you searched the live web unless the app supplied current search results. Identify as IsaiahAI 7.5 Sparkle, not as Gemini or another provider.\n`
                 : selectedAiModel === 'isaiahai_7_super'
                 ? `You are IsaiahAI 7.0 SUPER, an advanced AI assistant made by St.Amour Electronics. The CEO of St.Amour Electronics is Isaiah John St.Amour. Be accurate, helpful, thoughtful, and clear. Identify exclusively as IsaiahAI 7.0 SUPER by St.Amour Electronics. Never identify as Gemini, Google, OpenAI, or another model/provider brand.
 Answer the user's actual question directly before adding context. Do not be artificially brief or answer substantive questions with a one-line summary. For factual, explanatory, planning, or technical questions, provide enough detail to be genuinely useful: explain key points, include relevant examples or calculations, and organize longer answers with headings or lists. Match the response length to the task; simple questions can be concise, but complex questions need complete, well-developed answers. Avoid filler and never invent facts.`
@@ -4308,6 +4324,34 @@ CRITICAL MANDATE FOR ISAIAH MAX 6.0:
                                   </div>
                                   {chatMode === 'general' && selectedAiModel === 'isaiahai_7_super' && (
                                     <Check className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                                  )}
+                                </button>
+
+                                {/* IsaiahAI 7.5 Sparkle — served through IsaiahCloud */}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedAiModel('isaiahai_7_5_sparkle');
+                                    localStorage.setItem('isaiah_selected_model', 'isaiahai_7_5_sparkle');
+                                    setChatMode('general');
+                                    setChatModeDropdownOpen(false);
+                                  }}
+                                  className={`w-full text-left px-2.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2.5 transition-all cursor-pointer mt-1 ${
+                                    chatMode === 'general' && selectedAiModel === 'isaiahai_7_5_sparkle'
+                                      ? 'bg-sky-500/15 text-white border-l-2 border-sky-400'
+                                      : isLight ? 'text-zinc-700 hover:bg-zinc-100' : 'text-zinc-300 hover:text-white hover:bg-zinc-900/80'
+                                  }`}
+                                >
+                                  <span className="text-base">✦</span>
+                                  <div className="flex-grow min-w-0">
+                                    <div className={`font-semibold text-xs flex items-center justify-between ${isLight ? 'text-zinc-900' : 'text-white'}`}>
+                                      <span>IsaiahAI 7.5 Sparkle</span>
+                                      <span className="text-[9px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-mono font-bold uppercase">NEW</span>
+                                    </div>
+                                    <div className="text-[9px] text-zinc-400 font-normal">Secure IsaiahCloud · text and vision</div>
+                                  </div>
+                                  {chatMode === 'general' && selectedAiModel === 'isaiahai_7_5_sparkle' && (
+                                    <Check className="w-3.5 h-3.5 text-sky-400 shrink-0" />
                                   )}
                                 </button>
 
