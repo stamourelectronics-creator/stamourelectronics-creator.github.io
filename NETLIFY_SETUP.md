@@ -39,12 +39,13 @@ Note: Netlify Functions do not provide WebSocket upgrades. Any realtime voice/Wi
 
 ## After publishing
 
-1. Set `OPENROUTER_API_KEY` under Netlify **Site configuration → Environment variables** with Functions/runtime scope. The site cannot call a hosted AI model without a valid provider key.
-2. Optionally set `GEMINI_API_KEY` only if you want to enable the separate Gemini-based image-generation path.
-3. Trigger a new deploy so the functions receive the variables.
-4. Test a chat message with IsaiahAI 7.0 SUPER and another model, then run a web search and use **Show More Results** to verify the next live batch and pagination. Check the Netlify function logs if an upstream provider returns an error.
+1. Confirm the existing Netlify site is `isaiahsearch.netlify.app` and is connected to this GitHub repository.
+2. Set `OPENROUTER_API_KEY`, `GEMINI_API_KEY`, and `GROQ_API_KEY` as Functions/runtime environment variables. These keys must remain server-side.
+3. Trigger a new deploy so the functions receive the variables. Netlify Blobs is used for background job checkpoints and does not require a separate database or extra key.
+4. Test IsaiahAI 7.0 SUPER, IsaiahAI 7.5 Sparkle text and image generation, an IsaiahAI CodePro background task, and web search. Check the Netlify function logs if an upstream provider returns an error.
+5. Only after these checks pass should the draft branch be merged and the live clients switched over.
 
-The OpenRouter API key pasted into a conversation should be rotated and replaced with a new key in Netlify. The included Chrome extension never contains the key; it calls `/api/site-assist` on the deployed IsaiahAI server. Do not paste API keys into client-side files.
+If a provider key was ever pasted into a conversation or committed to a repository, rotate it and store the replacement only in Netlify. The Chrome extension never contains provider keys; it calls `/api/site-assist` on the deployed IsaiahAI server. Do not paste API keys into client-side files.
 
 
 ## IsaiahAI 5.3 Flash retirement
