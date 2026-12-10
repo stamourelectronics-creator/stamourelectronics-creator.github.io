@@ -48,6 +48,10 @@ export default async function handler(request: Request) {
       if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ error: 'A valid task ID is required.' }, 400);
       const job = await store.get(id, { type: 'json', consistency: 'strong' }) as any;
       if (!job || job.owner !== uid) return json({ error: 'Task not found.' }, 404);
+      if (Number(job.expiresAt || 0) && Date.now() > Number(job.expiresAt)) {
+        await store.delete(id);
+        return json({ error: 'This background task has expired. Start it again from the conversation.' }, 404);
+      }
       return json({
         jobId: id,
         status: job.status,
@@ -97,6 +101,7 @@ export default async function handler(request: Request) {
       },
       createdAt,
       updatedAt: createdAt,
+      expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
     };
     await store.setJSON(id, job, { onlyIfNew: true });
 
