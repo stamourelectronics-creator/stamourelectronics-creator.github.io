@@ -1100,7 +1100,7 @@ async function requestNetlifyBackgroundTask(message,history,files,callbacks){
  const token=await window.isaiahCloud.getIdToken();
  if(!token)throw new Error('Sign in to IsaiahAI with Google to start a background coding task.');
  const headers={'Content-Type':'application/json','Authorization':'Bearer '+token};
- const start=await fetch(CODEPRO_API+'/api/tasks',{method:'POST',headers:headers,body:JSON.stringify({
+ const start=await fetch(CODEPRO_API+'/.netlify/functions/tasks',{method:'POST',headers:headers,body:JSON.stringify({
   message:String(message||''),history:Array.isArray(history)?history.slice(-16):[],files:Array.isArray(files)?files:[],
   model:'isaiah_codepro',selectedModel:'isaiah_codepro',chatMode:'code',desktopAgent:true,stream:false,
   timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone||'America/Toronto'
@@ -1111,7 +1111,7 @@ async function requestNetlifyBackgroundTask(message,history,files,callbacks){
  while(Date.now()<deadline){
   if(callbacks&&typeof callbacks.onStatus==='function')callbacks.onStatus('IsaiahAI CodePro is continuing your task in the background…');
   await new Promise(function(resolve){setTimeout(resolve,1600);});
-  const response=await fetch(CODEPRO_API+'/api/tasks?id='+encodeURIComponent(queued.jobId),{
+  const response=await fetch(CODEPRO_API+'/.netlify/functions/tasks?id='+encodeURIComponent(queued.jobId),{
    headers:{'Authorization':'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(15000)
   });
   const state=await response.json().catch(function(){return {};});
