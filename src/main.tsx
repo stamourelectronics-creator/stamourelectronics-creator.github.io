@@ -41,27 +41,59 @@ class IsaiahAppErrorBoundary extends React.Component<
   }
 }
 
-// GitHub Pages is static. Route core AI + IsaiahSearch requests to the shared
-// Railway gateway; older auxiliary endpoints can continue using the legacy API
-// base until their equivalents are moved.
+// GitHub Pages is static. IsaiahCloud is the dedicated route for Sparkle.
+// Other legacy model routes may continue through the configured legacy API.
 if (typeof window !== 'undefined') {
-  const legacyApiBase = String(import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
-  const gatewayApiBase = String(import.meta.env.VITE_GATEWAY_API_BASE_URL || 'https://codepro-gateway-production.up.railway.app').trim().replace(/\/+$/, '');
-  const gatewayPaths = /^\/api\/(?:chat|breakaway|quick-search-links|more-search-links|search-summary-brief|search-summary|search-summary-more|search-summary-more-stream|health)$/;
+  const legacyApiBase = String(import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\\/+$/, '');
+  const gatewayApiBase = String(import.meta.env.VITE_GATEWAY_API_BASE_URL || legacyApiBase).trim().replace(/\\/+$/, '');
+  const cloudApiBase = String(
+    (window as any).ISAIAHCLOUD_API_BASE_URL || import.meta.env.VITE_ISAIAHCLOUD_API_BASE_URL || ''
+  ).trim().replace(/\\/+$/, '');
+  const gatewayPaths = /^\\/api\\/(?:chat|breakaway|quick-search-links|more-search-links|search-summary-brief|search-summary|search-summary-more|search-summary-more-stream|health)$/;
   const nativeFetch = window.fetch.bind(window);
+
   window.fetch = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     let target: RequestInfo | URL = input;
     try {
       const raw = input instanceof Request ? input.url : String(input);
       const url = new URL(raw, window.location.href);
-      if (url.origin === window.location.origin && /^\/api(?:\/|$)/.test(url.pathname)) {
-        const apiBase = gatewayPaths.test(url.pathname) ? gatewayApiBase : legacyApiBase;
-        if (apiBase) {
-          const remoteUrl = apiBase + url.pathname + url.search + url.hash;
+      if (url.origin === window.location.origin && /^\\/api(?:\\/|$)/.test(url.pathname)) {
+        let isSparkleRequest = false;
+        if (url.pathname === '/api/chat' && (init?.method || (input instanceof Request ? input.method : 'GET')).toUpperCase() === 'POST') {
+          try {
+            const rawBody = typeof init?.body === 'string'
+              ? init.body
+              : input instanceof Request
+                ? await input.clone().text()
+                : '';
+            const payload = rawBody ? JSON.parse(rawBody) : {};
+            isSparkleRequest = payload.model === 'isaiahai_7_5_sparkle' ||
+              payload.selectedModel === 'isaiahai_7_5_sparkle';
+          } catch {
+            // Invalid or non-JSON bodies use the normal configured API route.
+          }
+        }
+
+        if (isSparkleRequest) {
+          if (!cloudApiBase) {
+            return new Response(JSON.stringify({
+              error: 'IsaiahCloud is not connected to a live server yet. You do not need to enter an API key. Choose another connected model until IsaiahCloud is deployed.'
+            }), {
+              status: 503,
+              headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
+            });
+          }
+          const remoteUrl = cloudApiBase + '/api/chat';
           target = input instanceof Request ? new Request(remoteUrl, input) : remoteUrl;
+        } else {
+          const apiBase = gatewayPaths.test(url.pathname) ? gatewayApiBase : legacyApiBase;
+          if (apiBase) {
+            const remoteUrl = apiBase + url.pathname + url.search + url.hash;
+            target = input instanceof Request ? new Request(remoteUrl, input) : remoteUrl;
+          }
         }
       }
-    } catch { /* keep normal fetch behavior for other inputs */ }
+    } catch { /* keep normal fetch behavior for other requests */ }
     return nativeFetch(target, init);
   }) as typeof window.fetch;
 }
