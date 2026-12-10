@@ -248,7 +248,7 @@ async function optimizeMawSearchQuery(
   try {
     const response = await fetch('/api/chat', {
       method: 'POST',
-      headers: await getFirebaseApiHeaders(),
+      headers: await getFirebaseApiHeaders(requestModelToSend === 'isaiahai_7_5_sparkle'),
       body: JSON.stringify({
         taskType: 'maw-query-normalize',
         message: input,
