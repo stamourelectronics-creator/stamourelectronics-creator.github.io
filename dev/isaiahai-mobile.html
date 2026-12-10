@@ -158,15 +158,12 @@ googleProvider.setCustomParameters({prompt:"select_account"});
 const API_BASE_URL=String(window.ISAIAHCLOUD_API_BASE_URL||"").trim().replace(/\/+$/,"");
 async function apiRequest(path,body){
  if(!API_BASE_URL)throw new Error("IsaiahCloud is not connected to a live server yet. You do not need to enter an API key. Please use another connected IsaiahAI model until the server is deployed.");
- let account=auth.currentUser;
- if(!account)account=(await signInAnonymously(auth)).user;
- const idToken=await account.getIdToken();
  const endpoint=path==="/generate-image"?"/api/generate-image":"/api/chat";
  let response;
  try{
   response=await fetch(API_BASE_URL+endpoint,{
    method:"POST",
-   headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},
+   headers:{"Content-Type":"application/json"},
    body:JSON.stringify(body)
   });
  }catch(error){
