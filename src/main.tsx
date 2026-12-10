@@ -59,7 +59,11 @@ if (typeof window !== 'undefined') {
       const url = new URL(raw, window.location.href);
       if (url.origin === window.location.origin && /^\/api(?:\/|$)/.test(url.pathname)) {
         let isSparkleRequest = false;
-        if (url.pathname === '/api/chat' && (init?.method || (input instanceof Request ? input.method : 'GET')).toUpperCase() === 'POST') {
+        const requestMethod = (init?.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
+        if (
+          ['/api/chat', '/api/generate-image'].includes(url.pathname) &&
+          requestMethod === 'POST'
+        ) {
           try {
             const rawBody = typeof init?.body === 'string'
               ? init.body
@@ -83,7 +87,7 @@ if (typeof window !== 'undefined') {
               headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
             });
           }
-          const remoteUrl = cloudApiBase + '/api/chat';
+          const remoteUrl = cloudApiBase + url.pathname + url.search + url.hash;
           target = input instanceof Request ? new Request(remoteUrl, input) : remoteUrl;
         } else {
           const apiBase = gatewayPaths.test(url.pathname) ? gatewayApiBase : legacyApiBase;
