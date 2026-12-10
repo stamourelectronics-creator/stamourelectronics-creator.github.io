@@ -99,7 +99,7 @@ if (typeof window !== 'undefined') {
           const requestHeaders = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
           const authorization = requestHeaders.get('Authorization');
           if (authorization) {
-            const taskStart = await nativeFetch(apiBase + '/api/tasks', {
+            const taskStart = await nativeFetch(apiBase + '/.netlify/functions/tasks', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', Authorization: authorization },
               body: JSON.stringify({ ...payload, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Toronto' }),
@@ -114,7 +114,7 @@ if (typeof window !== 'undefined') {
               const deadline = Date.now() + 14 * 60 * 1000;
               while (Date.now() < deadline) {
                 await wait(1600);
-                const statusResponse = await nativeFetch(apiBase + '/api/tasks?id=' + encodeURIComponent(jobId), {
+                const statusResponse = await nativeFetch(apiBase + '/.netlify/functions/tasks?id=' + encodeURIComponent(jobId), {
                   headers: { Authorization: authorization }, cache: 'no-store',
                 });
                 const status = await statusResponse.json().catch(() => ({}));
