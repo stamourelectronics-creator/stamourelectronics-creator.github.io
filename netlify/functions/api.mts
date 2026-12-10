@@ -559,7 +559,7 @@ async function askOpenRouter(body: AnyRecord, systemInstruction: string, preferr
     const url = image.data.startsWith('data:') ? image.data : `data:${image.mimeType || 'image/jpeg'};base64,${image.data}`;
     return { type: 'image_url', image_url: { url } };
   }).filter(Boolean) : [];
-  const fileParts = Array.isArray(body.files) ? body.files.slice(0, 6).flatMap((file: any) => {
+  const fileParts: any[] = Array.isArray(body.files) ? body.files.slice(0, 6).flatMap((file: any): any[] => {
     if (file?.kind === 'pdf' && typeof file.data === 'string' && file.data) {
       const data = file.data.startsWith('data:') ? file.data : `data:application/pdf;base64,${file.data}`;
       return [{ type: 'file', file: { filename: String(file.name || 'attachment.pdf').slice(0, 140), file_data: data } }];
