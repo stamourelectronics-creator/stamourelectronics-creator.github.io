@@ -169,14 +169,14 @@ async function apiRequest(path,body){
   const text=String(body?.message||"");
   const heavy=/\b(build|create|implement|refactor|rewrite|migrate|upgrade|debug|repair|fix|integrate|develop)\b/i.test(text)&&/\b(project|repo(?:sitory)?|codebase|application|website|backend|frontend|multiple files|full[- ]stack|large|complex|multi[- ]step)\b/i.test(text);
   if(path!=="/generate-image"&&body?.model==="maw_ai_2_0"&&(text.length>=1400||heavy)&&!(Array.isArray(body?.images)&&body.images.length)){
-   const start=await fetch(API_BASE_URL+"/api/tasks",{method:"POST",headers,body:JSON.stringify({...body,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone||"America/Toronto"})});
+   const start=await fetch(API_BASE_URL+"/.netlify/functions/tasks",{method:"POST",headers,body:JSON.stringify({...body,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone||"America/Toronto"})});
    if(start.status===202){
     const queued=await start.json(),jobId=String(queued.jobId||"");
     if(!jobId)throw new Error("The background task did not return a task ID.");
     const deadline=Date.now()+14*60*1000;
     while(Date.now()<deadline){
      await new Promise(resolve=>setTimeout(resolve,1600));
-     const check=await fetch(API_BASE_URL+"/api/tasks?id="+encodeURIComponent(jobId),{headers,cache:"no-store"});
+     const check=await fetch(API_BASE_URL+"/.netlify/functions/tasks?id="+encodeURIComponent(jobId),{headers,cache:"no-store"});
      const state=await check.json().catch(()=>({}));
      if(!check.ok)throw new Error(state.error||"Could not check background task progress.");
      if(state.status==="completed"&&state.result)return state.result;
