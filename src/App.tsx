@@ -28,7 +28,7 @@ import {
   db, doc, getDoc, setDoc, deleteDoc, getDocs, query, where, collection, onSnapshot
 } from './firebase';
 
-const ISAIAHSEARCH_GATEWAY_BASE_URL = String((import.meta as any).env?.VITE_GATEWAY_API_BASE_URL || (import.meta as any).env?.VITE_API_BASE_URL || '').replace(/\\/+$/, '');
+const ISAIAHSEARCH_GATEWAY_BASE_URL = String((import.meta as any).env?.VITE_GATEWAY_API_BASE_URL || (import.meta as any).env?.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 async function getFirebaseApiHeaders(): Promise<Record<string, string>> {
   let user = auth.currentUser;
   if (!user) {
