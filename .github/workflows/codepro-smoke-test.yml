@@ -24,7 +24,7 @@ jobs:
       - name: Test configured model routes and search
         run: |
           node --input-type=module <<'NODE'
-          const base = 'https://isaiahsearch.netlify.app';
+          const base = 'https://isaiah-ai-acel.netlify.app';
           const healthResponse = await fetch(base + '/api/health', { signal: AbortSignal.timeout(20000) });
           if (!healthResponse.ok) throw new Error('Netlify health endpoint returned HTTP ' + healthResponse.status);
           const health = await healthResponse.json();
