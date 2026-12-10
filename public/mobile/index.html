@@ -155,25 +155,46 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRe
 const FIREBASE_CONFIG = { "apiKey":"AIzaSyCF51HZqBXNnflJsbw8XDqYEH9f7276eLA", "authDomain":"isaiahsi.firebaseapp.com", "projectId":"isaiahsi", "storageBucket":"isaiahsi.firebasestorage.app", "messagingSenderId":"791614054722", "appId":"1:791614054722:web:feabd277ccdd97516a28db", "measurementId":"G-XC2C9C1NM3" };
 const firebaseApp=initializeApp(FIREBASE_CONFIG),auth=getAuth(firebaseApp),googleProvider=new GoogleAuthProvider();
 googleProvider.setCustomParameters({prompt:"select_account"});
-const API_BASE_URL=String(window.ISAIAHCLOUD_API_BASE_URL||"").trim().replace(/\/+$/,"");
+const API_BASE_URL=String(window.ISAIAHCLOUD_API_BASE_URL||window.ISAIAH_API_BASE_URL||"").trim().replace(/\/+$/,"");
 async function apiRequest(path,body){
- if(!API_BASE_URL)throw new Error("IsaiahAI Sparkle gateway is not connected to a live server yet.");
+ if(!API_BASE_URL)throw new Error("The shared IsaiahAI server is not configured yet.");
  let account=auth.currentUser;
  if(!account)account=(await signInAnonymously(auth)).user;
  const idToken=await account.getIdToken();
+ const headers={"Content-Type":"application/json","Authorization":"Bearer "+idToken};
  const endpoint=path==="/generate-image"?"/api/generate-image":"/api/chat";
  let response;
  try{
-  response=await fetch(API_BASE_URL+endpoint,{
-   method:"POST",
-   headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},
-   body:JSON.stringify(body)
-  });
+  const text=String(body?.message||"");
+  const heavy=/\b(build|create|implement|refactor|rewrite|migrate|upgrade|debug|repair|fix|integrate|develop)\b/i.test(text)&&/\b(project|repo(?:sitory)?|codebase|application|website|backend|frontend|multiple files|full[- ]stack|large|complex|multi[- ]step)\b/i.test(text);
+  if(path!=="/generate-image"&&body?.model==="maw_ai_2_0"&&(text.length>=1400||heavy)&&!(Array.isArray(body?.images)&&body.images.length)){
+   const start=await fetch(API_BASE_URL+"/api/tasks",{method:"POST",headers,body:JSON.stringify({...body,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone||"America/Toronto"})});
+   if(start.status===202){
+    const queued=await start.json(),jobId=String(queued.jobId||"");
+    if(!jobId)throw new Error("The background task did not return a task ID.");
+    const deadline=Date.now()+14*60*1000;
+    while(Date.now()<deadline){
+     await new Promise(resolve=>setTimeout(resolve,1600));
+     const check=await fetch(API_BASE_URL+"/api/tasks?id="+encodeURIComponent(jobId),{headers,cache:"no-store"});
+     const state=await check.json().catch(()=>({}));
+     if(!check.ok)throw new Error(state.error||"Could not check background task progress.");
+     if(state.status==="completed"&&state.result)return state.result;
+     if(state.status==="failed")throw new Error(state.error||"The background coding task failed.");
+    }
+    throw new Error("This task is still running in the background. Please reopen this conversation shortly.");
+   }
+   if(![400,413].includes(start.status)){
+    const failure=await start.json().catch(()=>({}));
+    throw new Error(failure.error||"Could not start the background task.");
+   }
+  }
+  response=await fetch(API_BASE_URL+endpoint,{method:"POST",headers,body:JSON.stringify(body),cache:"no-store"});
  }catch(error){
-  throw new Error("Could not reach IsaiahCloud. Check your internet connection and try again.");
+  if(error instanceof TypeError)throw new Error("Could not reach the IsaiahAI Netlify server. Check your internet connection and try again.");
+  throw error;
  }
  const data=await response.json().catch(()=>({}));
- if(!response.ok)throw new Error(data.error||"IsaiahCloud returned HTTP "+response.status+".");
+ if(!response.ok)throw new Error(data.error||"IsaiahAI server returned HTTP "+response.status+".");
  return data;
 }
 
