@@ -587,7 +587,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 <script>
 (function(){
 'use strict';
-let API='https://codepro-gateway-production.up.railway.app/api',CODEPRO_API='https://codepro-gateway-production.up.railway.app',SEARCH_API=CODEPRO_API+'/api';
+let API='https://isaiahsearch.netlify.app/api',CODEPRO_API='https://isaiahsearch.netlify.app',SEARCH_API=CODEPRO_API+'/api';
 const $=function(id){return document.getElementById(id);};
 let messages=[],lastAssistantContent='',workspacePath='',commandFolderPath='',selectedWorkspaceFile='',pinnedFileContexts=[],workspaceFiles=[],thinkingTimer=null,showThinking=false,apiReady=null,apiHealth=null,codeProHealth=null,workspaceReady=Promise.resolve(),currentPanel='browser',pendingAttachments=[],progressNodes=new Map(),agentRunSequence=0,puterSdkPromise=null,puterSignedIn=false,puterUser=null,puterModelId='',puterMonthlyUsage=null,desktopPlatform='win32';
 const FIREBASE_DESKTOP_CONFIG = {
@@ -624,6 +624,7 @@ try {
    },
    signOut:()=>cloudAuth.signOut(),
    getUser:()=>cloudUser,
+   getIdToken:async()=>cloudAuth.currentUser?await cloudAuth.currentUser.getIdToken():null,
    onAuthStateChanged:callback=>cloudAuth.onAuthStateChanged(callback),
    loadBrowserState:async()=>{
     if(!cloudUser)return null;
@@ -789,7 +790,7 @@ async function initializeApi(){
   if(config&&typeof config.codeProApiBaseUrl==='string'&&isHttpUrl(config.codeProApiBaseUrl))CODEPRO_API=config.codeProApiBaseUrl.replace(/\/$/,'');
  }catch(error){console.warn('[IsaiahAI] Using default hosted API endpoints:',safeError(error));}
  try{
-  const response=await fetch(CODEPRO_API+'/health',{method:'GET',headers:{'Accept':'application/json'},cache:'no-store',signal:AbortSignal.timeout(9000)});
+  const response=await fetch(CODEPRO_API+'/api/health',{method:'GET',headers:{'Accept':'application/json'},cache:'no-store',signal:AbortSignal.timeout(9000)});
   const data=await response.json().catch(()=>({}));
   if(!response.ok||data.ok!==true)throw new Error(data.error||'The shared IsaiahAI gateway did not return a valid readiness response ('+response.status+').');
   codeProHealth=data;
@@ -811,7 +812,7 @@ function modelLabel(model){
 }
 function modelConfigured(model,health){
  if(model==='puter_gpt6_luna')return Boolean(puterSignedIn&&puterModelId);
- if(model==='isaiah_codepro')return Boolean(codeProHealth&&codeProHealth.ok===true&&(codeProHealth.providerReady===true||codeProHealth.cloudflareConfigured===true));
+ if(model==='isaiah_codepro')return Boolean(codeProHealth&&codeProHealth.ok===true&&((codeProHealth.models&&codeProHealth.models.isaiah_codepro===true)||codeProHealth.providerReady===true||codeProHealth.cloudflareConfigured===true));
  if(model==='breakaway_1_0')return Boolean((health&&health.models&&health.models.breakaway_1_0===true)||(codeProHealth&&codeProHealth.ok===true&&codeProHealth.breakawayConfigured===true));
  if(health&&health.models&&typeof health.models[model]==='boolean')return health.models[model];
  return Boolean(health&&health.aiConfigured);
@@ -999,9 +1000,9 @@ async function readGatewayEventStream(response,callbacks,label){
 
 async function requestBreakawayBackup(message,history,images,files,callbacks){
  if(!codeProHealth||codeProHealth.ok!==true||!codeProHealth.breakawayConfigured)throw new Error('Breakaway 1.0 has no available vision or text provider right now.');
- const response=await fetch(CODEPRO_API+'/api/breakaway',{
+ const response=await fetch(CODEPRO_API+'/api/chat',{
   method:'POST',headers:{'Content-Type':'application/json','Accept':'text/event-stream'},
-  body:JSON.stringify({message:message,history:history,images:Array.isArray(images)?images:[],stream:true,desktopAgent:true}),
+  body:JSON.stringify({message:message,history:history,images:Array.isArray(images)?images:[],model:'breakaway_1_0',selectedModel:'breakaway_1_0',stream:false,desktopAgent:true,searchWebEnabled:false}),
   signal:AbortSignal.timeout(360000),cache:'no-store'
  });
  return await readGatewayEventStream(response,callbacks,'Breakaway 1.0');
@@ -1031,7 +1032,7 @@ async function requestPuterChatTurn(message,history,images,files,callbacks){
  if(Array.isArray(images)&&images.length){
   const response=await fetch(API+'/chat',{
    method:'POST',headers:{'Content-Type':'application/json','Accept':'text/event-stream'},
-   body:JSON.stringify({message:message,history:history,model:'isaiah_5_3',selectedModel:'isaiah_5_3',systemInstruction:PUTER_26_SYSTEM_PROMPT+'\n\n'+DESKTOP_AGENT_SYSTEM_PROMPT,images:images,stream:true,desktopAgent:true}),
+   body:JSON.stringify({message:message,history:history,model:'isaiahai_7_5_sparkle',selectedModel:'isaiahai_7_5_sparkle',systemInstruction:PUTER_26_SYSTEM_PROMPT+'\n\n'+DESKTOP_AGENT_SYSTEM_PROMPT,images:images,stream:true,desktopAgent:true}),
    signal:AbortSignal.timeout(360000),cache:'no-store'
   });
   const visionResult=await readGatewayEventStream(response,callbacks,'IsaiahAI 26 Thinking');
@@ -1094,9 +1095,45 @@ async function requestPuterCodeProTurn(message,history,callbacks){
  },2,callbacks&&callbacks.onRetry);
 }
 
+async function requestNetlifyBackgroundTask(message,history,files,callbacks){
+ if(!window.isaiahCloud||typeof window.isaiahCloud.getIdToken!=='function')throw new Error('Sign in to IsaiahAI with Google to start a background coding task.');
+ const token=await window.isaiahCloud.getIdToken();
+ if(!token)throw new Error('Sign in to IsaiahAI with Google to start a background coding task.');
+ const headers={'Content-Type':'application/json','Authorization':'Bearer '+token};
+ const start=await fetch(CODEPRO_API+'/api/tasks',{method:'POST',headers:headers,body:JSON.stringify({
+  message:String(message||''),history:Array.isArray(history)?history.slice(-16):[],files:Array.isArray(files)?files:[],
+  model:'isaiah_codepro',selectedModel:'isaiah_codepro',chatMode:'code',desktopAgent:true,stream:false,
+  timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone||'America/Toronto'
+ }),cache:'no-store',signal:AbortSignal.timeout(20000)});
+ const queued=await start.json().catch(function(){return {};});
+ if(!start.ok||!queued.jobId)throw new Error(queued.error||'Netlify could not queue the coding task.');
+ const deadline=Date.now()+14*60*1000;
+ while(Date.now()<deadline){
+  if(callbacks&&typeof callbacks.onStatus==='function')callbacks.onStatus('IsaiahAI CodePro is continuing your task in the background…');
+  await new Promise(function(resolve){setTimeout(resolve,1600);});
+  const response=await fetch(CODEPRO_API+'/api/tasks?id='+encodeURIComponent(queued.jobId),{
+   headers:{'Authorization':'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(15000)
+  });
+  const state=await response.json().catch(function(){return {};});
+  if(!response.ok)throw new Error(state.error||'Could not check the background task.');
+  if(state.status==='completed'&&state.result)return {...state.result,selectedProvider:'IsaiahAI CodePro',selectedModel:'isaiah_codepro',model:'IsaiahAI CodePro'};
+  if(state.status==='failed')throw new Error(state.error||'The background coding task failed.');
+ }
+ throw new Error('The task is still running in the background. Reopen the conversation shortly and retry the status check.');
+}
+
 async function requestChatTurn(message,history,selectedModel,images,files,showSummary,allowSearch,callbacks,taskIntentMessage){
  if(selectedModel==='puter_gpt6_luna')return await requestPuterChatTurn(message,history,images,files,callbacks);
  if(selectedModel==='isaiah_codepro'&&isHeavyCodeProTask(taskIntentMessage||message,history,files,images)){
+   if(window.isaiahCloud&&typeof window.isaiahCloud.getIdToken==='function'){
+    try{
+     if(callbacks&&typeof callbacks.onStatus==='function')callbacks.onStatus('Queueing this large coding task in Netlify…');
+     return await requestNetlifyBackgroundTask(message,history,files,callbacks);
+    }catch(error){
+     console.warn('[IsaiahAI CodePro] Netlify background task unavailable; trying the connected extended agent:',safeError(error));
+     if(callbacks&&typeof callbacks.onStatus==='function')callbacks.onStatus('Background task unavailable. Trying the extended coding agent…');
+    }
+   }
   if(puterSignedIn&&window.puter&&window.puter.ai&&typeof window.puter.ai.chat==='function'){
    try{
     if(callbacks&&typeof callbacks.onStatus==='function')callbacks.onStatus('Using the extended IsaiahAI CodePro agent for this larger task…');
@@ -1117,9 +1154,9 @@ async function requestChatTurn(message,history,selectedModel,images,files,showSu
  if(selectedModel==='isaiah_codepro'){
   if(!codeProHealth||codeProHealth.ok!==true||!(codeProHealth.providerReady===true||codeProHealth.cloudflareConfigured===true))throw new Error('The IsaiahAI CodePro gateway is unavailable. Check your internet connection and retry.');
   return await withAutomaticRetries('IsaiahAI CodePro',async function(){
-   const response=await fetch(CODEPRO_API+'/api/agent',{
+   const response=await fetch(CODEPRO_API+'/api/chat',{
     method:'POST',headers:{'Content-Type':'application/json','Accept':'text/event-stream'},
-    body:JSON.stringify({message:message,history:history,images:Array.isArray(images)?images:[],stream:true,desktopAgent:true,showThinking:showSummary,reasoningEffort:showSummary?'high':'medium'}),
+    body:JSON.stringify({message:message,history:history,images:Array.isArray(images)?images:[],files:Array.isArray(files)?files:[],model:'isaiah_codepro',selectedModel:'isaiah_codepro',chatMode:'code',stream:false,desktopAgent:true,showThinking:showSummary,reasoningEffort:showSummary?'high':'medium'}),
     signal:AbortSignal.timeout(360000),cache:'no-store'
    });
    const data=await readGatewayEventStream(response,callbacks,'IsaiahAI CodePro');
