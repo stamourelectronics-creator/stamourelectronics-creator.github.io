@@ -94,9 +94,26 @@ export default async function handler(request: Request) {
     const message = String(error?.message || 'Background task failed.');
     console.error('[IsaiahAI task worker] Task failed:', message.slice(0, 240));
     if (jobId && job) {
+      const retryCount = Number(job.retryCount || 0);
       try {
-        await save(jobId, job, { status: 'failed', error: 'The background task could not finish. Retry it from the chat.', progress: 'Task failed' });
-      } catch { /* keep the original worker error */ }
+        if (retryCount < 2) {
+          await save(jobId, job, {
+            status: 'queued',
+            retryCount: retryCount + 1,
+            progress: 'A provider request failed. Netlify is retrying from the last saved checkpoint…',
+          });
+          throw error;
+        }
+        await save(jobId, job, {
+          status: 'failed',
+          retryCount: retryCount + 1,
+          error: 'The background task could not finish after automatic retries. Retry it from the chat.',
+          progress: 'Task failed',
+        });
+      } catch (saveOrRetryError) {
+        if (saveOrRetryError === error) throw error;
+        console.error('[IsaiahAI task worker] Could not save retry state:', String((saveOrRetryError as any)?.message || saveOrRetryError).slice(0, 180));
+      }
     }
     return new Response(null, { status: 200 });
   }
