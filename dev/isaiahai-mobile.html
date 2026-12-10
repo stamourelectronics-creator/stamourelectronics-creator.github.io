@@ -152,7 +152,7 @@ h1{margin-top:16px;font-size:clamp(34px,10.4vw,48px);line-height:1.1;font-weight
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
-const FIREBASE_CONFIG = { apiKey:"AIzaSyCF51HZqBXNnflJsbw8XDqYEH9f7276eLA", authDomain:"isaiahsi.firebaseapp.com", projectId:"isaiahsi", storageBucket:"isaiahsi.firebasestorage.app", messagingSenderId:"791614054722", appId:"1:791614054722:web:feabd277ccdd97516a28db", measurementId:"G-XC2C9C1NM3" };
+const FIREBASE_CONFIG = { "apiKey":"AIzaSyCF51HZqBXNnflJsbw8XDqYEH9f7276eLA", "authDomain":"isaiahsi.firebaseapp.com", "projectId":"isaiahsi", "storageBucket":"isaiahsi.firebasestorage.app", "messagingSenderId":"791614054722", "appId":"1:791614054722:web:feabd277ccdd97516a28db", "measurementId":"G-XC2C9C1NM3" };
 const firebaseApp=initializeApp(FIREBASE_CONFIG),auth=getAuth(firebaseApp),googleProvider=new GoogleAuthProvider();
 googleProvider.setCustomParameters({prompt:"select_account"});
 const API_BASE_URL=String(window.ISAIAHCLOUD_API_BASE_URL||"").trim().replace(/\/+$/,"");
