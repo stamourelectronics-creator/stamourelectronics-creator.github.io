@@ -1107,7 +1107,7 @@ async function requestNetlifyBackgroundTask(message,history,files,callbacks){
  }),cache:'no-store',signal:AbortSignal.timeout(20000)});
  const queued=await start.json().catch(function(){return {};});
  if(!start.ok||!queued.jobId)throw new Error(queued.error||'Netlify could not queue the coding task.');
- const deadline=Date.now()+14*60*1000;
+ const deadline=Date.now()+18*60*1000;
  while(Date.now()<deadline){
   if(callbacks&&typeof callbacks.onStatus==='function')callbacks.onStatus('IsaiahAI CodePro is continuing your task in the background…');
   await new Promise(function(resolve){setTimeout(resolve,1600);});
