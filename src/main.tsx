@@ -50,7 +50,7 @@ if (typeof window !== 'undefined') {
     ''
   ).trim().replace(/\/+$/, '');
   const legacyApiBase = configuredBase;
-  const gatewayApiBase = String(import.meta.env.VITE_GATEWAY_API_BASE_URL || legacyApiBase).trim().replace(/\/+$/, '');
+  const gatewayApiBase = String(legacyApiBase || import.meta.env.VITE_GATEWAY_API_BASE_URL || '').trim().replace(/\/+$/, '');
   const cloudApiBase = String(
     (window as any).ISAIAHCLOUD_API_BASE_URL || legacyApiBase || import.meta.env.VITE_ISAIAHCLOUD_API_BASE_URL || ''
   ).trim().replace(/\/+$/, '');
