@@ -72,7 +72,7 @@ jobs:
           GITHUB_PAGES: 'true'
           VITE_NETLIFY_IFRAME_WRAPPER: 'false'
           VITE_API_BASE_URL: 'https://isaiahsearch.netlify.app'
-      - name: Include IsaiahSearch mobile app
+      - name: Include IsaiahAI mobile app
         run: |
           rm -rf dist/mobile
           mkdir -p dist/mobile
@@ -200,7 +200,7 @@ jobs:
         continue-on-error: true
         run: |
           node --input-type=module <<'NODE'
-          const endpoint = 'https://codepro-gateway-production.up.railway.app/api/quick-search-links';
+          const endpoint = 'https://isaiahsearch.netlify.app/api/quick-search-links';
           let passed = false;
           let last = 'no response';
           for (let attempt = 1; attempt <= 12; attempt += 1) {
