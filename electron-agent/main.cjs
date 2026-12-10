@@ -47,8 +47,8 @@ app.on('second-instance', (_event, argv) => {
   if (url) sendProtocolUrl(url);
 });
 const DEFAULT_LOCAL_UI_PORT = 41737;
-const DEFAULT_API_BASE_URL = 'https://codepro-gateway-production.up.railway.app/api';
-const DEFAULT_CODEPRO_API_BASE_URL = 'https://codepro-gateway-production.up.railway.app';
+const DEFAULT_API_BASE_URL = 'https://isaiahsearch.netlify.app/api';
+const DEFAULT_CODEPRO_API_BASE_URL = 'https://isaiahsearch.netlify.app';
 const SYSTEM_DIAGNOSTIC_TIMEOUT_MS = 120000;
 const WORKSPACE_COMMAND_TIMEOUT_MS = 600000;
 async function loadSavedWorkspace() {
@@ -621,7 +621,7 @@ ipcMain.handle('app:config', () => {
     const parsed = new URL(codeProConfigured);
     if (parsed.protocol !== 'https:') throw new Error('The CodePro API must use HTTPS.');
     codeProApiBaseUrl = parsed.href.replace(/\/$/, '');
-  } catch { /* use the default Railway CodePro API */ }
+  } catch { /* use the shared Netlify CodePro API */ }
   return { apiBaseUrl, codeProApiBaseUrl, platform: process.platform };
 });
 
