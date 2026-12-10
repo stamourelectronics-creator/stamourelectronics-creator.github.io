@@ -72,7 +72,6 @@ jobs:
           GITHUB_PAGES: 'true'
           VITE_NETLIFY_IFRAME_WRAPPER: 'false'
           VITE_API_BASE_URL: 'https://isaiahsearch.netlify.app'
-          VITE_GATEWAY_API_BASE_URL: 'https://codepro-gateway-production.up.railway.app'
       - name: Include IsaiahSearch mobile app
         run: |
           rm -rf dist/mobile
