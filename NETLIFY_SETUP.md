@@ -11,21 +11,22 @@ The included `netlify.toml` builds the regular website until GitHub Pages is liv
 In Netlify, open **Site configuration → Environment variables** and add these variables. Give them Functions/runtime scope and redeploy after changing them.
 
 - `OPENROUTER_API_KEY` — required for IsaiahAI 7.0 SUPER and the OpenRouter free-model fallback for the other chat models.
-- `GEMINI_API_KEY` — optional and used for the separate image-generation path.
-- `GROQ_API_KEY` — required for Isaiah CodePro, using Groq-hosted OpenAI GPT-OSS 120B (`openai/gpt-oss-120b`). Keep this server-side; never expose it in frontend or desktop files. Normal text chat uses OpenRouter free models first.
+- `GEMINI_API_KEY` — required for IsaiahAI 7.5 Sparkle text/image generation and Gemini fallbacks.
+- `GROQ_API_KEY` — preferred provider for IsaiahAI CodePro, using Groq-hosted OpenAI GPT-OSS 120B (`openai/gpt-oss-120b`). OpenRouter and Gemini can provide bounded fallbacks when configured. Keep this server-side; never expose it in frontend or desktop files.
 - `APP_URL` — optional; set this to the full public Netlify site URL for OpenRouter request metadata.
 
 Never put API keys in `index.html`, `src/`, or any variable beginning with `VITE_`, because those values are exposed to visitors.
 
 ## Included API behavior
 
-- IsaiahAI 7.0 SUPER uses the pinned OpenRouter `thinkingmachines/inkling:free` model. Isaiah CodePro uses Groq-hosted OpenAI GPT-OSS 120B (`openai/gpt-oss-120b`) with high reasoning effort. Other chat personas use their assigned providers. The free endpoints cost $0 per token at the time this was checked, but their provider capacity and rate limits can change; no free model can guarantee unlimited use or always-fast responses. Text requests lead with `nvidia/nemotron-3-ultra-550b-a55b:free`, then try the faster `nvidia/nemotron-3.5-lightning:free` and `openrouter/free`. Requests containing images try `nvidia/nemotron-3.5-super-vl:free` first with a 15-second cap, then fall back to faster text-only models if vision inference is unavailable. The Chrome page assistant sends page text, links, and (when Chrome permits capture) a screenshot to that vision model; ordinary text questions use the long-context reasoning model first. Empty responses, busy endpoints, and failed requests trigger a fallback instead of silently returning empty output.
+- The website, PWA/mobile chat, and Windows desktop chat share the Netlify API at `https://isaiah-ai-acel.netlify.app`. IsaiahAI 7.0 SUPER uses OpenRouter, IsaiahAI 7.5 Sparkle uses the server-side Gemini key, and Isaiah CodePro prefers Groq with bounded OpenRouter/Gemini fallbacks. Provider capacity and free-model availability can change; no free model guarantees unlimited use or always-fast responses.
+- Large coding requests can use `/.netlify/functions/tasks`: Netlify Background Functions perform internal plan, implementation, and review turns, checkpoint progress in Netlify Blobs, and return one final answer to the original chat. Firebase ID tokens are verified before jobs are created or read. Task records expire after seven days. Background Functions run up to 15 minutes per invocation; saved checkpoints allow retries to resume completed stages.
 - Web search combines live DuckDuckGo HTML results, Bing RSS, Google News RSS, and at most two Wikipedia results per batch. It de-duplicates links and caps repeated domains in general searches, so the results should contain a wider variety of sites instead of being dominated by Wikipedia. It can show up to 24 links per batch and supports expanded results/pagination. If live indexes return too few items, clearly labelled search-engine pages are used as a fallback rather than fake article citations.
 - Search Assistant summaries use returned source URLs and provide a source-based Markdown fallback when the AI provider is down. This prevents the assistant panel from appearing empty when a summary request cannot reach an AI provider.
 - Search Assistant summaries are based on the returned sources and keep functioning without a Gemini key.
 - `/api/search-summary-more-stream` returns a streamed text response so the existing search UI can progressively display the report.
 
-Note: Netlify Functions do not provide WebSocket upgrades. Any realtime voice/Wisp feature that relies on `/api/live` or `/api/wisp` needs a separate WebSocket-capable service; this does not affect standard AI chat or HTTP web search.
+Note: Netlify Functions do not provide WebSocket upgrades. Any realtime voice/Wisp feature that relies on `/api/live` or `/api/wisp` needs a separate WebSocket-capable service; this does not affect standard AI chat, HTTP web search, or background coding tasks.
 
 ## Chrome extension and search setup
 
@@ -38,9 +39,21 @@ Note: Netlify Functions do not provide WebSocket upgrades. Any realtime voice/Wi
 
 ## After publishing
 
-1. Set `OPENROUTER_API_KEY` under Netlify **Site configuration → Environment variables** with Functions/runtime scope. The site cannot call a hosted AI model without a valid provider key.
-2. Optionally set `GEMINI_API_KEY` only if you want to enable the separate Gemini-based image-generation path.
-3. Trigger a new deploy so the functions receive the variables.
-4. Test a chat message with IsaiahAI 7.0 SUPER and another model, then run a web search and use **Show More Results** to verify the next live batch and pagination. Check the Netlify function logs if an upstream provider returns an error.
+1. Confirm the existing Netlify site is `isaiahsearch.netlify.app` and is connected to this GitHub repository.
+2. Set `OPENROUTER_API_KEY`, `GEMINI_API_KEY`, and `GROQ_API_KEY` as Functions/runtime environment variables. These keys must remain server-side.
+3. Trigger a new deploy so the functions receive the variables. Netlify Blobs is used for background job checkpoints and does not require a separate database or extra key.
+4. Test IsaiahAI 7.0 SUPER, IsaiahAI 7.5 Sparkle text and image generation, an IsaiahAI CodePro background task, and web search. Check the Netlify function logs if an upstream provider returns an error.
+5. Only after these checks pass should the draft branch be merged and the live clients switched over.
 
-The OpenRouter API key pasted into a conversation should be rotated and replaced with a new key in Netlify. The included Chrome extension never contains the key; it calls `/api/site-assist` on the deployed IsaiahAI server. Do not paste API keys into client-side files.
+If a provider key was ever pasted into a conversation or committed to a repository, rotate it and store the replacement only in Netlify. The Chrome extension never contains provider keys; it calls `/api/site-assist` on the deployed IsaiahAI server. Do not paste API keys into client-side files.
+
+
+## IsaiahAI 5.3 Flash retirement
+
+A shared announcement appears on the website, mobile app, and Windows PC app before the cutoff. At local midnight on January 1, 2027, clients automatically switch away from IsaiahAI 5.3 Flash and remove it from model pickers. The Netlify API independently rejects 5.3 requests after the cutoff, so hiding the option is not the only enforcement layer.
+
+## Background task setup
+
+The background task queue uses Netlify Blobs, which is provisioned automatically for Functions. It does not require IsaiahCloud, a separate database, or another API key. The current implementation accepts authenticated text/code tasks and runs up to three internal continuation turns. Tasks containing image attachments remain on the normal chat route.
+
+Before merging the deployment branch, verify that the existing Netlify project is connected to this GitHub repository and that OPENROUTER_API_KEY, GEMINI_API_KEY, and GROQ_API_KEY are present as Functions/runtime environment variables. Never commit those values to GitHub.

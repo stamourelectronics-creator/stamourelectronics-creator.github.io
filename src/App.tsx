@@ -2389,7 +2389,7 @@ export default function App() {
             // All selectable chat models are handled by the shared /api/chat route.
             const response = await fetch('/api/chat', {
               method: 'POST',
-              headers: await getFirebaseApiHeaders(requestModelToSend === 'isaiahai_7_5_sparkle'),
+              headers: await getFirebaseApiHeaders(requestModelToSend === 'isaiahai_7_5_sparkle' || requestModelToSend === 'isaiah_codepro' || chatMode === 'code' || chatMode === 'code_extended'),
               body: JSON.stringify({
                 message: promptToSend,
                 history: chatHistoryMap,
