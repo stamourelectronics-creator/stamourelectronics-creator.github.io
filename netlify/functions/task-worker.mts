@@ -9,7 +9,7 @@ const jwks = createRemoteJWKSet(new URL('https://www.googleapis.com/service_acco
 const store = getStore({ name: 'isaiahai-background-tasks', consistency: 'strong' });
 
 async function authenticate(request: Request): Promise<{ uid: string; token: string }> {
-  const token = (request.headers.get('authorization') || '').match(/^Bearer\\s+(.+)$/i)?.[1] || '';
+  const token = (request.headers.get('authorization') || '').match(/^Bearer\s+(.+)$/i)?.[1] || '';
   if (!token) throw new Error('Missing authenticated task owner.');
   const verified = await jwtVerify(token, jwks, {
     issuer: 'https://securetoken.google.com/' + PROJECT_ID,
