@@ -639,36 +639,39 @@ async function askGemini(body: AnyRecord, systemInstruction: string, webSearch: 
   const ai = new GoogleGenAI({ apiKey: key });
   const contents = dedupeMessages(body.history || [], body.message || '', body.images || [], body.files || []);
   const fastResponse = body.fastResponse === true;
+  // Use stable, currently documented Gemini API model IDs. Keep the inexpensive
+  // Flash-Lite route as a fallback so temporary capacity or quota issues do not
+  // leave the new IsaiahAI models without a response.
   const attempts = body.backgroundTask === true
     ? [
-        { model: 'gemini-4-argon', timeoutMs: 90000, highReasoning: true },
-        { model: 'gemini-3.8-flash', timeoutMs: 60000, highReasoning: true },
-        { model: 'gemini-3.5-flash', timeoutMs: 45000, highReasoning: false },
+        { model: 'gemini-3.8-flash', timeoutMs: 55000, highReasoning: true },
+        { model: 'gemini-3.5-flash-lite', timeoutMs: 40000, highReasoning: false },
       ]
     : fastResponse
     ? [
-        { model: 'gemini-3.8-flash', timeoutMs: 6000, highReasoning: false },
-        { model: 'gemini-3.5-flash', timeoutMs: 4500, highReasoning: false },
+        { model: 'gemini-3.5-flash-lite', timeoutMs: 11000, highReasoning: false },
+        { model: 'gemini-3.8-flash', timeoutMs: 14000, highReasoning: false },
       ]
     : [
-        { model: 'gemini-4-argon', timeoutMs: 10500, highReasoning: true },
-        { model: 'gemini-3.8-flash', timeoutMs: 6500, highReasoning: true },
-        { model: 'gemini-3.5-flash', timeoutMs: 4500, highReasoning: false },
+        { model: 'gemini-3.8-flash', timeoutMs: 22000, highReasoning: true },
+        { model: 'gemini-3.5-flash-lite', timeoutMs: 16000, highReasoning: false },
       ];
   let lastError: any;
   const startedAt = Date.now();
-  const totalBudgetMs = body.backgroundTask === true ? 240000 : fastResponse ? 10500 : 21500;
+  const totalBudgetMs = body.backgroundTask === true ? 100000 : fastResponse ? 23000 : 42000;
   for (const attempt of attempts) {
-    if (Date.now() - startedAt > totalBudgetMs) break;
+    if (Date.now() - startedAt >= totalBudgetMs) break;
     try {
       const config: AnyRecord = {
         systemInstruction,
-        maxOutputTokens: body.backgroundTask === true ? 16384 : fastResponse ? 1800 : attempt.model === 'gemini-4-argon' ? 32768 : 8192,
+        maxOutputTokens: body.backgroundTask === true ? 12000 : fastResponse ? 1800 : 8192,
       };
       if (attempt.highReasoning) {
-        const effort = String(body.reasoningEffort || 'high').toUpperCase();
-        config.thinkingConfig = { thinkingLevel: ['LOW', 'MEDIUM', 'HIGH'].includes(effort) ? effort : 'HIGH' };
-      } else config.temperature = body.chatMode === 'code' || body.chatMode === 'code_extended' ? 0.2 : 0.45;
+        const effort = String(body.reasoningEffort || 'medium').toUpperCase();
+        config.thinkingConfig = { thinkingLevel: ['LOW', 'MEDIUM', 'HIGH'].includes(effort) ? effort : 'MEDIUM' };
+      } else {
+        config.temperature = body.chatMode === 'code' || body.chatMode === 'code_extended' ? 0.2 : 0.45;
+      }
       if (body.disableWebSearch !== true) config.tools = [{ googleSearch: {} }];
       const timeoutMs = Math.min(attempt.timeoutMs, Math.max(1000, totalBudgetMs - (Date.now() - startedAt)));
       const response = await Promise.race([
@@ -878,6 +881,31 @@ Live web findings follow. Use them as evidence and cite useful URLs in Markdown.
       modelError = error;
       console.warn('[IsaiahAI 7.5 Sparkle] Gemini request failed:', String(error?.message || error).slice(0, 180));
     }
+  } else if (['isaiahai_7_5_sparkle', 'isaiah_max_6_0', 'maw_ai_2_0', 'breakaway_1_0', 'isaiah_codepro'].includes(activeModel)) {
+    // New IsaiahAI models use the server-side Gemini key as their primary engine.
+    // Their distinct behaviour comes from personaFor(); they do not need separate
+    // provider credentials or public API keys in the browser.
+    if (!env('GEMINI_API_KEY')) {
+      throw new Error('This IsaiahAI model is not configured yet: add GEMINI_API_KEY to the Netlify Functions environment.');
+    }
+    try {
+      const result = await askGemini({
+        ...body,
+        model: activeModel,
+        message: query,
+        fastResponse: activeModel === 'breakaway_1_0' || body.fastResponse === true,
+        backgroundTask: body.backgroundTask === true,
+      }, system, webSearch);
+      content = String(result.content || '').trim();
+      modelUsed = String(result.model || 'Gemini');
+      provider = 'Gemini';
+      for (const item of Array.isArray(result.sources) ? result.sources : []) {
+        if (item?.uri && !sources.some(source => source.uri === item.uri)) sources.push(item);
+      }
+    } catch (error: any) {
+      modelError = error;
+      console.warn(`[IsaiahAI ${activeModel}] Gemini primary failed:`, String(error?.message || error).slice(0, 180));
+    }
   } else if (['isaiah_5_3', 'isaiah_max_6_0', 'maw_ai', 'maw_ai_2_0'].includes(activeModel)) {
     const preferred = activeModel === 'isaiah_5_3' ? 'nvidia/nemotron-3.5-lightning:free' : activeModel === 'isaiah_max_6_0' ? 'nvidia/nemotron-3-ultra-550b-a55b:free' : 'openrouter/free';
     if (env('OPENROUTER_API_KEY') || env('ISAIAH_OPENROUTER_API_KEY')) {
@@ -949,17 +977,31 @@ Live web findings follow. Use them as evidence and cite useful URLs in Markdown.
       }
     }
   } else {
-    provider = 'OpenRouter';
-    if (!(env('OPENROUTER_API_KEY') || env('ISAIAH_OPENROUTER_API_KEY'))) {
-      throw new Error('IsaiahAI 7.0 SUPER is not configured: OPENROUTER_API_KEY is missing from the Netlify Functions environment.');
+    // IsaiahAI 7.0 SUPER keeps its existing OpenRouter route first. Gemini is
+    // used only as a safety net if OpenRouter is missing, unavailable, or empty.
+    if (env('OPENROUTER_API_KEY') || env('ISAIAH_OPENROUTER_API_KEY')) {
+      provider = 'OpenRouter';
+      try {
+        const response = await askOpenRouter({ ...body, message: query }, system, 'thinkingmachines/inkling:free');
+        content = extractOpenRouterContent(response).trim();
+        modelUsed = String(response?.model || 'OpenRouter free model');
+      } catch (error: any) {
+        modelError = error;
+        console.warn('[IsaiahAI 7.0 SUPER] OpenRouter primary failed; trying Gemini fallback:', String(error?.message || error).slice(0, 180));
+      }
+    } else {
+      modelError = new Error('OpenRouter is not configured; trying the Gemini fallback.');
     }
-    try {
-      const response = await askOpenRouter({ ...body, message: query }, system, 'thinkingmachines/inkling:free');
-      content = extractOpenRouterContent(response).trim();
-      modelUsed = String(response?.model || 'OpenRouter free model');
-    } catch (error: any) {
-      modelError = error;
-      console.warn('[IsaiahAI 7.0 SUPER] OpenRouter request failed:', String(error?.message || error).slice(0, 180));
+    if (!content && env('GEMINI_API_KEY')) {
+      try {
+        const fallback = await askGemini({ ...body, model: activeModel, message: query }, system, webSearch);
+        content = String(fallback.content || '').trim();
+        modelUsed = String(fallback.model || 'Gemini fallback');
+        provider = 'Gemini';
+      } catch (error: any) {
+        modelError = error;
+        console.warn('[IsaiahAI 7.0 SUPER] Gemini fallback failed:', String(error?.message || error).slice(0, 180));
+      }
     }
   }
   if (!content) {
@@ -1217,18 +1259,30 @@ export default async function handler(request: Request) {
 
   try {
     if (path === '/health' && request.method === 'GET') {
+      const geminiConfigured = Boolean(env('GEMINI_API_KEY'));
+      const openRouterConfigured = Boolean(env('OPENROUTER_API_KEY') || env('ISAIAH_OPENROUTER_API_KEY'));
       const models = {
-        isaiah_5_3: !isIsaiahFlashRetired() && Boolean(env('OPENROUTER_API_KEY') || env('ISAIAH_OPENROUTER_API_KEY') || env('GEMINI_API_KEY')),
-        isaiah_max_6_0: Boolean(env('OPENROUTER_API_KEY') || env('ISAIAH_OPENROUTER_API_KEY') || env('GEMINI_API_KEY')),
-        maw_ai_2_0: Boolean(env('OPENROUTER_API_KEY') || env('ISAIAH_OPENROUTER_API_KEY') || env('GEMINI_API_KEY')),
-        isaiahai_7_5_sparkle: Boolean(env('GEMINI_API_KEY')),
-        isaiahai_7_super: Boolean(env('OPENROUTER_API_KEY') || env('ISAIAH_OPENROUTER_API_KEY')),
-        open_isaiah: Boolean(env('OPENROUTER_API_KEY') || env('ISAIAH_OPENROUTER_API_KEY') || env('GEMINI_API_KEY')),
-        breakaway_1_0: Boolean(env('GEMINI_API_KEY') || env('OPENROUTER_API_KEY') || env('ISAIAH_OPENROUTER_API_KEY')),
-        isaiah_codepro: Boolean(env('GROQ_API_KEY') || env('OPENROUTER_API_KEY') || env('ISAIAH_OPENROUTER_API_KEY') || env('GEMINI_API_KEY')),
+        isaiah_5_3: !isIsaiahFlashRetired() && (openRouterConfigured || geminiConfigured),
+        isaiah_max_6_0: geminiConfigured,
+        maw_ai_2_0: geminiConfigured,
+        isaiahai_7_5_sparkle: geminiConfigured,
+        isaiahai_7_super: geminiConfigured || openRouterConfigured,
+        open_isaiah: openRouterConfigured || geminiConfigured,
+        breakaway_1_0: geminiConfigured,
+        isaiah_codepro: geminiConfigured,
       };
       const aiConfigured = Object.values(models).some(Boolean);
-      return json({ ok: true, service: 'IsaiahAI', aiConfigured, models });
+      return json({
+        ok: true,
+        service: 'IsaiahAI',
+        aiConfigured,
+        models,
+        providers: { gemini: geminiConfigured, openRouter: openRouterConfigured },
+        routing: {
+          newModels: 'Gemini primary',
+          isaiahai_7_super: 'OpenRouter primary, Gemini fallback',
+        },
+      });
     }
     if (path === '/opensearch.xml' && request.method === 'GET') {
       const origin = url.origin.replace(/&/g, '&amp;').replace(/\"/g, '&quot;');
