@@ -37,7 +37,7 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Build Netlify site and functions
-        run: npx --yes netlify-cli@latest build
+        run: npx --yes netlify-cli@latest build --offline
 
       - name: Verify deployment output
         run: |
