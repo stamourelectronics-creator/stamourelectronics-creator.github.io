@@ -1211,13 +1211,13 @@ export default async function handler(request: Request) {
       const openRouterConfigured = Boolean(env('OPENROUTER_API_KEY') || env('ISAIAH_OPENROUTER_API_KEY'));
       const models = {
         isaiah_5_3: !isIsaiahFlashRetired() && (openRouterConfigured || geminiConfigured),
-        isaiah_max_6_0: geminiConfigured,
-        maw_ai_2_0: geminiConfigured,
-        isaiahai_7_5_sparkle: geminiConfigured,
+        isaiah_max_6_0: geminiConfigured || openRouterConfigured,
+        maw_ai_2_0: geminiConfigured || openRouterConfigured,
+        isaiahai_7_5_sparkle: geminiConfigured || openRouterConfigured,
         isaiahai_7_super: geminiConfigured || openRouterConfigured,
         open_isaiah: openRouterConfigured || geminiConfigured,
-        breakaway_1_0: geminiConfigured,
-        isaiah_codepro: geminiConfigured,
+        breakaway_1_0: geminiConfigured || openRouterConfigured,
+        isaiah_codepro: geminiConfigured || openRouterConfigured,
       };
       const aiConfigured = Object.values(models).some(Boolean);
       return json({
@@ -1227,8 +1227,8 @@ export default async function handler(request: Request) {
         models,
         providers: { gemini: geminiConfigured, openRouter: openRouterConfigured },
         routing: {
-          newModels: 'Gemini primary',
-          isaiahai_7_super: 'OpenRouter primary, Gemini fallback',
+          newModels: 'Gemini primary, 7.0 SUPER OpenRouter fallback',
+          isaiahai_7_super: 'Gemini primary, OpenRouter fallback',
         },
       });
     }
