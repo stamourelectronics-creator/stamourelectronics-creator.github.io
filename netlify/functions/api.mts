@@ -831,57 +831,7 @@ Live web findings follow. Use them as evidence and cite useful URLs in Markdown.
 
   // Each model has a preferred route and a bounded fallback so a stalled
   // upstream provider cannot leave the website waiting without an answer.
-  if (activeModel === 'isaiah_codepro') {
-    if (env('GROQ_API_KEY')) {
-      provider = 'Groq';
-      try {
-        const result = await askGroqCodePro({ ...body, message: query }, system);
-        content = result.content;
-        modelUsed = result.model;
-      } catch (error: any) {
-        modelError = error;
-        console.warn('[IsaiahAI CodePro] Groq primary failed; trying a bounded backup:', String(error?.message || error).slice(0, 180));
-      }
-    } else {
-      modelError = new Error('Groq is not configured for the CodePro primary route.');
-    }
-    if (!content && (env('OPENROUTER_API_KEY') || env('ISAIAH_OPENROUTER_API_KEY'))) {
-      try {
-        const fallback = await askOpenRouter({ ...body, message: query }, system, 'openrouter/free', body.backgroundTask === true ? 90000 : 15000, { reasoningEffort: 'medium', maxTokens: body.backgroundTask === true ? 8192 : 4096, temperature: 0.35, backgroundTask: body.backgroundTask === true });
-        content = extractOpenRouterContent(fallback).trim();
-        modelUsed = String(fallback?.model || 'OpenRouter free backup');
-        provider = 'OpenRouter';
-      } catch (error: any) {
-        modelError = error;
-        console.warn('[IsaiahAI CodePro] OpenRouter backup failed:', String(error?.message || error).slice(0, 180));
-      }
-    }
-    if (!content && env('GEMINI_API_KEY')) {
-      try {
-        const fallback = await askGemini({ ...body, message: query, disableWebSearch: true, fastResponse: true, reasoningEffort: 'medium' }, system, null);
-        content = String(fallback.content || '').trim();
-        modelUsed = String(fallback.model || 'Gemini backup');
-        provider = 'Gemini';
-      } catch (error: any) {
-        modelError = error;
-        console.warn('[IsaiahAI CodePro] Gemini backup failed:', String(error?.message || error).slice(0, 180));
-      }
-    }
-  } else if (activeModel === 'isaiahai_7_5_sparkle') {
-    if (!env('GEMINI_API_KEY')) throw new Error('IsaiahAI 7.5 Sparkle is not configured: GEMINI_API_KEY is missing from the Netlify Functions environment.');
-    try {
-      const result = await askGemini({ ...body, message: query, backgroundTask: body.backgroundTask === true }, system, webSearch);
-      content = String(result.content || '').trim();
-      modelUsed = String(result.model || 'Gemini');
-      provider = 'Gemini';
-      for (const item of Array.isArray(result.sources) ? result.sources : []) {
-        if (item?.uri && !sources.some(source => source.uri === item.uri)) sources.push(item);
-      }
-    } catch (error: any) {
-      modelError = error;
-      console.warn('[IsaiahAI 7.5 Sparkle] Gemini request failed:', String(error?.message || error).slice(0, 180));
-    }
-  } else if (['isaiahai_7_5_sparkle', 'isaiah_max_6_0', 'maw_ai_2_0', 'breakaway_1_0', 'isaiah_codepro'].includes(activeModel)) {
+  if (['isaiahai_7_5_sparkle', 'isaiah_max_6_0', 'maw_ai_2_0', 'breakaway_1_0', 'isaiah_codepro'].includes(activeModel)) {
     // New IsaiahAI models use the server-side Gemini key as their primary engine.
     // Their distinct behaviour comes from personaFor(); they do not need separate
     // provider credentials or public API keys in the browser.
