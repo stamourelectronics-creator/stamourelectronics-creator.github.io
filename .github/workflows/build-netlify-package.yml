@@ -1,0 +1,83 @@
+name: Build Netlify deployment package
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'netlify/**'
+      - 'scripts/**'
+      - 'src/**'
+      - 'public/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'netlify.toml'
+      - 'vite.config.*'
+      - 'tsconfig*'
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Netlify site and functions
+        run: npx --yes netlify-cli@latest build
+
+      - name: Verify deployment output
+        run: |
+          test -d dist
+          test -d .netlify/functions
+          test -f netlify.toml
+          find .netlify/functions -maxdepth 1 -type f -print
+
+      - name: Create deployment ZIP
+        run: |
+          mkdir -p package
+          cp -a dist package/dist
+          cp -a .netlify/functions package/functions
+          cp netlify.toml package/netlify.toml
+          cat > package/DEPLOY.txt <<'EOF'
+          IsaiahAI Netlify deployment package
+
+          This package includes the built static site and bundled Netlify Functions.
+          Do NOT upload this ZIP to Netlify Drop: Drop's static upload does not publish
+          Netlify Functions.
+
+          Deploy with Netlify CLI from this extracted folder:
+            netlify deploy --prod --dir=dist --functions=functions
+
+          First authenticate with:
+            netlify login
+
+          Then link this folder to the existing site:
+            netlify link
+
+          Select the existing site isaiah-ai-acel when prompted.
+          Keep GEMINI_API_KEY configured in that site's Netlify environment variables.
+          Never put the API key in this package or in frontend files.
+          EOF
+          cd package
+          zip -qr ../isaiahai-netlify-deployment.zip .
+
+      - name: Upload deployment ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: isaiahai-netlify-deployment
+          path: isaiahai-netlify-deployment.zip
+          if-no-files-found: error
+          retention-days: 14
