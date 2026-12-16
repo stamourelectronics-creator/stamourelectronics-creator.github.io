@@ -520,14 +520,14 @@ export default function App() {
         const merged = remoteSessions.map((remote) => {
           const local = previous.find((session) => session.id === remote.id);
           if (!local) return remote;
-          const localTime = new Date(local.updatedAt || 0).getTime();
-          const remoteTime = new Date(remote.updatedAt || 0).getTime();
+          const localTime = Date.parse(String(local.updatedAt || '')) || 0;
+          const remoteTime = Date.parse(String(remote.updatedAt || '')) || 0;
           return localTime > remoteTime ? local : remote;
         });
         previous.forEach((session) => {
           if (!remoteIds.has(session.id)) merged.push(session);
         });
-        return merged.sort((a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime());
+        return merged.sort((a, b) => (Date.parse(String(b.updatedAt || '')) || 0) - (Date.parse(String(a.updatedAt || '')) || 0));
       });
     }, (error) => {
       console.warn('[Firebase] Cross-device chat sync listener failed:', error);
