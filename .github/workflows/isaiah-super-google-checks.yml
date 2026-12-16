@@ -68,6 +68,7 @@ jobs:
           const desktopScriptEnd = desktopHtml.lastIndexOf('</script>');
           assert.ok(desktopScriptStart >= 0 && desktopScriptEnd > desktopScriptStart, 'desktop inline app script must exist');
           const desktopScript = desktopHtml.slice(desktopScriptStart + 8, desktopScriptEnd);
+          fs.writeFileSync('/tmp/isaiah-desktop-check.mjs', desktopScript);
           const docs = fs.readFileSync('src/components/SchoolDocSyncModal.tsx', 'utf8');
           const puter = fs.readFileSync('src/lib/puterClient.ts', 'utf8');
           const index = fs.readFileSync('index.html', 'utf8');
@@ -119,6 +120,11 @@ jobs:
           assert.match(mobileSource, /CHAT_STORAGE_PREFIX/, 'mobile chat history must be isolated per signed-in account');
           assert.match(mobileSource, /syncOneChat/, 'mobile chat history must sync to the shared Firestore collection');
           assert.match(mobileSource, /ownerId/, 'mobile chat sync must prevent cross-account chat migration');
+          assert.match(desktopHtml, /id="cloudChatSelect"/, 'Windows desktop app must expose the shared chat picker');
+          assert.match(desktopHtml, /listenChats:callback/, 'Windows desktop app must subscribe to shared Firestore chats');
+          assert.match(desktopHtml, /function loadCloudChat\(/, 'Windows desktop app must load a selected mobile or web chat');
+          assert.match(desktopHtml, /docId:doc\.id/, 'Windows desktop app must preserve the original Firestore document ID when continuing a chat');
+          assert.match(desktopHtml, /persistDesktopChat\(prompt\)/, 'Windows desktop app must save continued chats back to the shared document');
           assert.match(desktopScript, /remainingHistoryImages=Math\.max\(0,4-images\.length\)/, 'Windows chat must bound image context across turns');
           const mobileScriptStart = mobileHtml.indexOf('<script type="module">');
           const mobileScriptContentStart = mobileHtml.indexOf('>', mobileScriptStart) + 1;
@@ -127,6 +133,8 @@ jobs:
           fs.writeFileSync('/tmp/isaiah-mobile-check.mjs', mobileHtml.slice(mobileScriptContentStart, mobileScriptEnd));
           console.log('Google, Puter, shared-logo, response-status, mobile streaming/connectors/chat sync, and website/mobile/desktop Firebase config checks passed. Active Firebase project: ' + firebaseConfig.projectId);
           NODE
-      - name: Syntax-check the mobile chat module
-        run: node --check /tmp/isaiah-mobile-check.mjs
+      - name: Syntax-check the mobile and desktop chat modules
+        run: |
+          node --check /tmp/isaiah-mobile-check.mjs
+          node --check /tmp/isaiah-desktop-check.mjs
 
