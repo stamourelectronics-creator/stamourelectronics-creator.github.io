@@ -249,6 +249,19 @@ function formatGoogleResult(action,result){
  if(action==="contacts.list")return "### Google Contacts\n"+(result.length?result.map(c=>"- **"+esc(c.name)+"** — "+esc((c.emails||[]).join(", "))).join("\n"):"No contacts were found.");
  return "Google confirmed that **"+action+"** completed successfully.";
 }
+function decodeGoogleBase64Url(value){
+ try{const normalized=String(value||"").replace(/-/g,"+").replace(/_/g,"/"),padded=normalized+"=".repeat((4-normalized.length%4)%4),binary=atob(padded),bytes=Uint8Array.from(binary,ch=>ch.charCodeAt(0));return new TextDecoder().decode(bytes)}catch{return""}
+}
+function prepareGoogleToolResult(action,result){
+ if(action==="gmail.get"){
+  const headers=Object.fromEntries((result?.payload?.headers||[]).map(item=>[String(item.name||"").toLowerCase(),String(item.value||"")]));
+  const bodies=[];
+  const walk=part=>{if(!part)return;if(part.mimeType==="text/plain"&&part.body?.data)bodies.push(decodeGoogleBase64Url(part.body.data));if(Array.isArray(part.parts))part.parts.forEach(walk)};
+  walk(result?.payload);
+  return{id:result?.id,from:headers.from||"",to:headers.to||"",subject:headers.subject||"",date:headers.date||"",snippet:result?.snippet||"",body:bodies.join("\n\n").slice(0,16000)};
+ }
+ return result;
+}
 function extractGoogleAction(value){const m=String(value||"").match(/```google_action\s*\n([\s\S]*?)\n```/i);if(!m)return null;try{const v=JSON.parse(m[1]);return v&&typeof v.action==="string"?{action:v.action,args:v.args||{}}:null}catch{return null}}
 function stripGoogleAction(value){return String(value||"").replace(/```google_action\s*\n[\s\S]*?\n```/gi,"").trim()}
 
@@ -360,19 +373,28 @@ async function reply(text){
   }
   let action=extractGoogleAction(answer);
   if(action){
+   const actionInstruction=answer;let toolResult;
    answer=stripGoogleAction(answer);md.innerHTML=answerHtml(answer);
    try{
     let token=googleAccessToken||sessionStorage.getItem("google_access_token")||"";
     if(!token)token=await connectGoogleWorkspace();
     const writes=["gmail.send","gmail.modify","gmail.trash","gmail.delete","calendar.create","calendar.update","calendar.delete"];
-    if(writes.includes(action.action)&&!confirm("IsaiahAI wants to perform "+action.action+".\n\nRequested details:\n"+JSON.stringify(action.args,null,2)+"\n\nAllow this action?")){answer+="\n\nGoogle action cancelled. Nothing was changed."}
-    else{
+    if(writes.includes(action.action)&&!confirm("IsaiahAI wants to perform "+action.action+".\n\nRequested details:\n"+JSON.stringify(action.args,null,2)+"\n\nAllow this action?")){
+     toolResult={cancelled:true,message:"The user declined this action. Nothing was changed."};
+    }else{
      let result;
      try{result=await runGoogleAgentAction(token,action.action,action.args)}
      catch(error){if(String(error?.message||"").includes("(401)")||String(error?.message||"").includes("401")){token=await connectGoogleWorkspace();googleAccessToken=token;result=await runGoogleAgentAction(token,action.action,action.args)}else throw error}
-     answer+="\n\n"+formatGoogleResult(action.action,result);
+     toolResult=prepareGoogleToolResult(action.action,result);
     }
-   }catch(error){answer+="\n\n**Google connector:** "+String(error?.message||error)}
+   }catch(error){toolResult={error:String(error?.message||error)}}
+   s.set("Using Google results",I.spark,false);down();
+   const toolHistory=[...(cur?.history||[]).slice(0,-1).slice(-18),{role:"user",content:text},{role:"assistant",content:actionInstruction}];
+   try{
+    const follow=await apiStreamRequest({model:selected.id,selectedModel:selected.id,message:"Google connector result for "+action.action+":\n"+JSON.stringify(toolResult).slice(0,18000)+"\n\nNow answer the user's original request using this result. Do not request or perform another Google action. If the result reports an error or cancellation, explain that clearly. Do not claim an action succeeded unless the result confirms it.",history:toolHistory,searchWebEnabled:false,disableWebSearch:true,fastResponse:true,showThinking:false,reasoningEffort:"low",systemInstruction:GOOGLE_AGENT_SYSTEM_INSTRUCTION+"\n\nTOOL RESULT MODE: A Google action has already been executed for this turn. Do not emit another google_action block and do not ask the client to run another action. Use only the returned tool result to provide the final answer."},partial=>{answer=partial;md.innerHTML=answerHtml(partial);down()},phase=>{if(phase==="writing")s.set("Writing response",I.dots,false)});
+    answer=String(follow.content||answer||"");
+    if(extractGoogleAction(answer))answer="The Google action ran, but the final response requested another tool call. Please ask a follow-up question.";
+   }catch(error){answer=(answer?answer+"\n\n":"")+"The Google request returned, but I could not prepare its final summary: "+String(error?.message||error)+"\n\n"+formatGoogleResult(action.action,toolResult)}
   }
   if(md)md.innerHTML=answerHtml(answer);
   if(imageIntent&&data.imageUrl&&md)appendImage(md,data.imageUrl,text);
