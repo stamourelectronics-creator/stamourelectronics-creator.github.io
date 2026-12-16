@@ -164,6 +164,13 @@ const workspaceProvider=new GoogleAuthProvider();
 ["https://www.googleapis.com/auth/gmail.readonly","https://www.googleapis.com/auth/gmail.send","https://www.googleapis.com/auth/gmail.modify","https://www.googleapis.com/auth/calendar","https://www.googleapis.com/auth/calendar.events","https://www.googleapis.com/auth/calendar.readonly","https://www.googleapis.com/auth/documents","https://www.googleapis.com/auth/presentations","https://www.googleapis.com/auth/drive.file","https://www.googleapis.com/auth/drive.readonly","https://www.googleapis.com/auth/spreadsheets","https://www.googleapis.com/auth/tasks","https://www.googleapis.com/auth/contacts.readonly"].forEach(scope=>workspaceProvider.addScope(scope));
 workspaceProvider.setCustomParameters({prompt:"consent",include_granted_scopes:"true"});
 const API_BASE_URL=String(window.ISAIAHCLOUD_API_BASE_URL||"https://isaiah-ai-acel.netlify.app").trim().replace(/\/+$/,"");
+let githubAccessToken=sessionStorage.getItem("isaiah_github_token")||"";
+if(location.hash.includes("github_token=")){
+ const params=new URLSearchParams(location.hash.slice(1));
+ const returnedToken=params.get("github_token")||"";
+ if(returnedToken){githubAccessToken=returnedToken;sessionStorage.setItem("isaiah_github_token",returnedToken)}
+ history.replaceState(null,"",location.pathname+location.search);
+}
 async function apiRequest(path,body){
  if(!API_BASE_URL)throw new Error("IsaiahAI Sparkle gateway is not connected to a live server yet.");
  let account=auth.currentUser;
@@ -422,7 +429,7 @@ async function reply(text){
    try{
     if(githubAction.action==="github.create_issue"&&!confirm("IsaiahAI wants to create a GitHub issue.\\n\\n"+JSON.stringify(githubAction.args,null,2)+"\\n\\nAllow this action?"))toolResult={cancelled:true,message:"The user declined. No issue was created."};
     else{
-     const response=await fetch(API_BASE_URL+"/api/github/action",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify(githubAction)});
+     const response=await fetch(API_BASE_URL+"/api/github/action",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json",...(githubAccessToken?{Authorization:"Bearer "+githubAccessToken}:{})},body:JSON.stringify(githubAction)});
      const payload=await response.json().catch(()=>({}));
      if(!response.ok)throw new Error(payload.error||"GitHub connector request failed ("+response.status+").");
      toolResult=payload.result;
