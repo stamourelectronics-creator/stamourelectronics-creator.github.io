@@ -638,7 +638,7 @@ try {
    },
    loadChats:async()=>{
     if(!cloudUser)return [];
-    const snapshot=await cloudDb.collection('user_chats').where('userId','==',cloudUser.uid).limit(30).get();
+    const snapshot=await cloudDb.collection('user_chats').where('userId','==',cloudUser.uid).get();
     return snapshot.docs.map(doc=>({...doc.data(),docId:doc.id})).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
    },
    saveChat:async session=>{
@@ -651,7 +651,7 @@ try {
    },
    listenChats:callback=>{
     if(!cloudUser||typeof callback!=='function')return ()=>{};
-    return cloudDb.collection('user_chats').where('userId','==',cloudUser.uid).limit(100).onSnapshot(snapshot=>{
+    return cloudDb.collection('user_chats').where('userId','==',cloudUser.uid).onSnapshot(snapshot=>{
      const chats=snapshot.docs.map(doc=>({...doc.data(),docId:doc.id})).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
      callback(chats);
     });
