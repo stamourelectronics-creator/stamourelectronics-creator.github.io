@@ -205,9 +205,17 @@ async function apiStreamRequest(body,onDelta,onPhase){
 }
 async function connectGoogleWorkspace(){
  if(!auth.currentUser)throw new Error("Sign in with Google first.");
- const result=await signInWithPopup(auth,workspaceProvider),credential=GoogleAuthProvider.credentialFromResult(result),token=credential?.accessToken||"";
- if(!token)throw new Error("Google sign-in completed, but Workspace access was not granted. Reconnect and approve the permissions.");
- googleAccessToken=token;sessionStorage.setItem("google_access_token",token);return token;
+ try{
+  const result=await signInWithPopup(auth,workspaceProvider),credential=GoogleAuthProvider.credentialFromResult(result),token=credential?.accessToken||"";
+  if(!token)throw new Error("Google sign-in completed, but Workspace access was not granted. Reconnect and approve the permissions.");
+  googleAccessToken=token;sessionStorage.setItem("google_access_token",token);localStorage.setItem("google_access_token",token);return token;
+ }catch(error){
+  if(["auth/popup-blocked","auth/operation-not-supported-in-this-environment","auth/web-storage-unsupported"].includes(error?.code)){
+   await signInWithRedirect(auth,workspaceProvider);
+   throw new Error("Google is reopening to approve connector access. When you return to IsaiahAI, send your request again.");
+  }
+  throw error;
+ }
 }
 async function googleFetch(path,token,init={}){
  const response=await fetch("https://www.googleapis.com"+path,{...init,headers:{Accept:"application/json",...(init.body?{"Content-Type":"application/json"}:{}),...(init.headers||{}),Authorization:"Bearer "+token}});
@@ -284,7 +292,11 @@ function save(){if(cur){cur.html=chat.innerHTML;cur.updatedAt=new Date().toISOSt
 function fresh(){save();cur=null;chat.innerHTML="";app.dataset.m="home";renderList();menu(false);connectorMenu.classList.remove("on");q.focus()}
 async function startGoogleLogin(){try{await signInWithPopup(auth,googleProvider)}catch(error){if(["auth/popup-blocked","auth/popup-closed-by-user","auth/cancelled-popup-request"].includes(error?.code)){await signInWithRedirect(auth,googleProvider);return}alert("Google sign-in failed: "+(error?.message||"Please try again."))}}
 function acct(){const a=$("#acct");a.innerHTML=firebaseUser?'<div class="me"><i>'+esc((firebaseUser.displayName||firebaseUser.email||"I").slice(0,1).toUpperCase())+'</i><div>'+esc(firebaseUser.displayName||firebaseUser.email||"Signed in")+'<small>'+esc(firebaseUser.email||"Google account")+'</small></div><button id="so">Sign out</button></div>':'<button class="gl" id="gl">'+I.G+'Continue with Google</button>';const action=firebaseUser?$("#so"):$("#gl");if(action)action.onclick=async()=>{if(firebaseUser){try{await signOut(auth)}catch(error){alert(error.message)}}else await startGoogleLogin()}}
-getRedirectResult(auth).catch(error=>console.warn("[IsaiahAI] Google redirect sign-in:",error));
+getRedirectResult(auth).then(result=>{
+ if(!result)return;
+ const credential=GoogleAuthProvider.credentialFromResult(result),token=credential?.accessToken||"";
+ if(token){googleAccessToken=token;sessionStorage.setItem("google_access_token",token);localStorage.setItem("google_access_token",token)}
+}).catch(error=>console.warn("[IsaiahAI] Google redirect sign-in:",error));
 onAuthStateChanged(auth,account=>{firebaseUser=account&&!account.isAnonymous?account:null;user=firebaseUser?.displayName||firebaseUser?.email||null;if(firebaseUser)startCloudSync(firebaseUser);else{if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null}cloudLoaded=false}acct()});
 $("#menuBtn").onclick=()=>menu(true);$("#scrim").onclick=()=>menu(false);$("#nw").onclick=fresh;$("#newBtn").onclick=fresh;
 addEventListener("keydown",e=>{if(e.key==="Escape")menu(false)});
