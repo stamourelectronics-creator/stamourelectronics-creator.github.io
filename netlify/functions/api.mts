@@ -1358,7 +1358,12 @@ async function handleGithubAction(token: string, body: AnyRecord) {
   if (action === 'github.get_file') {
     const path = String(args.path || '').replace(/^\/+/, '');
     if (!path || path.split('/').includes('..')) throw new Error('Provide a valid repository file path.');
-    return githubApi(token, '/repos/' + owner + '/' + repo + '/contents/' + path.split('/').map(encodeURIComponent).join('/'));
+    const file: any = await githubApi(token, '/repos/' + owner + '/' + repo + '/contents/' + path.split('/').map(encodeURIComponent).join('/'));
+    if (file?.encoding === 'base64' && typeof file.content === 'string') {
+      const binary = atob(file.content.replace(/\\s/g, ''));
+      file.decodedContent = new TextDecoder().decode(Uint8Array.from(binary, char => char.charCodeAt(0))).slice(0, 180000);
+    }
+    return file;
   }
   if (action === 'github.create_issue') {
     const title = String(args.title || '').trim();
