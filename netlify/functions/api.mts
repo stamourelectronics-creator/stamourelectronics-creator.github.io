@@ -1410,7 +1410,10 @@ async function handleGithubAction(token: string, body: AnyRecord) {
       const tokenData: any = await exchange.json().catch(() => ({}));
       if (!exchange.ok || !tokenData.access_token) throw new Error(String(tokenData.error_description || tokenData.error || 'GitHub authorization failed.'));
       const encrypted = await encryptGithubToken(String(tokenData.access_token));
-      return new Response(null, { status: 302, headers: { ...corsHeaders, Location: safeReturnUrl.toString(), 'Set-Cookie': [githubCookieOptions('isaiah_github_token', encrypted, 60 * 60 * 24 * 14), githubCookieOptions('isaiah_github_state', '', 0)].join(', '), 'Cache-Control': 'no-store' } });
+      const callbackHeaders = new Headers({ ...corsHeaders, Location: safeReturnUrl.toString(), 'Cache-Control': 'no-store' });
+      callbackHeaders.append('Set-Cookie', githubCookieOptions('isaiah_github_token', encrypted, 60 * 60 * 24 * 14));
+      callbackHeaders.append('Set-Cookie', githubCookieOptions('isaiah_github_state', '', 0));
+      return new Response(null, { status: 302, headers: callbackHeaders });
     }
     if (path === '/github/status' && request.method === 'GET') {
       const encrypted = githubCookie(request, 'isaiah_github_token');
@@ -1428,7 +1431,7 @@ async function handleGithubAction(token: string, body: AnyRecord) {
     }
     if (path === '/github/action' && request.method === 'POST') {
       const encrypted = githubCookie(request, 'isaiah_github_token');
-      if (!encrypted) return json({ error: 'Connect GitHub before using this connector.' }, 401);
+      if (!encrypted) return githubJson(request, { error: 'Connect GitHub before using this connector.' }, 401);
       const token = await decryptGithubToken(encrypted);
       return githubJson(request, { result: await handleGithubAction(token, body) });
     }
@@ -1570,6 +1573,6 @@ async function handleGithubAction(token: string, body: AnyRecord) {
     const publicMessage = /OPENROUTER|GEMINI_API_KEY|api key|unauthorized|forbidden|upstream|timeout|timed out|quota|rate limit|fetch failed|provider/i.test(internalMessage)
       ? 'IsaiahAI is temporarily unable to complete that request. Please try again in a moment.'
       : internalMessage;
-    return json({ error: publicMessage }, status);
+    return path.startsWith('/github/') ? githubJson(request, { error: publicMessage }, status) : json({ error: publicMessage }, status);
   }
 }
