@@ -778,7 +778,99 @@ function isIsaiahFlashRetired(timeZone = 'America/Toronto'): boolean {
   }
 }
 
-export async function handleChat(body: AnyRecord) {
+export 
+function streamSseEvent(controller: ReadableStreamDefaultController<Uint8Array>, encoder: TextEncoder, event: string, payload: AnyRecord) {
+  controller.enqueue(encoder.encode("event: " + event + "\ndata: " + JSON.stringify(payload) + "\n\n"));
+}
+
+async function handleChatStream(body: AnyRecord): Promise<Response> {
+  const activeModel = String(body.model || body.selectedModel || 'isaiahai_7_5_sparkle');
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      void (async () => {
+        let answer = '';
+        try {
+          streamSseEvent(controller, encoder, 'status', { status: 'thinking' });
+          const primaryGeminiModels = ['isaiahai_7_5_sparkle', 'isaiahai_7_super', 'isaiah_max_6_0', 'maw_ai_2_0', 'breakaway_1_0', 'isaiah_codepro'];
+          if (primaryGeminiModels.includes(activeModel) && env('GEMINI_API_KEY') && body.disableWebSearch === true) {
+            const ai = new GoogleGenAI({ apiKey: env('GEMINI_API_KEY') });
+            const contents = dedupeMessages(body.history || [], String(body.message || ''), body.images || [], body.files || []);
+            const config: AnyRecord = {
+              systemInstruction: personaFor(body, activeModel) + "\n\nRESPONSE QUALITY: Be accurate, insightful, and helpful. Answer directly first. For complex tasks, identify important constraints, consider edge cases, and give a clear practical conclusion. Use examples where useful. State uncertainty honestly. Never invent facts, sources, or completed actions. Do not reveal hidden chain-of-thought.",
+              maxOutputTokens: activeModel === 'maw_ai_2_0' || activeModel === 'isaiah_codepro' ? 8192 : 4096,
+              thinkingConfig: { thinkingLevel: String(body.reasoningEffort || 'LOW').toUpperCase() === 'HIGH' ? 'HIGH' : 'LOW' },
+            };
+            const providerStream = await ai.models.generateContentStream({
+              model: 'gemini-3.8-flash',
+              contents,
+              config: config as any,
+            });
+            streamSseEvent(controller, encoder, 'status', { status: 'writing' });
+            for await (const chunk of providerStream as any) {
+              const parts = chunk?.candidates?.[0]?.content?.parts || [];
+              let delta = '';
+              for (const part of parts) {
+                if (!part?.thought && typeof part?.text === 'string') delta += part.text;
+              }
+              if (!delta && typeof chunk?.text === 'string') delta = chunk.text;
+              if (delta) {
+                answer += delta;
+                streamSseEvent(controller, encoder, 'delta', { text: delta });
+              }
+            }
+            if (!answer.trim()) throw new Error('Gemini returned an empty streaming response.');
+            streamSseEvent(controller, encoder, 'done', { content: answer.trim(), provider: 'Gemini', model: 'gemini-3.8-flash' });
+          } else {
+            const result = await handleChat({ ...body, stream: false });
+            answer = String(result?.content || result?.trainedText || '').trim();
+            if (!answer) throw new Error('The selected model returned an empty answer.');
+            streamSseEvent(controller, encoder, 'status', { status: 'writing' });
+            for (let i = 0; i < answer.length; i += 48) {
+              streamSseEvent(controller, encoder, 'delta', { text: answer.slice(i, i + 48) });
+              await new Promise(resolve => setTimeout(resolve, 12));
+            }
+            streamSseEvent(controller, encoder, 'done', { ...result, content: answer });
+          }
+        } catch (error: any) {
+          if (!answer) {
+            try {
+              const fallback = await handleChat({ ...body, stream: false });
+              answer = String(fallback?.content || fallback?.trainedText || '').trim();
+              if (answer) {
+                streamSseEvent(controller, encoder, 'status', { status: 'writing' });
+                for (let i = 0; i < answer.length; i += 48) {
+                  streamSseEvent(controller, encoder, 'delta', { text: answer.slice(i, i + 48) });
+                  await new Promise(resolve => setTimeout(resolve, 12));
+                }
+                streamSseEvent(controller, encoder, 'done', { ...fallback, content: answer });
+              } else {
+                streamSseEvent(controller, encoder, 'error', { message: 'The selected model returned an empty answer.' });
+              }
+            } catch (fallbackError: any) {
+              streamSseEvent(controller, encoder, 'error', { message: String(fallbackError?.message || error?.message || 'The response could not be generated.') });
+            }
+          } else {
+            streamSseEvent(controller, encoder, 'error', { message: 'The response stream stopped unexpectedly. Please retry.' });
+          }
+        } finally {
+          controller.close();
+        }
+      })();
+    },
+  });
+  return new Response(stream, {
+    headers: {
+      ...corsHeaders,
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      'Connection': 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    },
+  });
+}
+
+async function handleChat(body: AnyRecord) {
   const activeModel = String(body.model || body.selectedModel || 'isaiahai_7_super');
   if (body.taskType === 'maw-query-normalize') {
     const normalizedQuery = await normalizeMawQueryWithIsaiahSuper(String(body.message || ''));
@@ -1238,6 +1330,7 @@ export default async function handler(request: Request) {
       return new Response(xml, { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/opensearchdescription+xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
     }
     if (path === '/chat' && request.method === 'POST') {
+      if (body.stream === true) return handleChatStream(body);
       const result = await handleChat(body);
       return json(result);
     }
