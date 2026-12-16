@@ -589,7 +589,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 'use strict';
 let API='https://isaiah-ai-acel.netlify.app/api',CODEPRO_API='https://isaiah-ai-acel.netlify.app',SEARCH_API=CODEPRO_API+'/api';
 const $=function(id){return document.getElementById(id);};
-let messages=[],lastAssistantContent='',workspacePath='',commandFolderPath='',selectedWorkspaceFile='',pinnedFileContexts=[],workspaceFiles=[],thinkingTimer=null,showThinking=false,apiReady=null,apiHealth=null,codeProHealth=null,workspaceReady=Promise.resolve(),currentPanel='browser',pendingAttachments=[],progressNodes=new Map(),agentRunSequence=0,puterSdkPromise=null,puterSignedIn=false,puterUser=null,puterModelId='',puterMonthlyUsage=null,desktopPlatform='win32';
+const DESKTOP_WELCOME_HTML=$('transcript').innerHTML;
+let messages=[],lastAssistantContent='',workspacePath='',commandFolderPath='',selectedWorkspaceFile='',pinnedFileContexts=[],workspaceFiles=[],thinkingTimer=null,showThinking=false,apiReady=null,apiHealth=null,codeProHealth=null,workspaceReady=Promise.resolve(),currentPanel='browser',pendingAttachments=[],progressNodes=new Map(),agentRunSequence=0,puterSdkPromise=null,puterSignedIn=false,puterUser=null,puterModelId='',puterMonthlyUsage=null,desktopPlatform='win32',cloudChats=[],cloudChatUnsubscribe=null,activeCloudChatId='',activeCloudChatDocId='',activeCloudChatTitle='',activeCloudChatUpdatedAt='';
 const FIREBASE_DESKTOP_CONFIG = {
    "projectId": "isaiahsi",
    "appId": "1:791614054722:web:feabd277ccdd97516a28db",
@@ -638,14 +639,22 @@ try {
    loadChats:async()=>{
     if(!cloudUser)return [];
     const snapshot=await cloudDb.collection('user_chats').where('userId','==',cloudUser.uid).limit(30).get();
-    return snapshot.docs.map(doc=>doc.data()).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
+    return snapshot.docs.map(doc=>({...doc.data(),docId:doc.id})).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
    },
    saveChat:async session=>{
     if(!cloudUser||!session)return;
-    await cloudDb.collection('user_chats').doc(cloudUser.uid + '_' + session.id).set({
+    const docId=String(session.docId||session.id);
+    await cloudDb.collection('user_chats').doc(docId).set({
      userId:cloudUser.uid,id:session.id,title:session.title||'IsaiahAI Chat',
      messages:session.messages||[],updatedAt:session.updatedAt||new Date().toISOString()
     },{merge:true});
+   },
+   listenChats:callback=>{
+    if(!cloudUser||typeof callback!=='function')return ()=>{};
+    return cloudDb.collection('user_chats').where('userId','==',cloudUser.uid).limit(100).onSnapshot(snapshot=>{
+     const chats=snapshot.docs.map(doc=>({...doc.data(),docId:doc.id})).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
+     callback(chats);
+    });
    }
   };
   cloudAuth.onAuthStateChanged(user=>{
