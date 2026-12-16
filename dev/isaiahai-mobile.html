@@ -91,7 +91,7 @@ h1{margin-top:16px;font-size:clamp(34px,10.4vw,48px);line-height:1.1;font-weight
 .comp::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.2),transparent 42%);pointer-events:none}
 .comp input{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font:400 19px var(--f);letter-spacing:-.01em}
 .comp input::placeholder{color:rgba(255,255,255,.78)}
-#go{position:relative;z-index:1;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;transition:.3s}
+#connectorsBtn{position:relative;z-index:1;flex:0 0 38px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.25)}#connectorsBtn svg{width:21px;height:21px}#go{position:relative;z-index:1;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;transition:.3s}
 #go svg{width:26px;height:26px}
 #go.on{background:#fff;color:#0b3d9c}#go.on svg{width:22px;height:22px}
 .scrim{position:absolute;inset:0;z-index:15;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .4s}
@@ -131,7 +131,7 @@ h1{margin-top:16px;font-size:clamp(34px,10.4vw,48px);line-height:1.1;font-weight
     <button class="ttl" id="mb" aria-haspopup="menu" aria-expanded="false"><span id="ml"></span></button>
     <button class="g" id="newBtn" aria-label="New chat"></button>
   </header>
-  <div id="mm" role="menu"></div><div id="connectorMenu" role="menu" aria-label="Google connectors"></div>
+  <div id="mm" role="menu"></div><div id="connectorMenu" role="menu" aria-label="Available connectors"></div>
   <main id="home">
     <canvas class="oc" id="hc" aria-hidden="true"></canvas>
     <p class="hi" id="hi"></p>
@@ -140,6 +140,7 @@ h1{margin-top:16px;font-size:clamp(34px,10.4vw,48px);line-height:1.1;font-weight
   </main>
   <section id="chat" aria-live="polite"></section>
   <form class="comp" id="f" autocomplete="off">
+    <button id="connectorsBtn" type="button" aria-label="Open available connectors"></button>
     <input id="q" placeholder="Ask anything…" aria-label="Message">
     <button id="go" type="submit" aria-label="Send"></button>
   </form>
@@ -353,6 +354,7 @@ addEventListener("keydown",e=>{if(e.key==="Escape")menu(false)});
 
 /* composer */
 const connectorMenu=$("#connectorMenu"),connectorItems=[["Gmail","Read, search and send email"],["Calendar","View and manage events"],["Drive","Find your files"],["Tasks","Review your tasks"],["Contacts","Look up people"],["GitHub","Connect repositories, issues and pull requests"]];
+$("#connectorsBtn").innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7V3m8 4V3M6 7h12v3a6 6 0 0 1-6 6h0a6 6 0 0 1-6-6V7zM12 16v5m-3 0h6"/></svg>';$("#connectorsBtn").onclick=()=>connectorMenu.classList.toggle("on");
 function drawConnectorMenu(){connectorMenu.innerHTML='<div class="connector-head">CONNECTORS YOU CAN ADD</div>';connectorItems.forEach(([name,desc])=>{const b=h('<button type="button"><b>'+(name==="GitHub"?"GitHub":"@"+name)+'</b><small>'+desc+'</small></button>');b.onclick=()=>{connectorMenu.classList.remove("on");if(name==="GitHub"){location.href=API_BASE_URL+"/api/github/connect?returnTo="+encodeURIComponent(location.origin+location.pathname);return}q.value=q.value.replace(/@[^\s]*$/,"")+"@"+name+" ";q.focus();q.oninput()};connectorMenu.append(b)})}drawConnectorMenu();
 q.oninput=()=>{const on=!!q.value.trim();go.classList.toggle("on",on);go.innerHTML=on?I.arrow:I.wave;const tail=q.value.split(/\s/).pop()||"";connectorMenu.classList.toggle("on",tail.startsWith("@"))};
 $("#f").onsubmit=e=>{e.preventDefault();const t=q.value.trim();if(!t)return;q.value="";q.oninput();send(t)};
