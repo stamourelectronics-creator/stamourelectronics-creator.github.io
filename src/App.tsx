@@ -524,7 +524,6 @@ export default function App() {
         id: session.id,
         title: session.title,
         messages: makePersistableSession(session).messages,
-        category: session.category || 'Other',
         updatedAt: session.updatedAt || new Date().toISOString()
       });
     } catch (err) {
