@@ -724,7 +724,7 @@ function persistDesktopChat(firstPrompt){
   activeCloudChatTitle=String(firstPrompt||'IsaiahAI Chat').trim().slice(0,72)||'IsaiahAI Chat';
  }
  const updatedAt=new Date().toISOString();activeCloudChatUpdatedAt=updatedAt;
- window.isaiahCloud.saveChat({id:activeCloudChatId,docId:activeCloudChatDocId,title:activeCloudChatTitle||'IsaiahAI Chat',messages:messages.map(message=>({role:message.role,content:String(message.content||'')})),updatedAt}).catch(error=>console.warn('[IsaiahAI] Shared chat save failed:',safeError(error)));
+ window.isaiahCloud.saveChat({id:activeCloudChatId,docId:activeCloudChatDocId,title:activeCloudChatTitle||'IsaiahAI Chat',messages:messages.slice(-150).map(message=>({role:message.role,content:String(message.content||'')})),updatedAt}).catch(error=>console.warn('[IsaiahAI] Shared chat save failed:',safeError(error)));
 }
 function startCloudChatListener(){
  if(cloudChatUnsubscribe){cloudChatUnsubscribe();cloudChatUnsubscribe=null}
