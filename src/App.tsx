@@ -479,7 +479,8 @@ export default function App() {
       querySnapshot.forEach((docSnap) => {
         const data = docSnap.data() as any;
         fetchedSessions.push({
-          id: data.id,
+          id: data.id || docSnap.id,
+          cloudDocId: docSnap.id,
           title: data.title,
           messages: data.messages || [],
           updatedAt: data.updatedAt
@@ -508,6 +509,7 @@ export default function App() {
         const data = docSnap.data() as any;
         return {
           id: String(data.id || docSnap.id),
+          cloudDocId: docSnap.id,
           title: String(data.title || 'IsaiahAI Chat'),
           messages: Array.isArray(data.messages) ? data.messages : [],
           updatedAt: String(data.updatedAt || new Date().toISOString()),
@@ -555,7 +557,7 @@ export default function App() {
   const syncSessionToCloud = async (session: ChatSession) => {
     if (!currentUser || !db) return;
     try {
-      const chatRef = doc(db, 'user_chats', session.id);
+      const chatRef = doc(db, 'user_chats', session.cloudDocId || session.id);
       await setDoc(chatRef, {
         userId: currentUser.uid,
         id: session.id,
