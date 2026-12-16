@@ -1308,7 +1308,7 @@ async function encryptGithubToken(token: string): Promise<string> {
   const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await githubEncryptionKey(), new TextEncoder().encode(token));
   const bytes = new Uint8Array(iv.length + encrypted.byteLength);
   bytes.set(iv); bytes.set(new Uint8Array(encrypted), iv.length);
-  return btoa(String.fromCharCode(...bytes)).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '');
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
 }
 async function decryptGithubToken(value: string): Promise<string> {
   const base64 = value.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((value.length + 3) % 4);
@@ -1395,7 +1395,7 @@ export default async function handler(request: Request) {
       const parsedReturn = (() => { try { return new URL(returnTo); } catch { return null; } })();
       const allowedReturn = parsedReturn && ['https://stamourelectronics-creator.github.io', 'https://isaiah-ai-acel.netlify.app', 'https://isaiahai.netlify.app'].includes(parsedReturn.origin);
       const safeReturn = allowedReturn ? parsedReturn.toString() : 'https://stamourelectronics-creator.github.io/';
-      const stateValue = state + '.' + btoa(safeReturn).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '');
+      const stateValue = state + '.' + btoa(safeReturn).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
       const redirectUri = url.origin + '/api/github/callback';
       const authorize = new URL('https://github.com/login/oauth/authorize');
       authorize.searchParams.set('client_id', clientId);
