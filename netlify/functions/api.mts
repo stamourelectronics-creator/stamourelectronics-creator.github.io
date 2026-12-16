@@ -1360,7 +1360,7 @@ async function handleGithubAction(token: string, body: AnyRecord) {
     if (!path || path.split('/').includes('..')) throw new Error('Provide a valid repository file path.');
     const file: any = await githubApi(token, '/repos/' + owner + '/' + repo + '/contents/' + path.split('/').map(encodeURIComponent).join('/'));
     if (file?.encoding === 'base64' && typeof file.content === 'string') {
-      const binary = atob(file.content.replace(/\\s/g, ''));
+      const binary = atob(file.content.replace(/\s/g, ''));
       file.decodedContent = new TextDecoder().decode(Uint8Array.from(binary, char => char.charCodeAt(0))).slice(0, 180000);
     }
     return file;
