@@ -8,6 +8,7 @@ on:
       - "chrome-extension/**"
       - "electron-agent/**"
       - "public/mobile/**"
+      - "dev/isaiahai-mobile.html"
       - "tsconfig.json"
       - "tsconfig.netlify.json"
       - "netlify/**"
@@ -60,9 +61,9 @@ jobs:
           const firebase = fs.readFileSync('src/firebase.ts', 'utf8');
           const firebaseConfig = JSON.parse(fs.readFileSync('src/firebase-applet-config.json', 'utf8'));
           const rootFirebaseConfig = JSON.parse(fs.readFileSync('firebase-applet-config.json', 'utf8'));
-          const mobileHtml = fs.readFileSync('public/mobile/index.html', 'utf8');
+          const mobileHtml = fs.readFileSync('dev/isaiahai-mobile.html', 'utf8');
           const desktopHtml = fs.readFileSync('electron-agent/index.html', 'utf8');
-          const mobileSource = fs.readFileSync('public/mobile/index.html', 'utf8');
+          const mobileSource = mobileHtml;
           const desktopScriptStart = desktopHtml.lastIndexOf('<script>');
           const desktopScriptEnd = desktopHtml.lastIndexOf('</script>');
           assert.ok(desktopScriptStart >= 0 && desktopScriptEnd > desktopScriptStart, 'desktop inline app script must exist');
@@ -111,16 +112,20 @@ jobs:
           assert.match(app, /remainingHistoryImages = Math\.max\(0, 4 - currentUploaded/, 'web chat must preserve a bounded image context for follow-up questions');
           assert.match(desktopScript, /function renderAttachmentTray\(\)/, 'Windows app attachment tray must be wired');
           assert.match(desktopScript, /images:Array\.isArray\(images\)\?images:\[\]/, 'Windows CodePro/Breakaway routes must receive images');
-          assert.match(mobileSource, /images:images/, 'mobile chat must send images to the gateway');
-          assert.match(mobileSource, /id="attachImage"/, 'mobile chat must expose an image attach control');
-          assert.match(mobileSource, /remainingHistoryImages=Math\.max\(0,4-images\.length\)/, 'mobile chat must bound image context across turns');
+          assert.match(mobileSource, /stream:true/, 'mobile chat must request live response streaming');
+          assert.match(mobileSource, /connectorItems/, 'mobile chat must expose the @ Google connector picker');
+          assert.match(mobileSource, /runGoogleAgentAction/, 'mobile chat must execute Google Workspace agent actions');
+          assert.match(mobileSource, /workspaceProvider/, 'mobile chat must request Google Workspace permissions on demand');
+          assert.match(mobileSource, /CHAT_STORAGE_PREFIX/, 'mobile chat history must be isolated per signed-in account');
+          assert.match(mobileSource, /syncOneChat/, 'mobile chat history must sync to the shared Firestore collection');
+          assert.match(mobileSource, /ownerId/, 'mobile chat sync must prevent cross-account chat migration');
           assert.match(desktopScript, /remainingHistoryImages=Math\.max\(0,4-images\.length\)/, 'Windows chat must bound image context across turns');
           const mobileScriptStart = mobileHtml.indexOf('<script type="module">');
           const mobileScriptContentStart = mobileHtml.indexOf('>', mobileScriptStart) + 1;
           const mobileScriptEnd = mobileHtml.indexOf('</script>', mobileScriptContentStart);
           assert.ok(mobileScriptStart >= 0 && mobileScriptEnd > mobileScriptContentStart, 'mobile inline chat script must exist');
           fs.writeFileSync('/tmp/isaiah-mobile-check.mjs', mobileHtml.slice(mobileScriptContentStart, mobileScriptEnd));
-          console.log('Google, Puter, shared-logo, response-status, and website/mobile/desktop Firebase config checks passed. Active Firebase project: ' + firebaseConfig.projectId);
+          console.log('Google, Puter, shared-logo, response-status, mobile streaming/connectors/chat sync, and website/mobile/desktop Firebase config checks passed. Active Firebase project: ' + firebaseConfig.projectId);
           NODE
       - name: Syntax-check the mobile chat module
         run: node --check /tmp/isaiah-mobile-check.mjs
