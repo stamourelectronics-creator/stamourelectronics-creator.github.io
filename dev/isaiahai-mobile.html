@@ -242,6 +242,9 @@ async function runGoogleAgentAction(token,action,args={}){
  }
 }
 function formatGoogleResult(action,result){
+ if(result?.error)return "**Google connector error:** "+esc(result.error);
+ if(result?.cancelled)return "The Google action was cancelled. Nothing was changed.";
+ if(action==="gmail.get")return "### Email\n**Subject:** "+esc(result.subject||"(no subject)")+"\n**From:** "+esc(result.from||"")+"\n**Date:** "+esc(result.date||"")+"\n\n"+esc(result.body||result.snippet||"No readable email body was returned.");
  if(action==="gmail.list")return "### Gmail\n"+(result.length?result.map(m=>"- **"+esc(m.subject)+"** — "+esc(m.from)+"\n  "+esc(m.snippet)).join("\n"):"No matching email was found.");
  if(action==="calendar.list")return "### Google Calendar\n"+(result.length?result.map(e=>"- **"+esc(e.summary)+"** — "+esc(e.start)).join("\n"):"No upcoming events were found.");
  if(action==="drive.list")return "### Google Drive\n"+((result.files||[]).length?result.files.map(f=>"- **"+esc(f.name)+"** — "+esc(f.mimeType)).join("\n"):"No matching files were found.");
