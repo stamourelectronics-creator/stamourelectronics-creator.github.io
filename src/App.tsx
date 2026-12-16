@@ -498,6 +498,43 @@ export default function App() {
     }
   };
 
+  // Keep the signed-in PC website in sync with chats created or continued on mobile and desktop.
+  useEffect(() => {
+    if (!currentUser || !db) return;
+    const chatsRef = collection(db, 'user_chats');
+    const chatsQuery = query(chatsRef, where('userId', '==', currentUser.uid));
+    const unsubscribe = onSnapshot(chatsQuery, (snapshot) => {
+      const remoteSessions: ChatSession[] = snapshot.docs.map((docSnap) => {
+        const data = docSnap.data() as any;
+        return {
+          id: String(data.id || docSnap.id),
+          title: String(data.title || 'IsaiahAI Chat'),
+          messages: Array.isArray(data.messages) ? data.messages : [],
+          updatedAt: String(data.updatedAt || new Date().toISOString()),
+          category: data.category || 'Other'
+        };
+      });
+      if (!remoteSessions.length) return;
+      setSessions((previous) => {
+        const remoteIds = new Set(remoteSessions.map((session) => session.id));
+        const merged = remoteSessions.map((remote) => {
+          const local = previous.find((session) => session.id === remote.id);
+          if (!local) return remote;
+          const localTime = new Date(local.updatedAt || 0).getTime();
+          const remoteTime = new Date(remote.updatedAt || 0).getTime();
+          return localTime > remoteTime ? local : remote;
+        });
+        previous.forEach((session) => {
+          if (!remoteIds.has(session.id)) merged.push(session);
+        });
+        return merged.sort((a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime());
+      });
+    }, (error) => {
+      console.warn('[Firebase] Cross-device chat sync listener failed:', error);
+    });
+    return () => unsubscribe();
+  }, [currentUser?.uid]);
+
   const createDefaultOnboardingSession = (userId?: string) => {
     const welcomeId = 'welcome-session';
     const defaultSession: ChatSession = {
