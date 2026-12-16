@@ -146,7 +146,7 @@ service cloud.firestore {
         request.resource.data.title.size() <= 128 &&
         request.resource.data.messages is list &&
         request.resource.data.messages.size() <= 150 &&
-        (!('category' in request.resource.data) || request.resource.data.category is string)
+        (!('category' in request.resource.data) || (request.resource.data.category is string && request.resource.data.category.size() <= 64))
       );
     }
 
