@@ -13,6 +13,9 @@ on:
       - "vite.config.ts"
       - "index.html"
       - "netlify.toml"
+      - "dev/isaiahai-mobile.html"
+      - "firestore.rules"
+      - ".github/workflows/**"
   workflow_dispatch:
 
 permissions:
@@ -50,8 +53,15 @@ jobs:
           const mobileEnd = mobile.indexOf('</script>', mobileBody);
           if (mobileStart < 0 || mobileEnd <= mobileBody) throw new Error('Mobile chat module is missing.');
           fs.writeFileSync('/tmp/isaiah-mobile-check.mjs', mobile.slice(mobileBody, mobileEnd));
+          const mobileDev = fs.readFileSync('dev/isaiahai-mobile.html', 'utf8');
+          const devStart = mobileDev.indexOf('<script type="module">');
+          const devBody = mobileDev.indexOf('>', devStart) + 1;
+          const devEnd = mobileDev.indexOf('</script>', devBody);
+          if (devStart < 0 || devEnd <= devBody) throw new Error('Development mobile chat module is missing.');
+          fs.writeFileSync('/tmp/isaiah-mobile-dev-check.mjs', mobileDev.slice(devBody, devEnd));
           NODE
           node --check /tmp/isaiah-desktop-check.mjs
           node --check /tmp/isaiah-mobile-check.mjs
+          node --check /tmp/isaiah-mobile-dev-check.mjs
       - name: Build website and server bundle
         run: npm run build
