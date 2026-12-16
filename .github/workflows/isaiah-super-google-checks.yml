@@ -1,6 +1,22 @@
 name: IsaiahAI Build and Google Auth Checks
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "chrome-extension/**"
+      - "electron-agent/**"
+      - "public/mobile/**"
+      - "dev/isaiahai-mobile.html"
+      - "tsconfig.json"
+      - "tsconfig.netlify.json"
+      - "netlify/**"
+      - "public/isaiahai-retirement.js"
+      - "public/isaiahcloud-config.js"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/isaiah-super-google-checks.yml"
   push:
     branches: [main]
     paths:
