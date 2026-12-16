@@ -120,7 +120,7 @@ h1{margin-top:16px;font-size:clamp(34px,10.4vw,48px);line-height:1.1;font-weight
 #connectorMenu button{padding:11px 12px;border-radius:12px;text-align:left;color:#eaf1ff;font-size:14px}
 #connectorMenu button:hover{background:rgba(255,255,255,.12)}
 #connectorMenu small{display:block;color:var(--mute);font-size:11px;margin-top:2px}
-.install-btn[hidden]{display:none}
+.connector-head{grid-column:1/-1;padding:8px 10px 5px;color:var(--mute);font-size:10px;font-weight:700;letter-spacing:.13em}.install-btn[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -410,7 +410,7 @@ async function reply(text){
    s.set("Using Google results",I.spark,false);down();
    const toolHistory=[...(cur?.history||[]).slice(0,-1).slice(-18),{role:"user",content:text},{role:"assistant",content:actionInstruction}];
    try{
-    const follow=await apiStreamRequest({model:selected.id,selectedModel:selected.id,message:"Google connector result for "+action.action+":\n"+JSON.stringify(toolResult).slice(0,18000)+"\n\nNow answer the user's original request using this result. Do not request or perform another Google action. If the result reports an error or cancellation, explain that clearly. Do not claim an action succeeded unless the result confirms it.",history:toolHistory,searchWebEnabled:false,disableWebSearch:true,fastResponse:selected.id!=="maw_ai_2_0",showThinking:false,reasoningEffort:selected.id==="maw_ai_2_0"?"medium":"low",systemInstruction:GOOGLE_AGENT_SYSTEM_INSTRUCTION+"\n\nTOOL RESULT MODE: A Google action has already been executed for this turn. Do not emit another google_action block and do not ask the client to run another action. Use only the returned tool result to provide the final answer."},partial=>{answer=partial;md.innerHTML=answerHtml(partial);down()},phase=>{if(phase==="writing")s.set("Writing response",I.dots,false)});
+    const follow=await apiStreamRequest({model:selected.id,selectedModel:selected.id,message:"Google connector result for "+action.action+":\n"+JSON.stringify(toolResult).slice(0,18000)+"\n\nNow answer the user's original request using this result. Do not request or perform another Google action. If the result reports an error or cancellation, explain that clearly. Do not claim an action succeeded unless the result confirms it.",history:toolHistory,searchWebEnabled:false,disableWebSearch:true,fastResponse:false,showThinking:false,reasoningEffort:"medium",systemInstruction:GOOGLE_AGENT_SYSTEM_INSTRUCTION+"\n\nTOOL RESULT MODE: A Google action has already been executed for this turn. Do not emit another google_action block and do not ask the client to run another action. Use only the returned tool result to provide the final answer."},partial=>{answer=partial;md.innerHTML=answerHtml(partial);down()},phase=>{if(phase==="writing")s.set("Writing response",I.dots,false)});
     answer=String(follow.content||answer||"");
     if(extractGoogleAction(answer))answer="The Google action ran, but the final response requested another tool call. Please ask a follow-up question.";
    }catch(error){answer=(answer?answer+"\n\n":"")+"The Google request returned, but I could not prepare its final summary: "+String(error?.message||error)+"\n\n"+formatGoogleResult(action.action,toolResult)}
