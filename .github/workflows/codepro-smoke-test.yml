@@ -116,10 +116,10 @@ jobs:
             const part = await reader.read();
             if (part.done) break;
             streamBuffer += decoder.decode(part.value, { stream: true });
-            let splitAt;
-            while ((splitAt = streamBuffer.indexOf('\n\n')) >= 0) {
-              consumeEvent(streamBuffer.slice(0, splitAt));
-              streamBuffer = streamBuffer.slice(splitAt + 2);
+            let splitMatch;
+            while ((splitMatch = /\r?\n\r?\n/.exec(streamBuffer))) {
+              consumeEvent(streamBuffer.slice(0, splitMatch.index));
+              streamBuffer = streamBuffer.slice(splitMatch.index + splitMatch[0].length);
             }
           }
           streamBuffer += decoder.decode();
