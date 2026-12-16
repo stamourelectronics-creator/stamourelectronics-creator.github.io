@@ -88,9 +88,14 @@ jobs:
           const docs = fs.readFileSync('src/components/SchoolDocSyncModal.tsx', 'utf8');
           const puter = fs.readFileSync('src/lib/puterClient.ts', 'utf8');
           const index = fs.readFileSync('index.html', 'utf8');
+          const rules = fs.readFileSync('firestore.rules', 'utf8');
           const logo = fs.readFileSync('src/components/BrandLogo.tsx', 'utf8');
           assert.match(app, /user\.isAnonymous\s*\?\s*null\s*:\s*user/, 'anonymous sessions must not masquerade as Google logins');
           assert.match(app, /onSnapshot\(chatsQuery/, 'PC website must subscribe to shared Firestore chats in real time');
+          assert.match(app, /cloudDocId: docSnap\.id/, 'PC website must preserve original Firestore chat document IDs');
+          assert.match(app, /session\.cloudDocId \|\| session\.id/, 'PC website must continue the original shared chat document');
+          assert.match(rules, /hasOnly\(\['userId', 'id', 'title', 'messages', 'updatedAt', 'category'\]\)/, 'Firestore rules must allow the optional desktop category field');
+          assert.match(rules, /category\.size\(\) <= 64/, 'Firestore category values must remain bounded');
           assert.match(app, /linkWithPopup\(activeUser,\s*provider\)/, 'anonymous users must be linkable to Google');
           assert.match(app, /getRedirectResult\(auth\)/, 'redirect sign-in results must be handled');
           assert.match(app, /Firebase rejected Google sign-in for this origin/, 'Google auth errors must expose the active project/origin diagnostics');
