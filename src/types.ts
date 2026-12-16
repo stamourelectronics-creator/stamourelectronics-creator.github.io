@@ -45,6 +45,7 @@ export interface ChatSession {
   messages: Message[];
   updatedAt: string;
   category?: 'Work' | 'Personal' | 'Coding' | 'Other';
+  cloudDocId?: string;
 }
 
 export type ThemeType = 'charcoal' | 'gold' | 'slate' | 'matrix' | 'crimson' | 'light_glass';
