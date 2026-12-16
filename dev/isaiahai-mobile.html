@@ -186,7 +186,8 @@ async function apiRequest(path,body){
 }
 
 const GOOGLE_AGENT_SYSTEM_INSTRUCTION=`GOOGLE ACCOUNT AGENT:
-When the user uses @Gmail, @Calendar, @Drive, @Tasks or @Contacts, treat that as an explicit request to use that connector. When the user asks you to access their connected Google account, Gmail, Calendar, Drive, Tasks or Contacts, return exactly one \`\`\`google_action block with valid JSON: { "action": "gmail.list", "args": { "query": "..." } }. Supported actions: gmail.list, gmail.get, gmail.send, gmail.modify, gmail.trash, gmail.delete, calendar.list, calendar.create, calendar.update, calendar.delete, drive.list, tasks.list, contacts.list. Never invent account data. Read actions may run after Google Workspace access is granted. Sending email, changing/deleting email, or creating/updating/deleting calendar events requires explicit user confirmation. Never claim an action succeeded until Google confirms it.`;
+When the user uses @Gmail, @Calendar, @Drive, @Tasks or @Contacts, treat that as an explicit request to use that connector. When the user asks you to access their connected Google account, Gmail, Calendar, Drive, Tasks or Contacts, return exactly one \`\`\`google_action block with valid JSON: { "action": "gmail.list", "args": { "query": "..." } }. Supported actions: gmail.list, gmail.get, gmail.send, gmail.modify, gmail.trash, gmail.delete, calendar.list, calendar.create, calendar.update, calendar.delete, drive.list, tasks.list, contacts.list. Never invent account data. Read actions may run after Google Workspace access is granted. Sending email, changing/deleting email, or creating/updating/deleting calendar events requires explicit user confirmation. Never claim an action succeeded until Google confirms it.
+GITHUB CONNECTOR: When the user uses @GitHub or asks to inspect their connected GitHub account, repositories, issues, pull requests, workflows, or repository files, emit exactly one `github_action` JSON block. Supported actions: github.repos with args {}; github.issues with args {owner,repo,state?}; github.pull_requests with args {owner,repo,state?}; github.workflows with args {owner,repo}; github.get_file with args {owner,repo,path}; github.create_issue with args {owner,repo,title,body?,labels?}. For repository-specific actions, first identify the owner and repository from the user or by listing their repositories. Creating an issue requires explicit confirmation. Never claim a GitHub action succeeded until its result confirms it.`;
 async function apiStreamRequest(body,onDelta,onPhase,signal){
  if(!API_BASE_URL)throw new Error("IsaiahAI Sparkle gateway is not connected to a live server yet.");
  let account=auth.currentUser;if(!account)account=(await signInAnonymously(auth)).user;
@@ -266,7 +267,9 @@ function prepareGoogleToolResult(action,result){
  return result;
 }
 function extractGoogleAction(value){const m=String(value||"").match(/```google_action\s*\n([\s\S]*?)\n```/i);if(!m)return null;try{const v=JSON.parse(m[1]);return v&&typeof v.action==="string"?{action:v.action,args:v.args||{}}:null}catch{return null}}
-function stripGoogleAction(value){return String(value||"").replace(/```google_action\s*\n[\s\S]*?\n```/gi,"").trim()}
+function stripGoogleAction(value){return String(value||"").replace(/\x60\x60\x60google_action\s*\n[\s\S]*?\n\x60\x60\x60/gi,"").trim()}
+function extractGithubAction(value){const m=String(value||"").match(/\x60\x60\x60github_action\s*\n([\s\S]*?)\n\x60\x60\x60/i);if(!m)return null;try{const v=JSON.parse(m[1]);return v&&typeof v.action==="string"?{action:v.action,args:v.args||{}}:null}catch{return null}}
+function stripGithubAction(value){return String(value||"").replace(/\x60\x60\x60github_action\s*\n[\s\S]*?\n\x60\x60\x60/gi,"").trim()}
 
 
 const NAME="Isaiah";
@@ -342,8 +345,8 @@ $("#menuBtn").onclick=()=>menu(true);$("#scrim").onclick=()=>menu(false);$("#nw"
 addEventListener("keydown",e=>{if(e.key==="Escape")menu(false)});
 
 /* composer */
-const connectorMenu=$("#connectorMenu"),connectorItems=[["Gmail","Read, search and send email"],["Calendar","View and manage events"],["Drive","Find your files"],["Tasks","Review your tasks"],["Contacts","Look up people"]];
-function drawConnectorMenu(){connectorMenu.innerHTML="";connectorItems.forEach(([name,desc])=>{const b=h('<button type="button"><b>@'+name+'</b><small>'+desc+'</small></button>');b.onclick=()=>{q.value=q.value.replace(/@[^\s]*$/,"")+"@"+name+" ";connectorMenu.classList.remove("on");q.focus();q.oninput()};connectorMenu.append(b)})}drawConnectorMenu();
+const connectorMenu=$("#connectorMenu"),connectorItems=[["Gmail","Read, search and send email"],["Calendar","View and manage events"],["Drive","Find your files"],["Tasks","Review your tasks"],["Contacts","Look up people"],["GitHub","Connect repositories, issues and pull requests"]];
+function drawConnectorMenu(){connectorMenu.innerHTML='<div class="connector-head">CONNECTORS YOU CAN ADD</div>';connectorItems.forEach(([name,desc])=>{const b=h('<button type="button"><b>'+(name==="GitHub"?"GitHub":"@"+name)+'</b><small>'+desc+'</small></button>');b.onclick=()=>{connectorMenu.classList.remove("on");if(name==="GitHub"){location.href=API_BASE_URL+"/api/github/connect?returnTo="+encodeURIComponent(location.origin+location.pathname);return}q.value=q.value.replace(/@[^\s]*$/,"")+"@"+name+" ";q.focus();q.oninput()};connectorMenu.append(b)})}drawConnectorMenu();
 q.oninput=()=>{const on=!!q.value.trim();go.classList.toggle("on",on);go.innerHTML=on?I.arrow:I.wave;const tail=q.value.split(/\s/).pop()||"";connectorMenu.classList.toggle("on",tail.startsWith("@"))};
 $("#f").onsubmit=e=>{e.preventDefault();const t=q.value.trim();if(!t)return;q.value="";q.oninput();send(t)};
 
@@ -381,7 +384,7 @@ async function reply(text){
   else{
    if(selected.id==="maw_ai_2_0"){s.set("Planning the implementation",I.spark,true);s.det.append(h("<p>Checking technical constraints and edge cases.</p>"));down()}
    s.set("Generating response",I.dots,false);md=h('<div class="md"></div>');blk.append(md);
-   const requestBody={model:selected.id,selectedModel:selected.id,message:text,history:(cur?.history||[]).slice(0,-1).slice(-18),searchWebEnabled:false,disableWebSearch:true,fastResponse:fastRequested,showThinking:false,reasoningEffort:fastRequested?"none":selected.id==="maw_ai_2_0"?"medium":"low",systemInstruction:GOOGLE_AGENT_SYSTEM_INSTRUCTION+"\\n\\n"+(selected.id==="maw_ai_2_0"?"You are MawAI 2.0 by St.Anour Electronics, a specialist mobile software engineer. Analyze requirements systematically, preserve existing architecture, identify edge cases, and provide correct, testable code and debugging steps. Do not invent test results or claim code was changed unless a tool confirms it.":"You are IsaiahAI 7.5 Sparkle by St.Anour Electronics, a highly capable all-purpose assistant. Understand the user’s real goal and answer it directly. Be accurate, thoughtful, resourceful, and naturally conversational. For simple questions, answer immediately without unnecessary analysis or filler. For difficult questions, reason carefully, check assumptions, compare viable approaches, and explain the key steps clearly. Use relevant context, concrete examples, and practical next actions. Separate verified facts from estimates; acknowledge uncertainty and correct mistakes openly. Never fabricate sources, citations, account information, tool results, or completed actions. Match the depth to the task: concise by default, detailed when useful. Keep a warm, confident, respectful voice. When a Google action is needed, emit exactly one supported google_action JSON block and wait for the client to execute it; never claim success before confirmation.")}};
+   const requestBody={model:selected.id,selectedModel:selected.id,message:text,history:(cur?.history||[]).slice(0,-1).slice(-18),searchWebEnabled:false,disableWebSearch:true,fastResponse:fastRequested,showThinking:false,reasoningEffort:fastRequested?"low":"medium",systemInstruction:GOOGLE_AGENT_SYSTEM_INSTRUCTION+"\\n\\n"+(selected.id==="maw_ai_2_0"?"You are MawAI 2.0 by St.Anour Electronics, a specialist mobile software engineer. Analyze requirements systematically, preserve existing architecture, identify edge cases, and provide correct, testable code and debugging steps. Do not invent test results or claim code was changed unless a tool confirms it.":"You are IsaiahAI 7.5 Sparkle by St.Anour Electronics, a highly capable all-purpose assistant. Understand the user’s real goal and answer it directly. Be accurate, thoughtful, resourceful, and naturally conversational. Give substantial, well-developed answers rather than rushed summaries. For questions that benefit from explanation, provide a clear overview, important details, step-by-step summaries, examples, practical implications, and edge cases. Use helpful headings and structured lists. Explain why recommendations make sense and distinguish verified facts from estimates. Do not pad answers with repetition, but do not omit useful detail merely to be brief. For simple factual questions, answer directly; for complex questions, deliver a thorough response with enough context that the user can act confidently. Never fabricate sources, citations, account information, tool results, or completed actions. Keep a warm, confident, respectful voice. When a Google action is needed, emit exactly one supported google_action JSON block. When a GitHub action is needed, emit exactly one supported github_action JSON block with action and args. Wait for the client to execute actions; never claim success before confirmation.")}};
    const onDelta=partial=>{answer=partial;md.innerHTML=answerHtml(partial);down()},onPhase=phase=>{if(phase==="writing")s.set("Writing response",I.dots,false)};
    try{data=await apiStreamRequest(requestBody,onDelta,onPhase,streamController.signal)}
    catch(error){if(!fastRequested||error?.name!=="AbortError")throw error;s.set("Switching to faster response",I.dots,false);streamController=new AbortController();data=await apiStreamRequest(requestBody,onDelta,onPhase,streamController.signal)}
@@ -411,6 +414,26 @@ async function reply(text){
     answer=String(follow.content||answer||"");
     if(extractGoogleAction(answer))answer="The Google action ran, but the final response requested another tool call. Please ask a follow-up question.";
    }catch(error){answer=(answer?answer+"\n\n":"")+"The Google request returned, but I could not prepare its final summary: "+String(error?.message||error)+"\n\n"+formatGoogleResult(action.action,toolResult)}
+  }
+
+  let githubAction=extractGithubAction(answer);
+  if(githubAction){
+   const actionInstruction=answer;answer=stripGithubAction(answer);md.innerHTML=answerHtml(answer);let toolResult;
+   try{
+    if(githubAction.action==="github.create_issue"&&!confirm("IsaiahAI wants to create a GitHub issue.\\n\\n"+JSON.stringify(githubAction.args,null,2)+"\\n\\nAllow this action?"))toolResult={cancelled:true,message:"The user declined. No issue was created."};
+    else{
+     const response=await fetch(API_BASE_URL+"/api/github/action",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify(githubAction)});
+     const payload=await response.json().catch(()=>({}));
+     if(!response.ok)throw new Error(payload.error||"GitHub connector request failed ("+response.status+").");
+     toolResult=payload.result;
+    }
+   }catch(error){toolResult={error:String(error?.message||error)}}
+   s.set("Using GitHub results",I.spark,false);down();
+   try{
+    const follow=await apiStreamRequest({model:selected.id,selectedModel:selected.id,message:"GitHub connector result for "+githubAction.action+":\\n"+JSON.stringify(toolResult).slice(0,18000)+"\\n\\nNow answer the user's original request using this result. Do not request or perform another GitHub action. Explain errors or cancellations clearly and never claim an action succeeded unless confirmed.",history:[...(cur?.history||[]).slice(0,-1).slice(-18),{role:"user",content:text},{role:"assistant",content:actionInstruction}],searchWebEnabled:false,disableWebSearch:true,fastResponse:false,showThinking:false,reasoningEffort:"medium",systemInstruction:GOOGLE_AGENT_SYSTEM_INSTRUCTION+"\\n\\nTOOL RESULT MODE: A GitHub action has already been executed. Do not emit another github_action block. Use only the returned tool result."},partial=>{answer=partial;md.innerHTML=answerHtml(partial);down()},phase=>{if(phase==="writing")s.set("Writing response",I.dots,false)});
+    answer=String(follow.content||answer||"");
+    if(extractGithubAction(answer))answer="The GitHub action ran, but the final response requested another tool call. Please ask a follow-up question.";
+   }catch(error){answer=(answer?"\\n\\n":"")+"The GitHub request returned, but I could not prepare its final summary: "+String(error?.message||error)}
   }
   if(md)md.innerHTML=answerHtml(answer);
   if(imageIntent&&data.imageUrl&&md)appendImage(md,data.imageUrl,text);
