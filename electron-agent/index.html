@@ -693,6 +693,56 @@ function inlineMarkdown(value){
  code.forEach(function(html,index){text=text.replace('@@INLINECODE'+index+'@@',html);});
  return text;
 }
+function renderCloudChatPicker(){
+ const select=$('cloudChatSelect');if(!select)return;
+ const current=activeCloudChatDocId;select.replaceChildren();
+ const fresh=document.createElement('option');fresh.value='';fresh.textContent='New conversation';select.append(fresh);
+ cloudChats.forEach(function(item){const option=document.createElement('option');option.value=String(item.docId||item.id||'');option.textContent=String(item.title||'IsaiahAI conversation').slice(0,72);select.append(option);});
+ select.value=current||'';
+}
+function loadCloudChat(item){
+ if(!item)return;
+ activeCloudChatId=String(item.id||item.docId||'');activeCloudChatDocId=String(item.docId||item.id||'');
+ activeCloudChatTitle=String(item.title||'IsaiahAI Chat');activeCloudChatUpdatedAt=String(item.updatedAt||'');
+ messages=(Array.isArray(item.messages)?item.messages:[]).filter(message=>message&&['user','assistant'].includes(message.role)&&typeof message.content==='string').map(message=>({...message,role:message.role,content:String(message.content)}));
+ lastAssistantContent=messages.filter(message=>message.role==='assistant').slice(-1)[0]?.content||'';
+ $('transcript').replaceChildren();
+ if(!messages.length)$('transcript').innerHTML=DESKTOP_WELCOME_HTML;
+ else messages.forEach(message=>appendMessage(message.role,message.content,message.sources||[],message.thinkingSummary||'',message.provider||'',message.modelDisplayName||message.model||''));
+ renderCloudChatPicker();
+ if(currentPanel!=='chat')openChat();
+ setToolStatus('Loaded synced conversation: '+activeCloudChatTitle);
+}
+function resetDesktopChat(){
+ messages=[];lastAssistantContent='';activeCloudChatId='';activeCloudChatDocId='';activeCloudChatTitle='';activeCloudChatUpdatedAt='';
+ $('transcript').innerHTML=DESKTOP_WELCOME_HTML;renderCloudChatPicker();
+}
+function persistDesktopChat(firstPrompt){
+ if(!window.isaiahCloud||!cloudUser)return;
+ if(!activeCloudChatDocId){
+  activeCloudChatId='desktop-'+cloudUser.uid+'-'+Date.now();
+  activeCloudChatDocId=activeCloudChatId;
+  activeCloudChatTitle=String(firstPrompt||'IsaiahAI Chat').trim().slice(0,72)||'IsaiahAI Chat';
+ }
+ const updatedAt=new Date().toISOString();activeCloudChatUpdatedAt=updatedAt;
+ window.isaiahCloud.saveChat({id:activeCloudChatId,docId:activeCloudChatDocId,title:activeCloudChatTitle||'IsaiahAI Chat',messages:messages.map(message=>({role:message.role,content:String(message.content||'')})),updatedAt}).catch(error=>console.warn('[IsaiahAI] Shared chat save failed:',safeError(error)));
+}
+function startCloudChatListener(){
+ if(cloudChatUnsubscribe){cloudChatUnsubscribe();cloudChatUnsubscribe=null}
+ if(!cloudUser||!window.isaiahCloud||typeof window.isaiahCloud.listenChats!=='function'){cloudChats=[];renderCloudChatPicker();return}
+ cloudChatUnsubscribe=window.isaiahCloud.listenChats(items=>{
+  cloudChats=Array.isArray(items)?items:[];
+  renderCloudChatPicker();
+  if(!activeCloudChatDocId&&cloudChats.length){loadCloudChat(cloudChats[0]);return}
+  const latest=cloudChats.find(item=>String(item.docId||item.id||'')===activeCloudChatDocId);
+  if(latest&&String(latest.updatedAt||'')!==activeCloudChatUpdatedAt&&!$('sendBtn').disabled&&!$('chatInput').value)loadCloudChat(latest);
+ });
+}
+$('cloudChatSelect').addEventListener('change',function(){
+ const item=cloudChats.find(chat=>String(chat.docId||chat.id||'')===this.value);
+ if(item)loadCloudChat(item);else resetDesktopChat();
+});
+$('newCloudChatBtn').addEventListener('click',function(){resetDesktopChat();openChat();$('chatInput').focus();});
 function renderMarkdown(markdown){
  const rows=String(markdown||'').replace(/\r/g,'').split('\n'),out=[];
  let paragraph=[],listType='',listItems=[],inCode=false,codeLines=[],codeLang='';
@@ -1327,7 +1377,7 @@ async function sendChat(prompt){
  const attachmentLabels=attachments.length?'\n\nAttachments: '+attachments.map(function(item){return item.name+' ('+item.kind+')';}).join(', '):'';
  appendMessage('user',prompt+(attachments.length?'\n\n📎 '+attachments.map(function(item){return item.name;}).join(', '):''));
  $('chatInput').value='';$('chatInput').style.height='auto';$('sendBtn').disabled=true;
- messages.push({role:'user',content:prompt+attachmentLabels,images:images}); if(window.isaiahCloud&&cloudUser) window.isaiahCloud.saveChat({id:'desktop-chat',title:'IsaiahAI Desktop Chat',messages:messages.map(function(item){return {role:item.role,content:item.content};}),updatedAt:new Date().toISOString()}).catch(()=>{});
+ messages.push({role:'user',content:prompt+attachmentLabels,images:images}); persistDesktopChat(prompt);
  startThinking();
  const directDesktopApp=(images.length||files.length)?null:extractDirectDesktopAppIntent(prompt,desktopPlatform);
  if(directDesktopApp){
@@ -1546,7 +1596,7 @@ async function sendChat(prompt){
   provider='Unavailable';updateModelStatus();
  }finally{removeStreamingDraft(liveDraft);stopThinking();}
  setToolStatus(provider==='Unavailable'?'Request failed for '+selectedLabel+'.':('Response generated with '+selectedLabel+'.'+(actionCount?' Completed '+actionCount+' browser action(s).':'')));
- lastAssistantContent=answer;messages.push({role:'assistant',content:answer}); if(window.isaiahCloud&&cloudUser) window.isaiahCloud.saveChat({id:'desktop-chat',title:'IsaiahAI Desktop Chat',messages:messages.map(function(item){return {role:item.role,content:item.content};}),updatedAt:new Date().toISOString()}).catch(()=>{});
+ lastAssistantContent=answer;messages.push({role:'assistant',content:answer}); persistDesktopChat(prompt);
  appendMessage('assistant',answer,sources,thinkingSummary,provider,selectedLabel);
  $('saveAiCode').disabled=!hasCodeBlock(answer)||!selectedWorkspaceFile;$('sendBtn').disabled=false;$('chatInput').focus();
 }
@@ -1773,11 +1823,14 @@ $('googleSignInBtn').addEventListener('click',toggleGoogleAccount);
 $('googleAccountBtn').addEventListener('click',toggleGoogleAccount);
 window.addEventListener('isaiah-cloud-auth',function(event){
  const user=event.detail&&event.detail.user||null;cloudUser=user;cloudReady=!!user;cloudAuthInitialized=true;cloudAuthError=event.detail&&event.detail.error||null;updateGoogleSignInButton(user);
- if(user)restoreGoogleBrowserState(user);
- else{googleBrowserStateUid='';if(googleBrowserSaveTimer){clearTimeout(googleBrowserSaveTimer);googleBrowserSaveTimer=null;}}
+ if(user){restoreGoogleBrowserState(user);startCloudChatListener();}
+ else{
+  googleBrowserStateUid='';if(googleBrowserSaveTimer){clearTimeout(googleBrowserSaveTimer);googleBrowserSaveTimer=null;}
+  if(cloudChatUnsubscribe){cloudChatUnsubscribe();cloudChatUnsubscribe=null}cloudChats=[];resetDesktopChat();
+ }
 });
 updateGoogleSignInButton(cloudUser);
-if(cloudUser)restoreGoogleBrowserState(cloudUser);
+if(cloudUser){restoreGoogleBrowserState(cloudUser);startCloudChatListener();}else renderCloudChatPicker();
 function activeBrowserTab(){return browserTabs.find(function(tab){return tab.id===activeBrowserTabId;})||null;}
 function saveBrowserCollections(){try{localStorage.setItem(BOOKMARK_KEY,JSON.stringify(browserBookmarks));localStorage.setItem(RECENT_KEY,JSON.stringify(recentSites));}catch{} queueGoogleBrowserStateSave();}
 function addRecentSite(url,title){
