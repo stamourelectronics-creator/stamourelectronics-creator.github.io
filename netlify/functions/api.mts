@@ -1389,7 +1389,7 @@ export default async function handler(request: Request) {
 
     if (path === '/github/connect' && request.method === 'GET') {
       const clientId = env('GITHUB_CLIENT_ID');
-      if (!clientId || !env('GITHUB_CLIENT_SECRET')) return json({ error: 'GitHub OAuth is not configured. Add GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET to Netlify environment variables.' }, 503);
+      if (!clientId || !env('GITHUB_CLIENT_SECRET') || !/^[a-f0-9]{64}$/i.test(env('GITHUB_TOKEN_ENCRYPTION_KEY').replace(/^0x/, ''))) return json({ error: 'GitHub OAuth is not configured. Add GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, and a 64-character hexadecimal GITHUB_TOKEN_ENCRYPTION_KEY to Netlify environment variables.' }, 503);
       const state = crypto.randomUUID();
       const returnTo = String(url.searchParams.get('returnTo') || '/mobile/').trim();
       const parsedReturn = (() => { try { return new URL(returnTo); } catch { return null; } })();
