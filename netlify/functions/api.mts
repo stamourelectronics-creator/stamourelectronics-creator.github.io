@@ -1386,7 +1386,9 @@ async function handleGithubAction(token: string, body: AnyRecord) {
       if (!clientId || !env('GITHUB_CLIENT_SECRET')) return json({ error: 'GitHub OAuth is not configured. Add GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET to Netlify environment variables.' }, 503);
       const state = crypto.randomUUID();
       const returnTo = String(url.searchParams.get('returnTo') || '/mobile/').trim();
-      const parsedReturn = (() => { try { return new URL(returnTo); } catch { return null; } })();\n      const allowedReturn = parsedReturn && ['https://stamourelectronics-creator.github.io', 'https://isaiah-ai-acel.netlify.app', 'https://isaiahai.netlify.app'].includes(parsedReturn.origin);\n      const safeReturn = allowedReturn ? parsedReturn.toString() : 'https://stamourelectronics-creator.github.io/';
+      const parsedReturn = (() => { try { return new URL(returnTo); } catch { return null; } })();
+      const allowedReturn = parsedReturn && ['https://stamourelectronics-creator.github.io', 'https://isaiah-ai-acel.netlify.app', 'https://isaiahai.netlify.app'].includes(parsedReturn.origin);
+      const safeReturn = allowedReturn ? parsedReturn.toString() : 'https://stamourelectronics-creator.github.io/';
       const stateValue = state + '.' + btoa(safeReturn).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '');
       const redirectUri = url.origin + '/api/github/callback';
       const authorize = new URL('https://github.com/login/oauth/authorize');
@@ -1401,7 +1403,9 @@ async function handleGithubAction(token: string, body: AnyRecord) {
       const state = String(url.searchParams.get('state') || '');
       const [expectedState, encodedReturn] = expected.split('.');
       if (!expectedState || !state || state !== expectedState || !url.searchParams.get('code')) return json({ error: 'GitHub authorization could not be verified. Please reconnect.' }, 400);
-      const returnTo = encodedReturn ? atob(encodedReturn.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((encodedReturn.length + 3) % 4)) : 'https://stamourelectronics-creator.github.io/';\n      const safeReturnUrl = new URL(returnTo);\n      if (!['https://stamourelectronics-creator.github.io', 'https://isaiah-ai-acel.netlify.app', 'https://isaiahai.netlify.app'].includes(safeReturnUrl.origin)) throw new Error('The GitHub callback destination is not allowed.');
+      const returnTo = encodedReturn ? atob(encodedReturn.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((encodedReturn.length + 3) % 4)) : 'https://stamourelectronics-creator.github.io/';
+      const safeReturnUrl = new URL(returnTo);
+      if (!['https://stamourelectronics-creator.github.io', 'https://isaiah-ai-acel.netlify.app', 'https://isaiahai.netlify.app'].includes(safeReturnUrl.origin)) throw new Error('The GitHub callback destination is not allowed.');
       const exchange = await fetch('https://github.com/login/oauth/access_token', {
         method: 'POST',
         headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
@@ -1435,7 +1439,8 @@ async function handleGithubAction(token: string, body: AnyRecord) {
       const token = await decryptGithubToken(encrypted);
       return githubJson(request, { result: await handleGithubAction(token, body) });
     }
-\n    if (path === '/health' && request.method === 'GET') {
+
+    if (path === '/health' && request.method === 'GET') {
       const geminiConfigured = Boolean(env('GEMINI_API_KEY'));
       const openRouterConfigured = Boolean(env('OPENROUTER_API_KEY') || env('ISAIAH_OPENROUTER_API_KEY'));
       const models = {
