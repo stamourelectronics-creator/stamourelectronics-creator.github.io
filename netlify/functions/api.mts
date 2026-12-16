@@ -803,7 +803,10 @@ async function handleChatStream(body: AnyRecord): Promise<Response> {
               maxOutputTokens: fastResponse ? 1800 : activeModel === 'maw_ai_2_0' || activeModel === 'isaiah_codepro' ? 8192 : 4096,
             };
             if (fastResponse) config.temperature = 0.45;
-            else config.thinkingConfig = { thinkingLevel: String(body.reasoningEffort || 'LOW').toUpperCase() === 'HIGH' ? 'HIGH' : 'LOW' };
+            else {
+              const requestedEffort = String(body.reasoningEffort || 'LOW').toUpperCase();
+              config.thinkingConfig = { thinkingLevel: ['LOW', 'MEDIUM', 'HIGH'].includes(requestedEffort) ? requestedEffort : 'LOW' };
+            }
             const providerStream = await ai.models.generateContentStream({
               model: streamingModel,
               contents,
