@@ -649,8 +649,8 @@ async function askGemini(body: AnyRecord, systemInstruction: string, webSearch: 
       ]
     : fastResponse
     ? [
-        { model: 'gemini-3.5-flash-lite', timeoutMs: 11000, highReasoning: false },
-        { model: 'gemini-3.8-flash', timeoutMs: 14000, highReasoning: false },
+        { model: 'gemini-3.8-flash', timeoutMs: 16000, highReasoning: false },
+        { model: 'gemini-3.5-flash-lite', timeoutMs: 12000, highReasoning: false },
       ]
     : [
         { model: 'gemini-3.8-flash', timeoutMs: 22000, highReasoning: true },
@@ -658,13 +658,13 @@ async function askGemini(body: AnyRecord, systemInstruction: string, webSearch: 
       ];
   let lastError: any;
   const startedAt = Date.now();
-  const totalBudgetMs = body.backgroundTask === true ? 100000 : fastResponse ? 23000 : 42000;
+  const totalBudgetMs = body.backgroundTask === true ? 100000 : fastResponse ? 30000 : 42000;
   for (const attempt of attempts) {
     if (Date.now() - startedAt >= totalBudgetMs) break;
     try {
       const config: AnyRecord = {
         systemInstruction,
-        maxOutputTokens: body.backgroundTask === true ? 12000 : fastResponse ? 1800 : 8192,
+        maxOutputTokens: body.backgroundTask === true ? 12000 : 8192,
       };
       if (attempt.highReasoning) {
         const effort = String(body.reasoningEffort || 'medium').toUpperCase();
@@ -797,16 +797,13 @@ async function handleChatStream(body: AnyRecord): Promise<Response> {
             const ai = new GoogleGenAI({ apiKey: env('GEMINI_API_KEY') });
             const contents = dedupeMessages(body.history || [], String(body.message || ''), body.images || [], body.files || []);
             const fastResponse = body.fastResponse === true;
-            const streamingModel = fastResponse ? 'gemini-3.5-flash-lite' : 'gemini-3.8-flash';
+            const streamingModel = 'gemini-3.8-flash';
             const config: AnyRecord = {
-              systemInstruction: personaFor(body, activeModel) + "\n\nRESPONSE QUALITY: Be accurate, insightful, and helpful. Answer directly first. For complex tasks, identify important constraints, consider edge cases, and give a clear practical conclusion. Use examples where useful. State uncertainty honestly. Never invent facts, sources, or completed actions. Do not reveal hidden chain-of-thought.",
-              maxOutputTokens: fastResponse ? 1800 : activeModel === 'maw_ai_2_0' || activeModel === 'isaiah_codepro' ? 8192 : 4096,
+              systemInstruction: personaFor(body, activeModel) + "\n\nRESPONSE QUALITY: Be accurate, insightful, and helpful. Do not rush into shallow one-line answers. Give complete, well-developed responses with important context, explanations, examples, practical steps, and relevant edge cases. Use headings and structured lists when they improve readability. Explain the reasons behind recommendations. Be concise only when the question genuinely calls for a short answer; otherwise be thorough and detailed. State uncertainty honestly. Never invent facts, sources, or completed actions. Do not reveal hidden chain-of-thought.",
+              maxOutputTokens: 8192,
             };
-            if (fastResponse) config.temperature = 0.45;
-            else {
-              const requestedEffort = String(body.reasoningEffort || 'LOW').toUpperCase();
-              config.thinkingConfig = { thinkingLevel: ['LOW', 'MEDIUM', 'HIGH'].includes(requestedEffort) ? requestedEffort : 'LOW' };
-            }
+            const requestedEffort = String(body.reasoningEffort || (fastResponse ? 'LOW' : 'MEDIUM')).toUpperCase();
+            config.thinkingConfig = { thinkingLevel: ['LOW', 'MEDIUM', 'HIGH'].includes(requestedEffort) ? requestedEffort : (fastResponse ? 'LOW' : 'MEDIUM') };
             const providerStream = await ai.models.generateContentStream({
               model: streamingModel,
               contents,
@@ -904,7 +901,7 @@ export async function handleChat(body: AnyRecord) {
   if (body.disableWebSearch !== true && body.searchWebEnabled !== false && query) webSearch = await searchWeb(query, { minimum: 8 }).catch(() => null);
   let system = systemInstruction + `
 
-RESPONSE QUALITY: Answer directly first. For complex tasks, analyze important constraints, compare sensible approaches, verify assumptions where possible, and give a useful conclusion with supporting rationale. Do not expose hidden chain-of-thought. Use headings, steps and concrete examples when useful. Never invent facts, citations or capabilities.`;
+RESPONSE QUALITY: Provide substantial, well-developed answers rather than rushed summaries. Explain important context, constraints, trade-offs, steps, examples, and edge cases when relevant. Use clear headings and structured lists. Explain why recommendations make sense and distinguish verified facts from estimates. Keep simple answers direct, but do not sacrifice useful detail just to be brief. Never invent facts, citations or capabilities. Do not expose hidden chain-of-thought.`;
   if (webSearch?.results?.length) {
     system += `
 
