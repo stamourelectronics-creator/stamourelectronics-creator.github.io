@@ -796,13 +796,16 @@ async function handleChatStream(body: AnyRecord): Promise<Response> {
           if (primaryGeminiModels.includes(activeModel) && env('GEMINI_API_KEY') && body.disableWebSearch === true) {
             const ai = new GoogleGenAI({ apiKey: env('GEMINI_API_KEY') });
             const contents = dedupeMessages(body.history || [], String(body.message || ''), body.images || [], body.files || []);
+            const fastResponse = body.fastResponse === true;
+            const streamingModel = fastResponse ? 'gemini-3.5-flash-lite' : 'gemini-3.8-flash';
             const config: AnyRecord = {
               systemInstruction: personaFor(body, activeModel) + "\n\nRESPONSE QUALITY: Be accurate, insightful, and helpful. Answer directly first. For complex tasks, identify important constraints, consider edge cases, and give a clear practical conclusion. Use examples where useful. State uncertainty honestly. Never invent facts, sources, or completed actions. Do not reveal hidden chain-of-thought.",
-              maxOutputTokens: activeModel === 'maw_ai_2_0' || activeModel === 'isaiah_codepro' ? 8192 : 4096,
-              thinkingConfig: { thinkingLevel: String(body.reasoningEffort || 'LOW').toUpperCase() === 'HIGH' ? 'HIGH' : 'LOW' },
+              maxOutputTokens: fastResponse ? 1800 : activeModel === 'maw_ai_2_0' || activeModel === 'isaiah_codepro' ? 8192 : 4096,
             };
+            if (fastResponse) config.temperature = 0.45;
+            else config.thinkingConfig = { thinkingLevel: String(body.reasoningEffort || 'LOW').toUpperCase() === 'HIGH' ? 'HIGH' : 'LOW' };
             const providerStream = await ai.models.generateContentStream({
-              model: 'gemini-3.8-flash',
+              model: streamingModel,
               contents,
               config: config as any,
             });
@@ -820,7 +823,7 @@ async function handleChatStream(body: AnyRecord): Promise<Response> {
               }
             }
             if (!answer.trim()) throw new Error('Gemini returned an empty streaming response.');
-            streamSseEvent(controller, encoder, 'done', { content: answer.trim(), provider: 'Gemini', model: 'gemini-3.8-flash' });
+            streamSseEvent(controller, encoder, 'done', { content: answer.trim(), provider: 'Gemini', model: streamingModel });
           } else {
             const result = await handleChat({ ...body, stream: false });
             answer = String(result?.content || result?.trainedText || '').trim();
