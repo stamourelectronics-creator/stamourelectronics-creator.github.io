@@ -117,6 +117,8 @@ jobs:
           assert.match(mobileSource, /stream:true/, 'mobile chat must request live response streaming');
           assert.match(mobileSource, /connectorItems/, 'mobile chat must expose the @ Google connector picker');
           assert.match(mobileSource, /runGoogleAgentAction/, 'mobile chat must execute Google Workspace agent actions');
+          assert.match(mobileSource, /Google connector result for/, 'mobile chat must feed Google results back to Sparkle for a final agent response');
+          assert.match(mobileSource, /Allow this action\?/, 'mobile chat must ask before write or destructive Google actions');
           assert.match(mobileSource, /workspaceProvider/, 'mobile chat must request Google Workspace permissions on demand');
           assert.match(mobileSource, /CHAT_STORAGE_PREFIX/, 'mobile chat history must be isolated per signed-in account');
           assert.match(mobileSource, /syncOneChat/, 'mobile chat history must sync to the shared Firestore collection');
