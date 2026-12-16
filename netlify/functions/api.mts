@@ -1368,7 +1368,8 @@ async function handleGithubAction(token: string, body: AnyRecord) {
   }
   throw new Error('Unsupported GitHub connector action.');
 }
-\nexport default async function handler(request: Request) {
+
+export default async function handler(request: Request) {
   const url = new URL(request.url);
   const path = url.pathname
     .replace(/^\/\.netlify\/functions\/api(?=\/|$)/, '')
