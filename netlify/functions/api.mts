@@ -1299,7 +1299,7 @@ const githubCookie = (request: Request, name: string) => {
   return item ? decodeURIComponent(item.slice(name.length + 1)) : '';
 };
 const githubCookieOptions = (name: string, value: string, maxAge: number) =>
-  name + '=' + encodeURIComponent(value) + '; Path=/api/github; HttpOnly; Secure; SameSite=Lax; Max-Age=' + maxAge;
+  name + '=' + encodeURIComponent(value) + '; Path=/api/github; HttpOnly; Secure; SameSite=None; Max-Age=' + maxAge;
 async function githubEncryptionKey(): Promise<CryptoKey> {
   const raw = env('GITHUB_TOKEN_ENCRYPTION_KEY').replace(/^0x/, '');
   if (!/^[a-f0-9]{64}$/i.test(raw)) throw new Error('GitHub connector is not configured. Set GITHUB_TOKEN_ENCRYPTION_KEY to 64 hexadecimal characters.');
@@ -1335,6 +1335,19 @@ async function githubApi(token: string, path: string, init: RequestInit = {}) {
   if (!response.ok) throw new Error(String(data?.message || 'GitHub request failed (' + response.status + ').'));
   return data;
 }
+const githubCorsHeaders = (request: Request) => {
+  const origin = request.headers.get('origin') || '';
+  const allowed = new Set(['https://stamourelectronics-creator.github.io', 'https://isaiah-ai-acel.netlify.app', 'https://isaiahai.netlify.app', 'http://localhost:8888']);
+  return {
+    ...corsHeaders,
+    'Access-Control-Allow-Origin': allowed.has(origin) ? origin : 'null',
+    'Access-Control-Allow-Credentials': 'true',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Vary': 'Origin',
+  };
+};
+const githubJson = (request: Request, payload: unknown, status = 200) =>
+  Response.json(payload, { status, headers: { ...githubCorsHeaders(request), 'Cache-Control': 'no-store' } });
 async function handleGithubAction(token: string, body: AnyRecord) {
   const action = String(body.action || '');
   const args = body.args && typeof body.args === 'object' ? body.args : {};
@@ -1363,7 +1376,7 @@ async function handleGithubAction(token: string, body: AnyRecord) {
   const path = url.pathname
     .replace(/^\/\.netlify\/functions\/api(?=\/|$)/, '')
     .replace(/^\/api(?=\/|$)/, '') || '/';
-  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders });
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: url.pathname.includes('/github/') ? githubCorsHeaders(request) : corsHeaders });
   if (path === '/proxy') return proxyBrowserRequest(request, url);
 
   const body: AnyRecord = ['GET', 'HEAD'].includes(request.method) ? {} : await request.json().catch(() => ({}));
@@ -1376,7 +1389,7 @@ async function handleGithubAction(token: string, body: AnyRecord) {
       if (!clientId || !env('GITHUB_CLIENT_SECRET')) return json({ error: 'GitHub OAuth is not configured. Add GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET to Netlify environment variables.' }, 503);
       const state = crypto.randomUUID();
       const returnTo = String(url.searchParams.get('returnTo') || '/mobile/').trim();
-      const safeReturn = returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo : '/mobile/';
+      const parsedReturn = (() => { try { return new URL(returnTo); } catch { return null; } })();\n      const allowedReturn = parsedReturn && ['https://stamourelectronics-creator.github.io', 'https://isaiah-ai-acel.netlify.app', 'https://isaiahai.netlify.app'].includes(parsedReturn.origin);\n      const safeReturn = allowedReturn ? parsedReturn.toString() : 'https://stamourelectronics-creator.github.io/';
       const stateValue = state + '.' + btoa(safeReturn).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '');
       const redirectUri = url.origin + '/api/github/callback';
       const authorize = new URL('https://github.com/login/oauth/authorize');
@@ -1391,7 +1404,7 @@ async function handleGithubAction(token: string, body: AnyRecord) {
       const state = String(url.searchParams.get('state') || '');
       const [expectedState, encodedReturn] = expected.split('.');
       if (!expectedState || !state || state !== expectedState || !url.searchParams.get('code')) return json({ error: 'GitHub authorization could not be verified. Please reconnect.' }, 400);
-      const returnTo = encodedReturn ? atob(encodedReturn.replace(/-/g, '+').replace(/_/g, '/')) : '/mobile/';
+      const returnTo = encodedReturn ? atob(encodedReturn.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((encodedReturn.length + 3) % 4)) : 'https://stamourelectronics-creator.github.io/';\n      const safeReturnUrl = new URL(returnTo);\n      if (!['https://stamourelectronics-creator.github.io', 'https://isaiah-ai-acel.netlify.app', 'https://isaiahai.netlify.app'].includes(safeReturnUrl.origin)) throw new Error('The GitHub callback destination is not allowed.');
       const exchange = await fetch('https://github.com/login/oauth/access_token', {
         method: 'POST',
         headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
@@ -1400,27 +1413,27 @@ async function handleGithubAction(token: string, body: AnyRecord) {
       const tokenData: any = await exchange.json().catch(() => ({}));
       if (!exchange.ok || !tokenData.access_token) throw new Error(String(tokenData.error_description || tokenData.error || 'GitHub authorization failed.'));
       const encrypted = await encryptGithubToken(String(tokenData.access_token));
-      return new Response(null, { status: 302, headers: { ...corsHeaders, Location: new URL(returnTo, url.origin).toString(), 'Set-Cookie': [githubCookieOptions('isaiah_github_token', encrypted, 60 * 60 * 24 * 14), githubCookieOptions('isaiah_github_state', '', 0)].join(', '), 'Cache-Control': 'no-store' } });
+      return new Response(null, { status: 302, headers: { ...corsHeaders, Location: safeReturnUrl.toString(), 'Set-Cookie': [githubCookieOptions('isaiah_github_token', encrypted, 60 * 60 * 24 * 14), githubCookieOptions('isaiah_github_state', '', 0)].join(', '), 'Cache-Control': 'no-store' } });
     }
     if (path === '/github/status' && request.method === 'GET') {
       const encrypted = githubCookie(request, 'isaiah_github_token');
-      if (!encrypted) return json({ connected: false });
+      if (!encrypted) return githubJson(request, { connected: false });
       try {
         const token = await decryptGithubToken(encrypted);
         const user = await githubApi(token, '/user');
-        return json({ connected: true, login: user.login, avatar_url: user.avatar_url, html_url: user.html_url });
+        return githubJson(request, { connected: true, login: user.login, avatar_url: user.avatar_url, html_url: user.html_url });
       } catch {
-        return json({ connected: false, reconnect: true });
+        return githubJson(request, { connected: false, reconnect: true });
       }
     }
     if (path === '/github/disconnect' && request.method === 'POST') {
-      return new Response(JSON.stringify({ connected: false }), { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Set-Cookie': githubCookieOptions('isaiah_github_token', '', 0), 'Cache-Control': 'no-store' } });
+      return new Response(JSON.stringify({ connected: false }), { status: 200, headers: { ...githubCorsHeaders(request), 'Content-Type': 'application/json', 'Set-Cookie': githubCookieOptions('isaiah_github_token', '', 0), 'Cache-Control': 'no-store' } });
     }
     if (path === '/github/action' && request.method === 'POST') {
       const encrypted = githubCookie(request, 'isaiah_github_token');
       if (!encrypted) return json({ error: 'Connect GitHub before using this connector.' }, 401);
       const token = await decryptGithubToken(encrypted);
-      return json({ result: await handleGithubAction(token, body) });
+      return githubJson(request, { result: await handleGithubAction(token, body) });
     }
 \n    if (path === '/health' && request.method === 'GET') {
       const geminiConfigured = Boolean(env('GEMINI_API_KEY'));
