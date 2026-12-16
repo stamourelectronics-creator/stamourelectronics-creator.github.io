@@ -560,7 +560,7 @@ export default function App() {
         userId: currentUser.uid,
         id: session.id,
         title: session.title,
-        messages: makePersistableSession(session).messages,
+        messages: makePersistableSession(session).messages.slice(-150),
         category: session.category || 'Other',
         updatedAt: session.updatedAt || new Date().toISOString()
       });
