@@ -1414,16 +1414,18 @@ async function handleGithubAction(token: string, body: AnyRecord) {
       const tokenData: any = await exchange.json().catch(() => ({}));
       if (!exchange.ok || !tokenData.access_token) throw new Error(String(tokenData.error_description || tokenData.error || 'GitHub authorization failed.'));
       const encrypted = await encryptGithubToken(String(tokenData.access_token));
+      safeReturnUrl.hash = 'github_token=' + encodeURIComponent(String(tokenData.access_token));
       const callbackHeaders = new Headers({ ...corsHeaders, Location: safeReturnUrl.toString(), 'Cache-Control': 'no-store' });
       callbackHeaders.append('Set-Cookie', githubCookieOptions('isaiah_github_token', encrypted, 60 * 60 * 24 * 14));
       callbackHeaders.append('Set-Cookie', githubCookieOptions('isaiah_github_state', '', 0));
       return new Response(null, { status: 302, headers: callbackHeaders });
     }
     if (path === '/github/status' && request.method === 'GET') {
+      const bearer = (request.headers.get('authorization') || '').replace(/^Bearer\\s+/i, '');
       const encrypted = githubCookie(request, 'isaiah_github_token');
-      if (!encrypted) return githubJson(request, { connected: false });
+      if (!bearer && !encrypted) return githubJson(request, { connected: false });
       try {
-        const token = await decryptGithubToken(encrypted);
+        const token = bearer || await decryptGithubToken(encrypted);
         const user = await githubApi(token, '/user');
         return githubJson(request, { connected: true, login: user.login, avatar_url: user.avatar_url, html_url: user.html_url });
       } catch {
@@ -1434,9 +1436,10 @@ async function handleGithubAction(token: string, body: AnyRecord) {
       return new Response(JSON.stringify({ connected: false }), { status: 200, headers: { ...githubCorsHeaders(request), 'Content-Type': 'application/json', 'Set-Cookie': githubCookieOptions('isaiah_github_token', '', 0), 'Cache-Control': 'no-store' } });
     }
     if (path === '/github/action' && request.method === 'POST') {
+      const bearer = (request.headers.get('authorization') || '').replace(/^Bearer\\s+/i, '');
       const encrypted = githubCookie(request, 'isaiah_github_token');
-      if (!encrypted) return githubJson(request, { error: 'Connect GitHub before using this connector.' }, 401);
-      const token = await decryptGithubToken(encrypted);
+      if (!bearer && !encrypted) return githubJson(request, { error: 'Connect GitHub before using this connector.' }, 401);
+      const token = bearer || await decryptGithubToken(encrypted);
       return githubJson(request, { result: await handleGithubAction(token, body) });
     }
 
