@@ -825,7 +825,7 @@ async function handleChatStream(body: AnyRecord): Promise<Response> {
             if (!answer.trim()) throw new Error('Gemini returned an empty streaming response.');
             streamSseEvent(controller, encoder, 'done', { content: answer.trim(), provider: 'Gemini', model: streamingModel });
           } else {
-            const result = await handleChat({ ...body, stream: false });
+            const result = await handleChat({ ...body, stream: false }) as AnyRecord;
             answer = String(result?.content || result?.trainedText || '').trim();
             if (!answer) throw new Error('The selected model returned an empty answer.');
             streamSseEvent(controller, encoder, 'status', { status: 'writing' });
@@ -838,7 +838,7 @@ async function handleChatStream(body: AnyRecord): Promise<Response> {
         } catch (error: any) {
           if (!answer) {
             try {
-              const fallback = await handleChat({ ...body, stream: false });
+              const fallback = await handleChat({ ...body, stream: false }) as AnyRecord;
               answer = String(fallback?.content || fallback?.trainedText || '').trim();
               if (answer) {
                 streamSseEvent(controller, encoder, 'status', { status: 'writing' });
@@ -873,7 +873,7 @@ async function handleChatStream(body: AnyRecord): Promise<Response> {
   });
 }
 
-async function handleChat(body: AnyRecord) {
+export async function handleChat(body: AnyRecord) {
   const activeModel = String(body.model || body.selectedModel || 'isaiahai_7_super');
   if (body.taskType === 'maw-query-normalize') {
     const normalizedQuery = await normalizeMawQueryWithIsaiahSuper(String(body.message || ''));
