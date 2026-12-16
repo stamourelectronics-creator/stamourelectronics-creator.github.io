@@ -1356,7 +1356,7 @@ async function handleGithubAction(token: string, body: AnyRecord) {
   if (action === 'github.pull_requests') return githubApi(token, '/repos/' + owner + '/' + repo + '/pulls?state=' + encodeURIComponent(String(args.state || 'open')) + '&per_page=30');
   if (action === 'github.workflows') return githubApi(token, '/repos/' + owner + '/' + repo + '/actions/runs?per_page=20');
   if (action === 'github.get_file') {
-    const path = String(args.path || '').replace(/^\\/+/, '');
+    const path = String(args.path || '').replace(/^\/+/, '');
     if (!path || path.split('/').includes('..')) throw new Error('Provide a valid repository file path.');
     return githubApi(token, '/repos/' + owner + '/' + repo + '/contents/' + path.split('/').map(encodeURIComponent).join('/'));
   }
