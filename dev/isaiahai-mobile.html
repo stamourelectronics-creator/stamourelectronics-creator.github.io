@@ -298,6 +298,16 @@ let chats=[];
 let cur=null,user=null,firebaseUser=null,activeAccountUid=null,cloudUnsubscribe=null,cloudLoaded=false,isGenerating=false,googleAccessToken=sessionStorage.getItem("google_access_token")||"";
 const CHAT_STORAGE_PREFIX="isaiahai_mobile_chats_v1:";let CHAT_STORAGE_KEY="";
 function loadLocalChats(key){try{const stored=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(stored)?stored.filter(c=>c&&c.id&&typeof c.t==="string").slice(0,100):[]}catch{return[]}}
+function loadAccountChats(uid){
+ const accountKey=CHAT_STORAGE_PREFIX+uid,accountChats=loadLocalChats(accountKey);if(accountChats.length)return accountChats;
+ const legacy=loadLocalChats("isaiahai_mobile_chats_v1"),legacyOwner=localStorage.getItem("isaiahai_mobile_chats_owner_uid");
+ if(legacy.length&&(!legacyOwner||legacyOwner===uid)){
+  if(legacyOwner===uid||confirm("This phone has older IsaiahAI conversations saved locally. Import them into the Google account you just signed into? Only choose Import if these conversations belong to this account.")){
+   localStorage.setItem("isaiahai_mobile_chats_owner_uid",uid);return legacy.map(chat=>({...chat,ownerId:uid}));
+  }
+ }
+ return[];
+}
 function clearWorkspaceToken(){googleAccessToken="";sessionStorage.removeItem("google_access_token");sessionStorage.removeItem("google_access_token_uid")}
 function toCloudMessages(history){return(history||[]).slice(-150).map((m,i)=>{const copy={...m,id:m.id||"mobile-"+i+"-"+Date.now(),role:m.role==="assistant"?"assistant":"user",content:String(m.content||""),timestamp:m.timestamp||new Date().toISOString(),model:m.model||"isaiahai_7_5_sparkle",modelDisplayName:m.modelDisplayName||"IsaiahAI Mobile"};if(Array.isArray(m.images)){const urls=m.images.filter(x=>typeof x==="string"&&/^https?:\/\//i.test(x));if(urls.length)copy.images=urls;else delete copy.images}if(!Array.isArray(m.attachments))delete copy.attachments;return copy})}
 function fromCloudChat(data,docId){const history=(Array.isArray(data.messages)?data.messages:[]).map(m=>({...m,role:m.role==="assistant"?"assistant":"user",content:String(m.content||""),model:m.model||"isaiahai_7_5_sparkle"}));const html=history.map(m=>m.role==="user"?'<div class="u">'+esc(m.content)+'</div>':'<div><div class="md">'+answerHtml(m.content)+'</div></div>').join("");return{id:String(data.id||""),docId:String(docId||data.id||""),ownerId:String(data.userId||""),t:String(data.title||"Conversation"),html,history,updatedAt:data.updatedAt||new Date().toISOString()}}
@@ -322,7 +332,7 @@ onAuthStateChanged(auth,account=>{
  activeAccountUid=nextUid;
  if(firebaseUser){
   if(sessionStorage.getItem("google_access_token_uid")!==firebaseUser.uid)clearWorkspaceToken();
-  CHAT_STORAGE_KEY=CHAT_STORAGE_PREFIX+firebaseUser.uid;chats=loadLocalChats(CHAT_STORAGE_KEY);cur=null;chat.innerHTML="";app.dataset.m="home";startCloudSync(firebaseUser);
+  CHAT_STORAGE_KEY=CHAT_STORAGE_PREFIX+firebaseUser.uid;chats=loadAccountChats(firebaseUser.uid);cur=null;chat.innerHTML="";app.dataset.m="home";startCloudSync(firebaseUser);
  }else{
   if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null}cloudLoaded=false;clearWorkspaceToken();CHAT_STORAGE_KEY="";chats=[];cur=null;chat.innerHTML="";app.dataset.m="home";renderList();
  }
