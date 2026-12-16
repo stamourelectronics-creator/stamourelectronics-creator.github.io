@@ -279,7 +279,7 @@ $("#hi").textContent="Hello "+NAME;go.innerHTML=I.wave;
 
 /* chats + menu */
 let chats=[];
-let cur=null,user=null,firebaseUser=null,cloudUnsubscribe=null,cloudLoaded=false,isGenerating=false,googleAccessToken=sessionStorage.getItem("google_access_token")||"";
+let cur=null,user=null,firebaseUser=null,activeAccountUid=null,cloudUnsubscribe=null,cloudLoaded=false,isGenerating=false,googleAccessToken=sessionStorage.getItem("google_access_token")||"";
 const CHAT_STORAGE_PREFIX="isaiahai_mobile_chats_v1:";let CHAT_STORAGE_KEY="";
 function loadLocalChats(key){try{const stored=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(stored)?stored.filter(c=>c&&c.id&&typeof c.t==="string").slice(0,100):[]}catch{return[]}}
 function clearWorkspaceToken(){googleAccessToken="";sessionStorage.removeItem("google_access_token");sessionStorage.removeItem("google_access_token_uid")}
@@ -300,7 +300,10 @@ getRedirectResult(auth).then(result=>{
  if(token){googleAccessToken=token;sessionStorage.setItem("google_access_token",token);sessionStorage.setItem("google_access_token_uid",result.user.uid)}
 }).catch(error=>console.warn("[IsaiahAI] Google redirect sign-in:",error));
 onAuthStateChanged(auth,account=>{
- firebaseUser=account&&!account.isAnonymous?account:null;user=firebaseUser?.displayName||firebaseUser?.email||null;
+ const nextUser=account&&!account.isAnonymous?account:null,nextUid=nextUser?.uid||null;
+ firebaseUser=nextUser;user=firebaseUser?.displayName||firebaseUser?.email||null;
+ if(nextUid===activeAccountUid){acct();return}
+ activeAccountUid=nextUid;
  if(firebaseUser){
   if(sessionStorage.getItem("google_access_token_uid")!==firebaseUser.uid)clearWorkspaceToken();
   CHAT_STORAGE_KEY=CHAT_STORAGE_PREFIX+firebaseUser.uid;chats=loadLocalChats(CHAT_STORAGE_KEY);cur=null;chat.innerHTML="";app.dataset.m="home";startCloudSync(firebaseUser);
