@@ -710,7 +710,6 @@ function loadCloudChat(item){
  if(!messages.length)$('transcript').innerHTML=DESKTOP_WELCOME_HTML;
  else messages.forEach(message=>appendMessage(message.role,message.content,message.sources||[],message.thinkingSummary||'',message.provider||'',message.modelDisplayName||message.model||''));
  renderCloudChatPicker();
- if(currentPanel!=='chat')openChat();
  setToolStatus('Loaded synced conversation: '+activeCloudChatTitle);
 }
 function resetDesktopChat(){
@@ -1397,7 +1396,7 @@ async function sendChat(prompt){
    setToolStatus('Could not open '+appName+'.');
    appendMessage('assistant',launchMessage,[],'',selectedLabel,selectedLabel);
   }finally{
-   stopThinking();$('sendBtn').disabled=false;$('chatInput').focus();
+   persistDesktopChat(prompt);stopThinking();$('sendBtn').disabled=false;$('chatInput').focus();
   }
   return;
  }
