@@ -208,7 +208,7 @@ async function connectGoogleWorkspace(){
  try{
   const result=await signInWithPopup(auth,workspaceProvider),credential=GoogleAuthProvider.credentialFromResult(result),token=credential?.accessToken||"";
   if(!token)throw new Error("Google sign-in completed, but Workspace access was not granted. Reconnect and approve the permissions.");
-  googleAccessToken=token;sessionStorage.setItem("google_access_token",token);localStorage.setItem("google_access_token",token);return token;
+  googleAccessToken=token;sessionStorage.setItem("google_access_token",token);sessionStorage.setItem("google_access_token_uid",auth.currentUser.uid);return token;
  }catch(error){
   if(["auth/popup-blocked","auth/operation-not-supported-in-this-environment","auth/web-storage-unsupported"].includes(error?.code)){
    await signInWithRedirect(auth,workspaceProvider);
@@ -278,15 +278,17 @@ $("#menuBtn").innerHTML=I.chat;$("#newBtn").innerHTML=I.plus;$("#nw").innerHTML=
 $("#hi").textContent="Hello "+NAME;go.innerHTML=I.wave;
 
 /* chats + menu */
-const CHAT_STORAGE_KEY="isaiahai_mobile_chats_v1";
-let chats=[];try{const stored=JSON.parse(localStorage.getItem(CHAT_STORAGE_KEY)||"[]");if(Array.isArray(stored))chats=stored.filter(c=>c&&c.id&&typeof c.t==="string").slice(0,100)}catch{chats=[]}
-let cur=null,user=null,firebaseUser=null,cloudUnsubscribe=null,cloudLoaded=false,googleAccessToken=sessionStorage.getItem("google_access_token")||"";
+let chats=[];
+let cur=null,user=null,firebaseUser=null,cloudUnsubscribe=null,cloudLoaded=false,isGenerating=false,googleAccessToken=sessionStorage.getItem("google_access_token")||"";
+const CHAT_STORAGE_PREFIX="isaiahai_mobile_chats_v1:";let CHAT_STORAGE_KEY="";
+function loadLocalChats(key){try{const stored=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(stored)?stored.filter(c=>c&&c.id&&typeof c.t==="string").slice(0,100):[]}catch{return[]}}
+function clearWorkspaceToken(){googleAccessToken="";sessionStorage.removeItem("google_access_token");sessionStorage.removeItem("google_access_token_uid")}
 function toCloudMessages(history){return(history||[]).slice(-150).map((m,i)=>{const copy={...m,id:m.id||"mobile-"+i+"-"+Date.now(),role:m.role==="assistant"?"assistant":"user",content:String(m.content||""),timestamp:m.timestamp||new Date().toISOString(),model:m.model||"isaiahai_7_5_sparkle",modelDisplayName:m.modelDisplayName||"IsaiahAI Mobile"};if(Array.isArray(m.images)){const urls=m.images.filter(x=>typeof x==="string"&&/^https?:\\/\\//i.test(x));if(urls.length)copy.images=urls;else delete copy.images}if(!Array.isArray(m.attachments))delete copy.attachments;return copy})}
-function fromCloudChat(data){const history=(Array.isArray(data.messages)?data.messages:[]).map(m=>({...m,role:m.role==="assistant"?"assistant":"user",content:String(m.content||""),model:m.model||"isaiahai_7_5_sparkle"}));const html=history.map(m=>m.role==="user"?'<div class="u">'+esc(m.content)+'</div>':'<div><div class="md">'+answerHtml(m.content)+'</div></div>').join("");return{id:String(data.id||""),t:String(data.title||"Conversation"),html,history,updatedAt:data.updatedAt||new Date().toISOString()}}
-function syncOneChat(c){if(!firebaseUser||!c?.id)return;setDoc(doc(db,"user_chats",c.id),{userId:firebaseUser.uid,id:c.id,title:String(c.t||"Conversation").slice(0,128),messages:toCloudMessages(c.history||[]),updatedAt:new Date().toISOString()}).catch(error=>console.warn("[IsaiahAI] Cloud chat sync failed:",error))}
-function startCloudSync(account){if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null}cloudLoaded=false;const qref=firestoreQuery(collection(db,"user_chats"),where("userId","==",account.uid));cloudUnsubscribe=onSnapshot(qref,snapshot=>{const remote=snapshot.docs.map(item=>fromCloudChat(item.data())).filter(c=>c.id);const remoteIds=new Set(remote.map(c=>c.id));const localOnly=chats.filter(c=>!remoteIds.has(c.id));chats=[...remote,...localOnly].sort((a,b)=>new Date(b.updatedAt||0)-new Date(a.updatedAt||0)).slice(0,100);if(cur){const active=chats.find(c=>c.id===cur.id);if(active)cur=active}localOnly.forEach(syncOneChat);cloudLoaded=true;persistChats(false);renderList();if(cur){const active=chats.find(c=>c.id===cur.id);if(active)chat.innerHTML=active.html||""}},error=>console.warn("[IsaiahAI] Cross-device chat listener failed:",error))}
+function fromCloudChat(data){const history=(Array.isArray(data.messages)?data.messages:[]).map(m=>({...m,role:m.role==="assistant"?"assistant":"user",content:String(m.content||""),model:m.model||"isaiahai_7_5_sparkle"}));const html=history.map(m=>m.role==="user"?'<div class="u">'+esc(m.content)+'</div>':'<div><div class="md">'+answerHtml(m.content)+'</div></div>').join("");return{id:String(data.id||""),ownerId:String(data.userId||""),t:String(data.title||"Conversation"),html,history,updatedAt:data.updatedAt||new Date().toISOString()}}
+function syncOneChat(c){if(!firebaseUser||!c?.id||c.ownerId!==firebaseUser.uid)return;setDoc(doc(db,"user_chats",c.id),{userId:firebaseUser.uid,id:c.id,title:String(c.t||"Conversation").slice(0,128),messages:toCloudMessages(c.history||[]),updatedAt:new Date().toISOString()}).catch(error=>console.warn("[IsaiahAI] Cloud chat sync failed:",error))}
+function startCloudSync(account){if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null}cloudLoaded=false;const qref=firestoreQuery(collection(db,"user_chats"),where("userId","==",account.uid));cloudUnsubscribe=onSnapshot(qref,snapshot=>{const remote=snapshot.docs.map(item=>fromCloudChat(item.data())).filter(c=>c.id);const remoteIds=new Set(remote.map(c=>c.id));const localOnly=chats.filter(c=>!remoteIds.has(c.id));chats=[...remote,...localOnly].sort((a,b)=>new Date(b.updatedAt||0)-new Date(a.updatedAt||0)).slice(0,100);if(cur){const active=chats.find(c=>c.id===cur.id);if(active)cur=active}localOnly.forEach(syncOneChat);cloudLoaded=true;persistChats(false);renderList();if(cur&&!isGenerating){const active=chats.find(c=>c.id===cur.id);if(active)chat.innerHTML=active.html||""}},error=>console.warn("[IsaiahAI] Cross-device chat listener failed:",error))}
 const menu=o=>app.classList.toggle("open",o);
-function persistChats(sync=true){try{localStorage.setItem(CHAT_STORAGE_KEY,JSON.stringify(chats.slice(0,100)))}catch(error){console.warn("[IsaiahAI] Could not save local chat history:",error)}if(sync&&firebaseUser&&cloudLoaded&&cur)syncOneChat(cur)}
+function persistChats(sync=true){try{if(CHAT_STORAGE_KEY)localStorage.setItem(CHAT_STORAGE_KEY,JSON.stringify(chats.slice(0,100)))}catch(error){console.warn("[IsaiahAI] Could not save local chat history:",error)}if(sync&&firebaseUser&&cloudLoaded&&cur)syncOneChat(cur)}
 function renderList(){list.innerHTML="";if(!chats.length){const empty=h('<p style="padding:12px;color:var(--mute);font-size:13px">Your conversations will appear here.</p>');list.append(empty);return}chats.forEach(c=>{const b=h(`<button class="ci${c===cur?" on":""}">${esc(c.t)}</button>`);b.onclick=()=>{save();cur=c;chat.innerHTML=c.html||"";app.dataset.m="chat";renderList();menu(false);down()};list.append(b)})}
 function save(){if(cur){cur.html=chat.innerHTML;cur.updatedAt=new Date().toISOString();persistChats()}}
 function fresh(){save();cur=null;chat.innerHTML="";app.dataset.m="home";renderList();menu(false);connectorMenu.classList.remove("on");q.focus()}
@@ -295,9 +297,18 @@ function acct(){const a=$("#acct");a.innerHTML=firebaseUser?'<div class="me"><i>
 getRedirectResult(auth).then(result=>{
  if(!result)return;
  const credential=GoogleAuthProvider.credentialFromResult(result),token=credential?.accessToken||"";
- if(token){googleAccessToken=token;sessionStorage.setItem("google_access_token",token);localStorage.setItem("google_access_token",token)}
+ if(token){googleAccessToken=token;sessionStorage.setItem("google_access_token",token);sessionStorage.setItem("google_access_token_uid",result.user.uid)}
 }).catch(error=>console.warn("[IsaiahAI] Google redirect sign-in:",error));
-onAuthStateChanged(auth,account=>{firebaseUser=account&&!account.isAnonymous?account:null;user=firebaseUser?.displayName||firebaseUser?.email||null;if(firebaseUser)startCloudSync(firebaseUser);else{if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null}cloudLoaded=false}acct()});
+onAuthStateChanged(auth,account=>{
+ firebaseUser=account&&!account.isAnonymous?account:null;user=firebaseUser?.displayName||firebaseUser?.email||null;
+ if(firebaseUser){
+  if(sessionStorage.getItem("google_access_token_uid")!==firebaseUser.uid)clearWorkspaceToken();
+  CHAT_STORAGE_KEY=CHAT_STORAGE_PREFIX+firebaseUser.uid;chats=loadLocalChats(CHAT_STORAGE_KEY);cur=null;chat.innerHTML="";app.dataset.m="home";startCloudSync(firebaseUser);
+ }else{
+  if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null}cloudLoaded=false;clearWorkspaceToken();CHAT_STORAGE_KEY="";chats=[];cur=null;chat.innerHTML="";app.dataset.m="home";renderList();
+ }
+ acct();
+});
 $("#menuBtn").onclick=()=>menu(true);$("#scrim").onclick=()=>menu(false);$("#nw").onclick=fresh;$("#newBtn").onclick=fresh;
 addEventListener("keydown",e=>{if(e.key==="Escape")menu(false)});
 
@@ -330,9 +341,9 @@ async function typeInto(el,text){
 function answerHtml(value){let s=esc(String(value||""));s=s.replace(/^### (.+)$/gm,"<h3>$1</h3>").replace(/^## (.+)$/gm,"<h2>$1</h2>");s=s.replace(/^[-*] (.+)$/gm,"<li>$1</li>").replace(/(?:<li>[\s\S]*?<\/li>\n?)+/g,m=>"<ul>"+m+"</ul>");s=s.replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\*(.+?)\*/g,"<em>$1</em>");return s.split(/\n{2,}/).map(part=>part.startsWith("<h")||part.startsWith("<ul")?part:"<p>"+part.replace(/\n/g,"<br>")+"</p>").join("")}
 function appendImage(container,url,alt){if(!/^data:image\/(png|jpeg|webp|gif);base64,/i.test(url)&&!/^https:\/\//i.test(url))return;const img=document.createElement("img");img.src=url;img.alt=alt||"Generated by IsaiahAI";img.loading="lazy";img.style.cssText="display:block;width:100%;max-width:100%;border-radius:18px;margin-top:14px;border:1px solid rgba(255,255,255,.15);box-shadow:0 12px 34px rgba(0,0,0,.35)";container.append(img)}
 async function reply(text){
- fast=false;const full=/test all gen ui/i.test(text),blk=h('<div></div>');chat.append(blk);const s=status("Thinking",I.spark);s.set("Thinking",I.spark,true);blk.append(s.el);down();await sleep(full?900:180);
- if(full){s.set("Searching the web",I.globe,true);s.det.append(h('<p>Checking sources and preparing the response interface.</p>'));await sleep(700);for(const[d,col]of SRC){s.det.append(h('<p class="src"><i style="background:'+col+'">'+d[0].toUpperCase()+'</i>'+d+'</p>'));down();await sleep(170)}s.set("Exploring and organizing information",I.spark,true);s.det.append(h("<p>Previewing the response interface.</p>"));down();await sleep(650);s.set("Generating response",I.dots,false);const preview=h('<div class="md"></div>');blk.append(preview);for(const[tag,value]of FULL){const el=preview.appendChild(document.createElement(tag));if(tag==="ul")for(const li of value)await typeInto(el.appendChild(document.createElement("li")),li);else await typeInto(el,value)}s.done("UI preview complete");blk.append(h('<div class="fin">'+I.copy+I.share+'<span>'+I.up+'</span><span class="dn">'+I.up+'</span></div>'));down();save();return}
- const selected=MODES[mi];if(!firebaseUser){s.done("Sign in required");blk.append(h('<div class="md"><p>Please sign in with Google from the menu before using IsaiahAI.</p></div>'));down();return}
+ isGenerating=true;fast=false;const full=/test all gen ui/i.test(text),blk=h('<div></div>');chat.append(blk);const s=status("Thinking",I.spark);s.set("Thinking",I.spark,true);blk.append(s.el);down();await sleep(full?900:180);
+ if(full){s.set("Searching the web",I.globe,true);s.det.append(h('<p>Checking sources and preparing the response interface.</p>'));await sleep(700);for(const[d,col]of SRC){s.det.append(h('<p class="src"><i style="background:'+col+'">'+d[0].toUpperCase()+'</i>'+d+'</p>'));down();await sleep(170)}s.set("Exploring and organizing information",I.spark,true);s.det.append(h("<p>Previewing the response interface.</p>"));down();await sleep(650);s.set("Generating response",I.dots,false);const preview=h('<div class="md"></div>');blk.append(preview);for(const[tag,value]of FULL){const el=preview.appendChild(document.createElement(tag));if(tag==="ul")for(const li of value)await typeInto(el.appendChild(document.createElement("li")),li);else await typeInto(el,value)}s.done("UI preview complete");blk.append(h('<div class="fin">'+I.copy+I.share+'<span>'+I.up+'</span><span class="dn">'+I.up+'</span></div>'));down();isGenerating=false;save();return}
+ const selected=MODES[mi];if(!firebaseUser){s.done("Sign in required");blk.append(h('<div class="md"><p>Please sign in with Google from the menu before using IsaiahAI.</p></div>'));down();isGenerating=false;return}
  const imageIntent=/\b(generate|create|draw|make|paint|illustrate|design)\b[\s\S]{0,100}\b(image|picture|illustration|artwork|logo|wallpaper)\b/i.test(text);
  try{
   if(imageIntent&&selected.id!=="isaiahai_7_5_sparkle")throw new Error("Image generation is available in IsaiahAI 7.5 Sparkle. Switch to Sparkle in the model menu.");
@@ -364,10 +375,10 @@ async function reply(text){
   if(imageIntent&&data.imageUrl&&md)appendImage(md,data.imageUrl,text);
   if(data?.isFallback&&md)md.insertAdjacentHTML("beforeend","<p><em>This is related reference imagery, not an AI-generated image.</em></p>");
   if(cur){cur.history=cur.history||[];cur.history.push({role:"assistant",content:answer||"Image generated.",model:selected.id,timestamp:new Date().toISOString()})}
-  s.done(imageIntent?(data.isFallback?"Reference image found":"Image created"):"Done");blk.append(h('<div class="fin">'+I.copy+I.share+'<span>'+I.up+'</span><span class="dn">'+I.up+'</span></div>'));down();save()
- }catch(error){s.done("Could not complete");const failed=h('<div class="md"></div>');failed.innerHTML=answerHtml("**Request failed:** "+(error?.message||"Unknown error"));blk.append(failed);down();save()}
+  s.done(imageIntent?(data.isFallback?"Reference image found":"Image created"):"Done");blk.append(h('<div class="fin">'+I.copy+I.share+'<span>'+I.up+'</span><span class="dn">'+I.up+'</span></div>'));down();isGenerating=false;save()
+ }catch(error){s.done("Could not complete");const failed=h('<div class="md"></div>');failed.innerHTML=answerHtml("**Request failed:** "+(error?.message||"Unknown error"));blk.append(failed);down();isGenerating=false;save()}
 }
-function send(t){if(app.dataset.m==="home"||!cur){cur={id:String(Date.now()),t:t.length>34?t.slice(0,34)+"…":t,html:"",history:[]};chats.unshift(cur);renderList();app.dataset.m="chat"}cur.history=cur.history||[];cur.history.push({role:"user",content:t});chat.append(h('<div class="u">'+esc(t)+'</div>'),h('<div class="acts">'+I.copy+I.edit+'</div>'));save();down();reply(t)}
+function send(t){if(app.dataset.m==="home"||!cur){cur={id:String(Date.now()),ownerId:firebaseUser.uid,t:t.length>34?t.slice(0,34)+"…":t,html:"",history:[]};chats.unshift(cur);renderList();app.dataset.m="chat"}cur.history=cur.history||[];cur.history.push({role:"user",content:t});chat.append(h('<div class="u">'+esc(t)+'</div>'),h('<div class="acts">'+I.copy+I.edit+'</div>'));save();down();reply(t)}
 /* model picker *//* model picker */
 const MODES=[{id:"isaiahai_7_5_sparkle",name:"IsaiahAI 7.5 Sparkle",desc:"All-purpose · creative · text & images"},{id:"maw_ai_2_0",name:"MawAI 2.0",desc:"Mobile coding · debugging · engineering"}],mm=$("#mm"),mb=$("#mb");
 let mi=localStorage.getItem("isaiahai_mobile_model")==="maw_ai_2_0"?1:0;
