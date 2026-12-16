@@ -102,9 +102,9 @@ jobs:
           let streamedText = '';
           let streamDone = null;
           const consumeEvent = (raw) => {
-            const lines = raw.split(/\\r?\\n/);
+            const lines = raw.split(/\r?\n/);
             const event = lines.find(line => line.startsWith('event:'))?.slice(6).trim() || '';
-            const data = lines.filter(line => line.startsWith('data:')).map(line => line.slice(5).trim()).join('\\n');
+            const data = lines.filter(line => line.startsWith('data:')).map(line => line.slice(5).trim()).join('\n');
             if (!data) return;
             const payload = JSON.parse(data);
             if (event === 'delta') streamedText += String(payload.text || '');
@@ -116,7 +116,7 @@ jobs:
             if (part.done) break;
             streamBuffer += decoder.decode(part.value, { stream: true });
             let splitAt;
-            while ((splitAt = streamBuffer.indexOf('\\n\\n')) >= 0) {
+            while ((splitAt = streamBuffer.indexOf('\n\n')) >= 0) {
               consumeEvent(streamBuffer.slice(0, splitAt));
               streamBuffer = streamBuffer.slice(splitAt + 2);
             }
