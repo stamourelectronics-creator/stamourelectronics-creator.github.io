@@ -138,13 +138,15 @@ service cloud.firestore {
         isVerifiedUser() &&
         request.resource.data.userId == request.auth.uid &&
         request.resource.data.keys().hasAll(['userId', 'id', 'title', 'messages', 'updatedAt']) &&
-        request.resource.data.keys().size() == 5 &&
+        request.resource.data.keys().hasOnly(['userId', 'id', 'title', 'messages', 'updatedAt', 'category']) &&
+        request.resource.data.keys().size() <= 6 &&
         request.resource.data.userId is string &&
         request.resource.data.id is string &&
         request.resource.data.title is string &&
         request.resource.data.title.size() <= 128 &&
         request.resource.data.messages is list &&
-        request.resource.data.messages.size() <= 150
+        request.resource.data.messages.size() <= 150 &&
+        (!('category' in request.resource.data) || (request.resource.data.category is string && request.resource.data.category.size() <= 64))
       );
     }
 
