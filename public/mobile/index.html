@@ -230,7 +230,7 @@ async function apiStreamRequest(body,onDelta,onPhase,signal){
  const frame=raw=>{const lines=raw.split(/\r?\n/),event=lines.find(x=>x.startsWith("event:"))?.slice(6).trim()||"",data=lines.filter(x=>x.startsWith("data:")).map(x=>x.slice(5).trim()).join("\n");if(!data)return;let payload;try{payload=JSON.parse(data)}catch{return}
   if(event==="status")onPhase?.(payload.status||"thinking");else if(event==="delta"){answer+=String(payload.text||"");onDelta?.(answer)}else if(event==="done")completed={...completed,...payload};else if(event==="error")throw new Error(payload.message||"The response stream failed.");
  };
- while(true){const part=await reader.read();if(part.done)break;buffer+=decoder.decode(part.value,{stream:true});let match;while((match=/\r?\n\r?\n/.exec(buffer))){frame(buffer.slice(0,match.index));buffer=buffer.slice(match.index+match[0].length)}}
+ while(true){let idleTimer;let part;try{part=await Promise.race([reader.read(),new Promise((_,reject)=>{idleTimer=setTimeout(()=>reject(new Error("IsaiahAI stopped receiving response data. Please try again.")),60000)})]).finally(()=>clearTimeout(idleTimer))}catch(error){reader.cancel().catch(()=>{});throw error}if(part.done)break;buffer+=decoder.decode(part.value,{stream:true});let match;while((match=/\r?\n\r?\n/.exec(buffer))){frame(buffer.slice(0,match.index));buffer=buffer.slice(match.index+match[0].length)}}
  buffer+=decoder.decode();if(buffer.trim())frame(buffer);
  const finalText=String(completed.content||answer).trim();if(!finalText)throw new Error("The selected model returned an empty response.");return {...completed,content:finalText};
 }
