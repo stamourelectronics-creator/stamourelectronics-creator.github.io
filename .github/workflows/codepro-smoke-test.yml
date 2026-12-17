@@ -8,6 +8,7 @@ on:
       - "netlify/functions/**"
       - "electron-agent/index.html"
       - "public/mobile/index.html"
+      - "dev/isaiahai-mobile.html"
       - "src/main.tsx"
       - "src/App.tsx"
   workflow_dispatch:
@@ -73,6 +74,62 @@ jobs:
             }
           }
           if (failures.length) throw new Error('Netlify model checks failed: ' + failures.join(' | '));
+
+          // Verify the exact mobile path: real Gemini token streaming, not just a typewriter replay.
+          const streamResponse = await fetch(base + '/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: AbortSignal.timeout(65000),
+            body: JSON.stringify({
+              model: 'isaiahai_7_5_sparkle',
+              selectedModel: 'isaiahai_7_5_sparkle',
+              message: 'Write a brief three-sentence reply. Include the exact marker ISAIAH_STREAM_OK in the first sentence. Do not use a list.',
+              history: [],
+              stream: true,
+              fastResponse: true,
+              reasoningEffort: 'low',
+              disableWebSearch: true,
+              searchWebEnabled: false
+            })
+          });
+          if (!streamResponse.ok) throw new Error('Mobile streaming endpoint returned HTTP ' + streamResponse.status);
+          if (!streamResponse.headers.get('content-type')?.includes('text/event-stream')) {
+            throw new Error('Mobile chat did not receive a server-sent-events stream.');
+          }
+          const reader = streamResponse.body.getReader();
+          const decoder = new TextDecoder();
+          let streamBuffer = '';
+          let streamedText = '';
+          let deltaCount = 0;
+          let streamDone = null;
+          const consumeEvent = (raw) => {
+            const lines = raw.split(/\r?\n/);
+            const event = lines.find(line => line.startsWith('event:'))?.slice(6).trim() || '';
+            const data = lines.filter(line => line.startsWith('data:')).map(line => line.slice(5).trim()).join('\n');
+            if (!data) return;
+            const payload = JSON.parse(data);
+            if (event === 'delta') { streamedText += String(payload.text || ''); deltaCount++; }
+            if (event === 'done') streamDone = payload;
+            if (event === 'error') throw new Error(payload.message || 'Gemini stream failed.');
+          };
+          while (true) {
+            const part = await reader.read();
+            if (part.done) break;
+            streamBuffer += decoder.decode(part.value, { stream: true });
+            let splitMatch;
+            while ((splitMatch = /\r?\n\r?\n/.exec(streamBuffer))) {
+              consumeEvent(streamBuffer.slice(0, splitMatch.index));
+              streamBuffer = streamBuffer.slice(splitMatch.index + splitMatch[0].length);
+            }
+          }
+          streamBuffer += decoder.decode();
+          if (streamBuffer.trim()) consumeEvent(streamBuffer);
+          if (!streamedText.includes('ISAIAH_STREAM_OK')) throw new Error('Mobile stream did not deliver the expected text incrementally.');
+          if (deltaCount < 2) throw new Error('Mobile response arrived in fewer than two incremental text chunks.');
+          if (streamDone?.provider !== 'Gemini' || streamDone?.model !== 'gemini-3.5-flash-lite') {
+            throw new Error('Fast mobile streaming did not use Gemini Flash-Lite; received ' + String(streamDone?.provider) + ' / ' + String(streamDone?.model));
+          }
+          console.log('PASS IsaiahAI 7.5 Sparkle mobile path streamed live Gemini Flash-Lite tokens.');
 
           const searchResponse = await fetch(base + '/api/quick-search-links', {
             method: 'POST',

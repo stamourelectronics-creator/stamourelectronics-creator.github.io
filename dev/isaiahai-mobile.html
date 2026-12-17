@@ -91,7 +91,7 @@ h1{margin-top:16px;font-size:clamp(34px,10.4vw,48px);line-height:1.1;font-weight
 .comp::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.2),transparent 42%);pointer-events:none}
 .comp input{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font:400 19px var(--f);letter-spacing:-.01em}
 .comp input::placeholder{color:rgba(255,255,255,.78)}
-#go{position:relative;z-index:1;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;transition:.3s}
+#connectorsBtn{position:relative;z-index:1;flex:0 0 38px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.25)}#connectorsBtn svg{width:21px;height:21px}#go{position:relative;z-index:1;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;transition:.3s}
 #go svg{width:26px;height:26px}
 #go.on{background:#fff;color:#0b3d9c}#go.on svg{width:22px;height:22px}
 .scrim{position:absolute;inset:0;z-index:15;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .4s}
@@ -120,7 +120,7 @@ h1{margin-top:16px;font-size:clamp(34px,10.4vw,48px);line-height:1.1;font-weight
 #connectorMenu button{padding:11px 12px;border-radius:12px;text-align:left;color:#eaf1ff;font-size:14px}
 #connectorMenu button:hover{background:rgba(255,255,255,.12)}
 #connectorMenu small{display:block;color:var(--mute);font-size:11px;margin-top:2px}
-.install-btn[hidden]{display:none}
+.connector-head{grid-column:1/-1;padding:8px 10px 5px;color:var(--mute);font-size:10px;font-weight:700;letter-spacing:.13em}.install-btn[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -131,7 +131,7 @@ h1{margin-top:16px;font-size:clamp(34px,10.4vw,48px);line-height:1.1;font-weight
     <button class="ttl" id="mb" aria-haspopup="menu" aria-expanded="false"><span id="ml"></span></button>
     <button class="g" id="newBtn" aria-label="New chat"></button>
   </header>
-  <div id="mm" role="menu"></div><div id="connectorMenu" role="menu" aria-label="Google connectors"></div>
+  <div id="mm" role="menu"></div><div id="connectorMenu" role="menu" aria-label="Available connectors"></div>
   <main id="home">
     <canvas class="oc" id="hc" aria-hidden="true"></canvas>
     <p class="hi" id="hi"></p>
@@ -140,6 +140,7 @@ h1{margin-top:16px;font-size:clamp(34px,10.4vw,48px);line-height:1.1;font-weight
   </main>
   <section id="chat" aria-live="polite"></section>
   <form class="comp" id="f" autocomplete="off">
+    <button id="connectorsBtn" type="button" aria-label="Open available connectors"></button>
     <input id="q" placeholder="Ask anything…" aria-label="Message">
     <button id="go" type="submit" aria-label="Send"></button>
   </form>
@@ -161,9 +162,16 @@ const FIREBASE_CONFIG = { "apiKey":"AIzaSyCF51HZqBXNnflJsbw8XDqYEH9f7276eLA", "a
 const firebaseApp=initializeApp(FIREBASE_CONFIG),auth=getAuth(firebaseApp),db=getFirestore(firebaseApp),googleProvider=new GoogleAuthProvider();
 googleProvider.setCustomParameters({prompt:"select_account"});
 const workspaceProvider=new GoogleAuthProvider();
-["https://www.googleapis.com/auth/gmail.readonly","https://www.googleapis.com/auth/gmail.send","https://www.googleapis.com/auth/gmail.modify","https://www.googleapis.com/auth/calendar","https://www.googleapis.com/auth/calendar.events","https://www.googleapis.com/auth/calendar.readonly","https://www.googleapis.com/auth/documents","https://www.googleapis.com/auth/presentations","https://www.googleapis.com/auth/drive.file","https://www.googleapis.com/auth/drive.readonly","https://www.googleapis.com/auth/spreadsheets","https://www.googleapis.com/auth/tasks","https://www.googleapis.com/auth/contacts.readonly","https://www.googleapis.com/auth/contacts","https://www.googleapis.com/auth/chat.spaces.readonly","https://www.googleapis.com/auth/chat.messages.readonly","https://www.googleapis.com/auth/chat.messages.create"].forEach(scope=>workspaceProvider.addScope(scope));
+["https://www.googleapis.com/auth/gmail.readonly","https://www.googleapis.com/auth/gmail.send","https://www.googleapis.com/auth/gmail.modify","https://www.googleapis.com/auth/calendar","https://www.googleapis.com/auth/calendar.events","https://www.googleapis.com/auth/calendar.readonly","https://www.googleapis.com/auth/documents","https://www.googleapis.com/auth/presentations","https://www.googleapis.com/auth/drive.file","https://www.googleapis.com/auth/drive.readonly","https://www.googleapis.com/auth/spreadsheets","https://www.googleapis.com/auth/tasks","https://www.googleapis.com/auth/contacts.readonly"].forEach(scope=>workspaceProvider.addScope(scope));
 workspaceProvider.setCustomParameters({prompt:"consent",include_granted_scopes:"true"});
 const API_BASE_URL=String(window.ISAIAHCLOUD_API_BASE_URL||"https://isaiah-ai-acel.netlify.app").trim().replace(/\/+$/,"");
+let githubAccessToken=sessionStorage.getItem("isaiah_github_token")||"";
+if(location.hash.includes("github_token=")){
+ const params=new URLSearchParams(location.hash.slice(1));
+ const returnedToken=params.get("github_token")||"";
+ if(returnedToken){githubAccessToken=returnedToken;sessionStorage.setItem("isaiah_github_token",returnedToken)}
+ history.replaceState(null,"",location.pathname+location.search);
+}
 async function apiRequest(path,body){
  if(!API_BASE_URL)throw new Error("IsaiahAI Sparkle gateway is not connected to a live server yet.");
  let account=auth.currentUser;
@@ -186,20 +194,21 @@ async function apiRequest(path,body){
 }
 
 const GOOGLE_AGENT_SYSTEM_INSTRUCTION=`GOOGLE ACCOUNT AGENT:
-When the user asks you to access their connected Google account, Gmail, Calendar, Drive, Tasks or Contacts, return exactly one \`\`\`google_action block with valid JSON: { "action": "gmail.list", "args": { "query": "..." } }. Supported actions: gmail.list, gmail.get, gmail.send, gmail.modify, gmail.trash, gmail.delete, calendar.list, calendar.create, calendar.update, calendar.delete, drive.list, tasks.list, contacts.list. Never invent account data. Read actions may run after Google Workspace access is granted. Sending email, changing/deleting email, or creating/updating/deleting calendar events requires explicit user confirmation. Never claim an action succeeded until Google confirms it.`;
-async function apiStreamRequest(body,onDelta,onPhase){
+When the user uses @Gmail, @Calendar, @Drive, @Tasks or @Contacts, treat that as an explicit request to use that connector. When the user asks you to access their connected Google account, Gmail, Calendar, Drive, Tasks or Contacts, return exactly one \`\`\`google_action block with valid JSON: { "action": "gmail.list", "args": { "query": "..." } }. Supported actions: gmail.list, gmail.get, gmail.send, gmail.modify, gmail.trash, gmail.delete, calendar.list, calendar.create, calendar.update, calendar.delete, drive.list, tasks.list, contacts.list. Never invent account data. Read actions may run after Google Workspace access is granted. Sending email, changing/deleting email, or creating/updating/deleting calendar events requires explicit user confirmation. Never claim an action succeeded until Google confirms it.
+GITHUB CONNECTOR: When the user uses @GitHub or asks to inspect their connected GitHub account, repositories, issues, pull requests, workflows, or repository files, emit exactly one github_action JSON block. Supported actions: github.repos with args {}; github.issues with args {owner,repo,state?}; github.pull_requests with args {owner,repo,state?}; github.workflows with args {owner,repo}; github.get_file with args {owner,repo,path}; github.create_issue with args {owner,repo,title,body?,labels?}. For repository-specific actions, first identify the owner and repository from the user or by listing their repositories. Creating an issue requires explicit confirmation. Never claim a GitHub action succeeded until its result confirms it.`;
+async function apiStreamRequest(body,onDelta,onPhase,signal){
  if(!API_BASE_URL)throw new Error("IsaiahAI Sparkle gateway is not connected to a live server yet.");
  let account=auth.currentUser;if(!account)account=(await signInAnonymously(auth)).user;
  const idToken=await account.getIdToken();let response;
- try{response=await fetch(API_BASE_URL+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},body:JSON.stringify({...body,stream:true,showThinking:false})})}
- catch(error){throw new Error("Could not reach IsaiahCloud. Check your internet connection and try again.")}
+ try{response=await fetch(API_BASE_URL+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},body:JSON.stringify({...body,stream:true,showThinking:false}),signal})}
+ catch(error){if(error?.name==="AbortError")throw error;throw new Error("Could not reach IsaiahCloud. Check your internet connection and try again.")}
  if(!response.ok){const err=await response.json().catch(()=>({}));throw new Error(err.error||"IsaiahCloud returned HTTP "+response.status+".")}
  if(!response.headers.get("content-type")?.includes("text/event-stream"))return await response.json();
  const reader=response.body.getReader(),decoder=new TextDecoder();let buffer="",answer="",completed={};
  const frame=raw=>{const lines=raw.split(/\r?\n/),event=lines.find(x=>x.startsWith("event:"))?.slice(6).trim()||"",data=lines.filter(x=>x.startsWith("data:")).map(x=>x.slice(5).trim()).join("\n");if(!data)return;let payload;try{payload=JSON.parse(data)}catch{return}
   if(event==="status")onPhase?.(payload.status||"thinking");else if(event==="delta"){answer+=String(payload.text||"");onDelta?.(answer)}else if(event==="done")completed={...completed,...payload};else if(event==="error")throw new Error(payload.message||"The response stream failed.");
  };
- while(true){const part=await reader.read();if(part.done)break;buffer+=decoder.decode(part.value,{stream:true});let at;while((at=buffer.indexOf("\n\n"))>=0){frame(buffer.slice(0,at));buffer=buffer.slice(at+2)}}
+ while(true){const part=await reader.read();if(part.done)break;buffer+=decoder.decode(part.value,{stream:true});let match;while((match=/\r?\n\r?\n/.exec(buffer))){frame(buffer.slice(0,match.index));buffer=buffer.slice(match.index+match[0].length)}}
  buffer+=decoder.decode();if(buffer.trim())frame(buffer);
  const finalText=String(completed.content||answer).trim();if(!finalText)throw new Error("The selected model returned an empty response.");return {...completed,content:finalText};
 }
@@ -227,7 +236,7 @@ async function runGoogleAgentAction(token,action,args={}){
  switch(action){
   case "gmail.list":{const p=new URLSearchParams({maxResults:String(Math.min(Math.max(Number(args.maxResults)||10,1),20)),q:String(args.query||"in:anywhere")});const l=await googleFetch("/gmail/v1/users/me/messages?"+p,token);return await Promise.all((l.messages||[]).slice(0,12).map(async x=>{const m=await googleFetch("/gmail/v1/users/me/messages/"+encodeURIComponent(x.id)+"?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date",token);const h=Object.fromEntries((m.payload?.headers||[]).map(v=>[String(v.name).toLowerCase(),v.value]));return{id:m.id,from:h.from||"",subject:h.subject||"(no subject)",date:h.date||"",snippet:m.snippet||""}}))}
   case "gmail.get":return googleFetch("/gmail/v1/users/me/messages/"+encodeURIComponent(args.id||"")+"?format=full",token);
-  case "gmail.send":{const raw=["To: "+String(args.to||"").trim(),"Subject: "+String(args.subject||"").replace(/[\r\n]+/g," ").trim(),'Content-Type: text/plain; charset="UTF-8"',"MIME-Version: 1.0","",String(args.body||"")].join("\r\n");return googleFetch("/gmail/v1/users/me/messages/send",token,{method:"POST",body:JSON.stringify({raw:base64Url(raw)})})}
+  case "gmail.send":{const raw=["To: "+String(args.to||"").replace(/[\r\n]+/g," ").trim(),"Subject: "+String(args.subject||"").replace(/[\r\n]+/g," ").trim(),'Content-Type: text/plain; charset="UTF-8"',"MIME-Version: 1.0","",String(args.body||"")].join("\r\n");return googleFetch("/gmail/v1/users/me/messages/send",token,{method:"POST",body:JSON.stringify({raw:base64Url(raw)})})}
   case "gmail.modify":return googleFetch("/gmail/v1/users/me/messages/"+encodeURIComponent(args.id||"")+"/modify",token,{method:"POST",body:JSON.stringify({addLabelIds:args.addLabelIds||[],removeLabelIds:args.removeLabelIds||[]})});
   case "gmail.trash":return googleFetch("/gmail/v1/users/me/messages/"+encodeURIComponent(args.id||"")+"/trash",token,{method:"POST"});
   case "gmail.delete":return googleFetch("/gmail/v1/users/me/messages/"+encodeURIComponent(args.id||""),token,{method:"DELETE"});
@@ -242,6 +251,9 @@ async function runGoogleAgentAction(token,action,args={}){
  }
 }
 function formatGoogleResult(action,result){
+ if(result?.error)return "**Google connector error:** "+esc(result.error);
+ if(result?.cancelled)return "The Google action was cancelled. Nothing was changed.";
+ if(action==="gmail.get")return "### Email\n**Subject:** "+esc(result.subject||"(no subject)")+"\n**From:** "+esc(result.from||"")+"\n**Date:** "+esc(result.date||"")+"\n\n"+esc(result.body||result.snippet||"No readable email body was returned.");
  if(action==="gmail.list")return "### Gmail\n"+(result.length?result.map(m=>"- **"+esc(m.subject)+"** — "+esc(m.from)+"\n  "+esc(m.snippet)).join("\n"):"No matching email was found.");
  if(action==="calendar.list")return "### Google Calendar\n"+(result.length?result.map(e=>"- **"+esc(e.summary)+"** — "+esc(e.start)).join("\n"):"No upcoming events were found.");
  if(action==="drive.list")return "### Google Drive\n"+((result.files||[]).length?result.files.map(f=>"- **"+esc(f.name)+"** — "+esc(f.mimeType)).join("\n"):"No matching files were found.");
@@ -249,8 +261,23 @@ function formatGoogleResult(action,result){
  if(action==="contacts.list")return "### Google Contacts\n"+(result.length?result.map(c=>"- **"+esc(c.name)+"** — "+esc((c.emails||[]).join(", "))).join("\n"):"No contacts were found.");
  return "Google confirmed that **"+action+"** completed successfully.";
 }
+function decodeGoogleBase64Url(value){
+ try{const normalized=String(value||"").replace(/-/g,"+").replace(/_/g,"/"),padded=normalized+"=".repeat((4-normalized.length%4)%4),binary=atob(padded),bytes=Uint8Array.from(binary,ch=>ch.charCodeAt(0));return new TextDecoder().decode(bytes)}catch{return""}
+}
+function prepareGoogleToolResult(action,result){
+ if(action==="gmail.get"){
+  const headers=Object.fromEntries((result?.payload?.headers||[]).map(item=>[String(item.name||"").toLowerCase(),String(item.value||"")]));
+  const bodies=[];
+  const walk=part=>{if(!part)return;if(part.mimeType==="text/plain"&&part.body?.data)bodies.push(decodeGoogleBase64Url(part.body.data));if(Array.isArray(part.parts))part.parts.forEach(walk)};
+  walk(result?.payload);
+  return{id:result?.id,from:headers.from||"",to:headers.to||"",subject:headers.subject||"",date:headers.date||"",snippet:result?.snippet||"",body:bodies.join("\n\n").slice(0,16000)};
+ }
+ return result;
+}
 function extractGoogleAction(value){const m=String(value||"").match(/```google_action\s*\n([\s\S]*?)\n```/i);if(!m)return null;try{const v=JSON.parse(m[1]);return v&&typeof v.action==="string"?{action:v.action,args:v.args||{}}:null}catch{return null}}
-function stripGoogleAction(value){return String(value||"").replace(/```google_action\s*\n[\s\S]*?\n```/gi,"").trim()}
+function stripGoogleAction(value){return String(value||"").replace(/\x60\x60\x60google_action\s*\n[\s\S]*?\n\x60\x60\x60/gi,"").trim()}
+function extractGithubAction(value){const m=String(value||"").match(/\x60\x60\x60github_action\s*\n([\s\S]*?)\n\x60\x60\x60/i);if(!m)return null;try{const v=JSON.parse(m[1]);return v&&typeof v.action==="string"?{action:v.action,args:v.args||{}}:null}catch{return null}}
+function stripGithubAction(value){return String(value||"").replace(/\x60\x60\x60github_action\s*\n[\s\S]*?\n\x60\x60\x60/gi,"").trim()}
 
 
 const NAME="Isaiah";
@@ -282,11 +309,21 @@ let chats=[];
 let cur=null,user=null,firebaseUser=null,activeAccountUid=null,cloudUnsubscribe=null,cloudLoaded=false,isGenerating=false,googleAccessToken=sessionStorage.getItem("google_access_token")||"";
 const CHAT_STORAGE_PREFIX="isaiahai_mobile_chats_v1:";let CHAT_STORAGE_KEY="";
 function loadLocalChats(key){try{const stored=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(stored)?stored.filter(c=>c&&c.id&&typeof c.t==="string").slice(0,100):[]}catch{return[]}}
+function loadAccountChats(uid){
+ const accountKey=CHAT_STORAGE_PREFIX+uid,accountChats=loadLocalChats(accountKey);if(accountChats.length)return accountChats;
+ const legacy=loadLocalChats("isaiahai_mobile_chats_v1"),legacyOwner=localStorage.getItem("isaiahai_mobile_chats_owner_uid");
+ if(legacy.length&&(!legacyOwner||legacyOwner===uid)){
+  if(legacyOwner===uid||confirm("This phone has older IsaiahAI conversations saved locally. Import them into the Google account you just signed into? Only choose Import if these conversations belong to this account.")){
+   localStorage.setItem("isaiahai_mobile_chats_owner_uid",uid);return legacy.map(chat=>({...chat,ownerId:uid}));
+  }
+ }
+ return[];
+}
 function clearWorkspaceToken(){googleAccessToken="";sessionStorage.removeItem("google_access_token");sessionStorage.removeItem("google_access_token_uid")}
 function toCloudMessages(history){return(history||[]).slice(-150).map((m,i)=>{const copy={...m,id:m.id||"mobile-"+i+"-"+Date.now(),role:m.role==="assistant"?"assistant":"user",content:String(m.content||""),timestamp:m.timestamp||new Date().toISOString(),model:m.model||"isaiahai_7_5_sparkle",modelDisplayName:m.modelDisplayName||"IsaiahAI Mobile"};if(Array.isArray(m.images)){const urls=m.images.filter(x=>typeof x==="string"&&/^https?:\/\//i.test(x));if(urls.length)copy.images=urls;else delete copy.images}if(!Array.isArray(m.attachments))delete copy.attachments;return copy})}
-function fromCloudChat(data){const history=(Array.isArray(data.messages)?data.messages:[]).map(m=>({...m,role:m.role==="assistant"?"assistant":"user",content:String(m.content||""),model:m.model||"isaiahai_7_5_sparkle"}));const html=history.map(m=>m.role==="user"?'<div class="u">'+esc(m.content)+'</div>':'<div><div class="md">'+answerHtml(m.content)+'</div></div>').join("");return{id:String(data.id||""),ownerId:String(data.userId||""),t:String(data.title||"Conversation"),html,history,updatedAt:data.updatedAt||new Date().toISOString()}}
-function syncOneChat(c){if(!firebaseUser||!c?.id||c.ownerId!==firebaseUser.uid)return;setDoc(doc(db,"user_chats",c.id),{userId:firebaseUser.uid,id:c.id,title:String(c.t||"Conversation").slice(0,128),messages:toCloudMessages(c.history||[]),updatedAt:new Date().toISOString()}).catch(error=>console.warn("[IsaiahAI] Cloud chat sync failed:",error))}
-function startCloudSync(account){if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null}cloudLoaded=false;const qref=firestoreQuery(collection(db,"user_chats"),where("userId","==",account.uid));cloudUnsubscribe=onSnapshot(qref,snapshot=>{const remote=snapshot.docs.map(item=>fromCloudChat(item.data())).filter(c=>c.id);const remoteIds=new Set(remote.map(c=>c.id));const localOnly=chats.filter(c=>!remoteIds.has(c.id));chats=[...remote,...localOnly].sort((a,b)=>new Date(b.updatedAt||0)-new Date(a.updatedAt||0)).slice(0,100);if(cur){const active=chats.find(c=>c.id===cur.id);if(active)cur=active}localOnly.forEach(syncOneChat);cloudLoaded=true;persistChats(false);renderList();if(cur&&!isGenerating){const active=chats.find(c=>c.id===cur.id);if(active)chat.innerHTML=active.html||""}},error=>console.warn("[IsaiahAI] Cross-device chat listener failed:",error))}
+function fromCloudChat(data,docId){const history=(Array.isArray(data.messages)?data.messages:[]).map(m=>({...m,role:m.role==="assistant"?"assistant":"user",content:String(m.content||""),model:m.model||"isaiahai_7_5_sparkle"}));const html=history.map(m=>m.role==="user"?'<div class="u">'+esc(m.content)+'</div>':'<div><div class="md">'+answerHtml(m.content)+'</div></div>').join("");return{id:String(data.id||""),docId:String(docId||data.id||""),ownerId:String(data.userId||""),t:String(data.title||"Conversation"),html,history,updatedAt:data.updatedAt||new Date().toISOString()}}
+function syncOneChat(c){if(!firebaseUser||!c?.id||c.ownerId!==firebaseUser.uid)return;setDoc(doc(db,"user_chats",c.docId||c.id),{userId:firebaseUser.uid,id:c.id,title:String(c.t||"Conversation").slice(0,128),messages:toCloudMessages(c.history||[]),updatedAt:new Date().toISOString()}).catch(error=>console.warn("[IsaiahAI] Cloud chat sync failed:",error))}
+function startCloudSync(account){if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null}cloudLoaded=false;const qref=firestoreQuery(collection(db,"user_chats"),where("userId","==",account.uid));cloudUnsubscribe=onSnapshot(qref,snapshot=>{const remote=snapshot.docs.map(item=>fromCloudChat(item.data(),item.id)).filter(c=>c.id);const remoteIds=new Set(remote.map(c=>c.id));const localOnly=chats.filter(c=>!remoteIds.has(c.id));chats=[...remote,...localOnly].sort((a,b)=>new Date(b.updatedAt||0)-new Date(a.updatedAt||0)).slice(0,100);if(cur){const active=chats.find(c=>c.id===cur.id);if(active)cur=active}localOnly.forEach(syncOneChat);cloudLoaded=true;persistChats(false);renderList();if(cur&&!isGenerating){const active=chats.find(c=>c.id===cur.id);if(active)chat.innerHTML=active.html||""}},error=>console.warn("[IsaiahAI] Cross-device chat listener failed:",error))}
 const menu=o=>app.classList.toggle("open",o);
 function persistChats(sync=true){try{if(CHAT_STORAGE_KEY)localStorage.setItem(CHAT_STORAGE_KEY,JSON.stringify(chats.slice(0,100)))}catch(error){console.warn("[IsaiahAI] Could not save local chat history:",error)}if(sync&&firebaseUser&&cloudLoaded&&cur)syncOneChat(cur)}
 function renderList(){list.innerHTML="";if(!chats.length){const empty=h('<p style="padding:12px;color:var(--mute);font-size:13px">Your conversations will appear here.</p>');list.append(empty);return}chats.forEach(c=>{const b=h(`<button class="ci${c===cur?" on":""}">${esc(c.t)}</button>`);b.onclick=()=>{save();cur=c;chat.innerHTML=c.html||"";app.dataset.m="chat";renderList();menu(false);down()};list.append(b)})}
@@ -306,7 +343,7 @@ onAuthStateChanged(auth,account=>{
  activeAccountUid=nextUid;
  if(firebaseUser){
   if(sessionStorage.getItem("google_access_token_uid")!==firebaseUser.uid)clearWorkspaceToken();
-  CHAT_STORAGE_KEY=CHAT_STORAGE_PREFIX+firebaseUser.uid;chats=loadLocalChats(CHAT_STORAGE_KEY);cur=null;chat.innerHTML="";app.dataset.m="home";startCloudSync(firebaseUser);
+  CHAT_STORAGE_KEY=CHAT_STORAGE_PREFIX+firebaseUser.uid;chats=loadAccountChats(firebaseUser.uid);cur=null;chat.innerHTML="";app.dataset.m="home";startCloudSync(firebaseUser);
  }else{
   if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null}cloudLoaded=false;clearWorkspaceToken();CHAT_STORAGE_KEY="";chats=[];cur=null;chat.innerHTML="";app.dataset.m="home";renderList();
  }
@@ -316,20 +353,21 @@ $("#menuBtn").onclick=()=>menu(true);$("#scrim").onclick=()=>menu(false);$("#nw"
 addEventListener("keydown",e=>{if(e.key==="Escape")menu(false)});
 
 /* composer */
-const connectorMenu=$("#connectorMenu"),connectorItems=[["Gmail","Read, search and send email"],["Calendar","View and manage events"],["Drive","Find your files"],["Tasks","Review your tasks"],["Contacts","Look up people"]];
-function drawConnectorMenu(){connectorMenu.innerHTML="";connectorItems.forEach(([name,desc])=>{const b=h('<button type="button"><b>@'+name+'</b><small>'+desc+'</small></button>');b.onclick=()=>{q.value=q.value.replace(/@[^\s]*$/,"")+"@"+name+" ";connectorMenu.classList.remove("on");q.focus();q.oninput()};connectorMenu.append(b)})}drawConnectorMenu();
+const connectorMenu=$("#connectorMenu"),connectorItems=[["Gmail","Read, search and send email"],["Calendar","View and manage events"],["Drive","Find your files"],["Tasks","Review your tasks"],["Contacts","Look up people"],["GitHub","Connect repositories, issues and pull requests"]];
+$("#connectorsBtn").innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7V3m8 4V3M6 7h12v3a6 6 0 0 1-6 6h0a6 6 0 0 1-6-6V7zM12 16v5m-3 0h6"/></svg>';$("#connectorsBtn").onclick=()=>connectorMenu.classList.toggle("on");
+function drawConnectorMenu(){connectorMenu.innerHTML='<div class="connector-head">CONNECTORS YOU CAN ADD</div>';connectorItems.forEach(([name,desc])=>{const b=h('<button type="button"><b>'+(name==="GitHub"?"GitHub":"@"+name)+'</b><small>'+desc+'</small></button>');b.onclick=()=>{connectorMenu.classList.remove("on");if(name==="GitHub"){location.href=API_BASE_URL+"/api/github/connect?returnTo="+encodeURIComponent(location.origin+location.pathname);return}q.value=q.value.replace(/@[^\s]*$/,"")+"@"+name+" ";q.focus();q.oninput()};connectorMenu.append(b)})}drawConnectorMenu();
 q.oninput=()=>{const on=!!q.value.trim();go.classList.toggle("on",on);go.innerHTML=on?I.arrow:I.wave;const tail=q.value.split(/\s/).pop()||"";connectorMenu.classList.toggle("on",tail.startsWith("@"))};
 $("#f").onsubmit=e=>{e.preventDefault();const t=q.value.trim();if(!t)return;q.value="";q.oninput();send(t)};
 
 /* generating-response UI */
 let fast=false;const sleep=ms=>new Promise(r=>setTimeout(r,fast?30:ms));
 const down=()=>chat.scrollTo({top:chat.scrollHeight,behavior:"smooth"});
-function status(label,icon){
+function status(label,icon,onFast){
  const el=h(`<div><div class="st shim"><span class="ic">${icon}</span><b>${label}</b><span class="tm"></span><button class="cv" aria-label="Toggle details">${I.chev}</button><button class="af">Answer Faster</button></div><div class="det"></div></div>`);
  const row=el.firstChild,t0=Date.now(),tm=row.querySelector(".tm"),b=row.querySelector("b"),ic=row.querySelector(".ic");
  const iv=setInterval(()=>tm.textContent=Math.floor((Date.now()-t0)/1000)+"s",500);
  row.querySelector(".cv").onclick=()=>el.classList.toggle("shut");
- row.querySelector(".af").onclick=()=>fast=true;
+ row.querySelector(".af").onclick=()=>{if(onFast)onFast();else fast=true;row.querySelector(".af").textContent="Switching to faster mode…";row.querySelector(".af").disabled=true};
  return{el,det:el.lastChild,
   set(l,i,shim){b.textContent=l;ic.innerHTML=i;row.classList.toggle("shim",!!shim)},
   done(l){clearInterval(iv);this.set(l,I.check);row.querySelector(".af").remove();el.classList.add("shut")}}}
@@ -344,7 +382,7 @@ async function typeInto(el,text){
 function answerHtml(value){let s=esc(String(value||""));s=s.replace(/^### (.+)$/gm,"<h3>$1</h3>").replace(/^## (.+)$/gm,"<h2>$1</h2>");s=s.replace(/^[-*] (.+)$/gm,"<li>$1</li>").replace(/(?:<li>[\s\S]*?<\/li>\n?)+/g,m=>"<ul>"+m+"</ul>");s=s.replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\*(.+?)\*/g,"<em>$1</em>");return s.split(/\n{2,}/).map(part=>part.startsWith("<h")||part.startsWith("<ul")?part:"<p>"+part.replace(/\n/g,"<br>")+"</p>").join("")}
 function appendImage(container,url,alt){if(!/^data:image\/(png|jpeg|webp|gif);base64,/i.test(url)&&!/^https:\/\//i.test(url))return;const img=document.createElement("img");img.src=url;img.alt=alt||"Generated by IsaiahAI";img.loading="lazy";img.style.cssText="display:block;width:100%;max-width:100%;border-radius:18px;margin-top:14px;border:1px solid rgba(255,255,255,.15);box-shadow:0 12px 34px rgba(0,0,0,.35)";container.append(img)}
 async function reply(text){
- isGenerating=true;fast=false;const full=/test all gen ui/i.test(text),blk=h('<div></div>');chat.append(blk);const s=status("Thinking",I.spark);s.set("Thinking",I.spark,true);blk.append(s.el);down();await sleep(full?900:180);
+ isGenerating=true;fast=false;let fastRequested=false,streamController=new AbortController();const full=/test all gen ui/i.test(text),blk=h('<div></div>');chat.append(blk);const s=status("Thinking",I.spark,()=>{fastRequested=true;streamController.abort()});s.set("Thinking",I.spark,true);blk.append(s.el);down();await sleep(full?900:180);
  if(full){s.set("Searching the web",I.globe,true);s.det.append(h('<p>Checking sources and preparing the response interface.</p>'));await sleep(700);for(const[d,col]of SRC){s.det.append(h('<p class="src"><i style="background:'+col+'">'+d[0].toUpperCase()+'</i>'+d+'</p>'));down();await sleep(170)}s.set("Exploring and organizing information",I.spark,true);s.det.append(h("<p>Previewing the response interface.</p>"));down();await sleep(650);s.set("Generating response",I.dots,false);const preview=h('<div class="md"></div>');blk.append(preview);for(const[tag,value]of FULL){const el=preview.appendChild(document.createElement(tag));if(tag==="ul")for(const li of value)await typeInto(el.appendChild(document.createElement("li")),li);else await typeInto(el,value)}s.done("UI preview complete");blk.append(h('<div class="fin">'+I.copy+I.share+'<span>'+I.up+'</span><span class="dn">'+I.up+'</span></div>'));down();isGenerating=false;save();return}
  const selected=MODES[mi];if(!firebaseUser){s.done("Sign in required");blk.append(h('<div class="md"><p>Please sign in with Google from the menu before using IsaiahAI.</p></div>'));down();isGenerating=false;return}
  const imageIntent=/\b(generate|create|draw|make|paint|illustrate|design)\b[\s\S]{0,100}\b(image|picture|illustration|artwork|logo|wallpaper)\b/i.test(text);
@@ -355,24 +393,56 @@ async function reply(text){
   else{
    if(selected.id==="maw_ai_2_0"){s.set("Planning the implementation",I.spark,true);s.det.append(h("<p>Checking technical constraints and edge cases.</p>"));down()}
    s.set("Generating response",I.dots,false);md=h('<div class="md"></div>');blk.append(md);
-   data=await apiStreamRequest({model:selected.id,selectedModel:selected.id,message:text,history:(cur?.history||[]).slice(0,-1).slice(-18),searchWebEnabled:false,disableWebSearch:true,fastResponse:true,showThinking:false,reasoningEffort:"low",systemInstruction:GOOGLE_AGENT_SYSTEM_INSTRUCTION+"\n\nYou are "+(selected.id==="maw_ai_2_0"?"MawAI 2.0":"IsaiahAI 7.5 Sparkle")+" by St.Anour Electronics. Be exceptionally capable, accurate, and thoughtful. Answer the user's actual question directly. For complex tasks, identify the goal, constraints, and important edge cases; reason carefully before presenting a concise, useful conclusion. Use concrete examples and actionable steps. Distinguish facts from estimates, state uncertainty plainly, and never invent sources, account data, or completed actions. Use a natural, warm voice without filler. When asked to act on Google services, emit exactly one google_action JSON block using a supported action; do not claim the action is complete before the client confirms it."},partial=>{answer=partial;md.innerHTML=answerHtml(partial);down()},phase=>{if(phase==="writing")s.set("Writing response",I.dots,false)});
+   const requestBody={model:selected.id,selectedModel:selected.id,message:text,history:(cur?.history||[]).slice(0,-1).slice(-18),searchWebEnabled:false,disableWebSearch:true,fastResponse:fastRequested,showThinking:false,reasoningEffort:fastRequested?"low":"medium",systemInstruction:GOOGLE_AGENT_SYSTEM_INSTRUCTION+"\\n\\n"+(selected.id==="maw_ai_2_0"?"You are MawAI 2.0 by St.Anour Electronics, a specialist mobile software engineer. Analyze requirements systematically, preserve existing architecture, identify edge cases, and provide correct, testable code and debugging steps. Do not invent test results or claim code was changed unless a tool confirms it.":"You are IsaiahAI 7.5 Sparkle by St.Anour Electronics, a highly capable all-purpose assistant. Understand the user’s real goal and answer it directly. Be accurate, thoughtful, resourceful, and naturally conversational. Give substantial, well-developed answers rather than rushed summaries. For questions that benefit from explanation, provide a clear overview, important details, step-by-step summaries, examples, practical implications, and edge cases. Use helpful headings and structured lists. Explain why recommendations make sense and distinguish verified facts from estimates. Do not pad answers with repetition, but do not omit useful detail merely to be brief. For simple factual questions, answer directly; for complex questions, deliver a thorough response with enough context that the user can act confidently. Never fabricate sources, citations, account information, tool results, or completed actions. Keep a warm, confident, respectful voice. When a Google action is needed, emit exactly one supported google_action JSON block. When a GitHub action is needed, emit exactly one supported github_action JSON block with action and args. Wait for the client to execute actions; never claim success before confirmation.")};
+   const onDelta=partial=>{answer=partial;md.innerHTML=answerHtml(partial);down()},onPhase=phase=>{if(phase==="writing")s.set("Writing response",I.dots,false)};
+   try{data=await apiStreamRequest(requestBody,onDelta,onPhase,streamController.signal)}
+   catch(error){if(!fastRequested||error?.name!=="AbortError")throw error;s.set("Switching to faster response",I.dots,false);streamController=new AbortController();data=await apiStreamRequest(requestBody,onDelta,onPhase,streamController.signal)}
    answer=String(data.content||answer||"");
   }
   let action=extractGoogleAction(answer);
   if(action){
+   const actionInstruction=answer;let toolResult;
    answer=stripGoogleAction(answer);md.innerHTML=answerHtml(answer);
    try{
     let token=googleAccessToken||sessionStorage.getItem("google_access_token")||"";
     if(!token)token=await connectGoogleWorkspace();
     const writes=["gmail.send","gmail.modify","gmail.trash","gmail.delete","calendar.create","calendar.update","calendar.delete"];
-    if(writes.includes(action.action)&&!confirm("IsaiahAI wants to perform "+action.action+".\n\nRequested details:\n"+JSON.stringify(action.args,null,2)+"\n\nAllow this action?")){answer+="\n\nGoogle action cancelled. Nothing was changed."}
-    else{
+    if(writes.includes(action.action)&&!confirm("IsaiahAI wants to perform "+action.action+".\n\nRequested details:\n"+JSON.stringify(action.args,null,2)+"\n\nAllow this action?")){
+     toolResult={cancelled:true,message:"The user declined this action. Nothing was changed."};
+    }else{
      let result;
      try{result=await runGoogleAgentAction(token,action.action,action.args)}
      catch(error){if(String(error?.message||"").includes("(401)")||String(error?.message||"").includes("401")){token=await connectGoogleWorkspace();googleAccessToken=token;result=await runGoogleAgentAction(token,action.action,action.args)}else throw error}
-     answer+="\n\n"+formatGoogleResult(action.action,result);
+     toolResult=prepareGoogleToolResult(action.action,result);
     }
-   }catch(error){answer+="\n\n**Google connector:** "+String(error?.message||error)}
+   }catch(error){toolResult={error:String(error?.message||error)}}
+   s.set("Using Google results",I.spark,false);down();
+   const toolHistory=[...(cur?.history||[]).slice(0,-1).slice(-18),{role:"user",content:text},{role:"assistant",content:actionInstruction}];
+   try{
+    const follow=await apiStreamRequest({model:selected.id,selectedModel:selected.id,message:"Google connector result for "+action.action+":\n"+JSON.stringify(toolResult).slice(0,18000)+"\n\nNow answer the user's original request using this result. Do not request or perform another Google action. If the result reports an error or cancellation, explain that clearly. Do not claim an action succeeded unless the result confirms it.",history:toolHistory,searchWebEnabled:false,disableWebSearch:true,fastResponse:false,showThinking:false,reasoningEffort:"medium",systemInstruction:GOOGLE_AGENT_SYSTEM_INSTRUCTION+"\n\nTOOL RESULT MODE: A Google action has already been executed for this turn. Do not emit another google_action block and do not ask the client to run another action. Use only the returned tool result to provide the final answer."},partial=>{answer=partial;md.innerHTML=answerHtml(partial);down()},phase=>{if(phase==="writing")s.set("Writing response",I.dots,false)});
+    answer=String(follow.content||answer||"");
+    if(extractGoogleAction(answer))answer="The Google action ran, but the final response requested another tool call. Please ask a follow-up question.";
+   }catch(error){answer=(answer?answer+"\n\n":"")+"The Google request returned, but I could not prepare its final summary: "+String(error?.message||error)+"\n\n"+formatGoogleResult(action.action,toolResult)}
+  }
+
+  let githubAction=extractGithubAction(answer);
+  if(githubAction){
+   const actionInstruction=answer;answer=stripGithubAction(answer);md.innerHTML=answerHtml(answer);let toolResult;
+   try{
+    if(githubAction.action==="github.create_issue"&&!confirm("IsaiahAI wants to create a GitHub issue.\\n\\n"+JSON.stringify(githubAction.args,null,2)+"\\n\\nAllow this action?"))toolResult={cancelled:true,message:"The user declined. No issue was created."};
+    else{
+     const response=await fetch(API_BASE_URL+"/api/github/action",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json",...(githubAccessToken?{Authorization:"Bearer "+githubAccessToken}:{})},body:JSON.stringify(githubAction)});
+     const payload=await response.json().catch(()=>({}));
+     if(!response.ok)throw new Error(payload.error||"GitHub connector request failed ("+response.status+").");
+     toolResult=payload.result;
+    }
+   }catch(error){toolResult={error:String(error?.message||error)}}
+   s.set("Using GitHub results",I.spark,false);down();
+   try{
+    const follow=await apiStreamRequest({model:selected.id,selectedModel:selected.id,message:"GitHub connector result for "+githubAction.action+":\\n"+JSON.stringify(toolResult).slice(0,18000)+"\\n\\nNow answer the user's original request using this result. Do not request or perform another GitHub action. Explain errors or cancellations clearly and never claim an action succeeded unless confirmed.",history:[...(cur?.history||[]).slice(0,-1).slice(-18),{role:"user",content:text},{role:"assistant",content:actionInstruction}],searchWebEnabled:false,disableWebSearch:true,fastResponse:false,showThinking:false,reasoningEffort:"medium",systemInstruction:GOOGLE_AGENT_SYSTEM_INSTRUCTION+"\\n\\nTOOL RESULT MODE: A GitHub action has already been executed. Do not emit another github_action block. Use only the returned tool result."},partial=>{answer=partial;md.innerHTML=answerHtml(partial);down()},phase=>{if(phase==="writing")s.set("Writing response",I.dots,false)});
+    answer=String(follow.content||answer||"");
+    if(extractGithubAction(answer))answer="The GitHub action ran, but the final response requested another tool call. Please ask a follow-up question.";
+   }catch(error){answer=(answer?"\\n\\n":"")+"The GitHub request returned, but I could not prepare its final summary: "+String(error?.message||error)}
   }
   if(md)md.innerHTML=answerHtml(answer);
   if(imageIntent&&data.imageUrl&&md)appendImage(md,data.imageUrl,text);

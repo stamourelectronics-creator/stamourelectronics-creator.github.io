@@ -479,7 +479,8 @@ export default function App() {
       querySnapshot.forEach((docSnap) => {
         const data = docSnap.data() as any;
         fetchedSessions.push({
-          id: data.id,
+          id: data.id || docSnap.id,
+          cloudDocId: docSnap.id,
           title: data.title,
           messages: data.messages || [],
           updatedAt: data.updatedAt
@@ -497,6 +498,44 @@ export default function App() {
       console.error("Error loading sessions from Firestore:", err);
     }
   };
+
+  // Keep the signed-in PC website in sync with chats created or continued on mobile and desktop.
+  useEffect(() => {
+    if (!currentUser || !db) return;
+    const chatsRef = collection(db, 'user_chats');
+    const chatsQuery = query(chatsRef, where('userId', '==', currentUser.uid));
+    const unsubscribe = onSnapshot(chatsQuery, (snapshot) => {
+      const remoteSessions: ChatSession[] = snapshot.docs.map((docSnap) => {
+        const data = docSnap.data() as any;
+        return {
+          id: String(data.id || docSnap.id),
+          cloudDocId: docSnap.id,
+          title: String(data.title || 'IsaiahAI Chat'),
+          messages: Array.isArray(data.messages) ? data.messages : [],
+          updatedAt: String(data.updatedAt || new Date().toISOString()),
+          category: data.category || 'Other'
+        };
+      });
+      if (!remoteSessions.length) return;
+      setSessions((previous) => {
+        const remoteIds = new Set(remoteSessions.map((session) => session.id));
+        const merged = remoteSessions.map((remote) => {
+          const local = previous.find((session) => session.id === remote.id);
+          if (!local) return remote;
+          const localTime = Date.parse(String(local.updatedAt || '')) || 0;
+          const remoteTime = Date.parse(String(remote.updatedAt || '')) || 0;
+          return localTime > remoteTime ? local : remote;
+        });
+        previous.forEach((session) => {
+          if (!remoteIds.has(session.id)) merged.push(session);
+        });
+        return merged.sort((a, b) => (Date.parse(String(b.updatedAt || '')) || 0) - (Date.parse(String(a.updatedAt || '')) || 0));
+      });
+    }, (error) => {
+      console.warn('[Firebase] Cross-device chat sync listener failed:', error);
+    });
+    return () => unsubscribe();
+  }, [currentUser?.uid]);
 
   const createDefaultOnboardingSession = (userId?: string) => {
     const welcomeId = 'welcome-session';
@@ -518,12 +557,12 @@ export default function App() {
   const syncSessionToCloud = async (session: ChatSession) => {
     if (!currentUser || !db) return;
     try {
-      const chatRef = doc(db, 'user_chats', session.id);
+      const chatRef = doc(db, 'user_chats', session.cloudDocId || session.id);
       await setDoc(chatRef, {
         userId: currentUser.uid,
         id: session.id,
         title: session.title,
-        messages: makePersistableSession(session).messages,
+        messages: makePersistableSession(session).messages.slice(-150),
         category: session.category || 'Other',
         updatedAt: session.updatedAt || new Date().toISOString()
       });

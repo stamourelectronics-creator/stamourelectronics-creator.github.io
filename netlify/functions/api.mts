@@ -649,8 +649,8 @@ async function askGemini(body: AnyRecord, systemInstruction: string, webSearch: 
       ]
     : fastResponse
     ? [
-        { model: 'gemini-3.5-flash-lite', timeoutMs: 11000, highReasoning: false },
-        { model: 'gemini-3.8-flash', timeoutMs: 14000, highReasoning: false },
+        { model: 'gemini-3.8-flash', timeoutMs: 16000, highReasoning: false },
+        { model: 'gemini-3.5-flash-lite', timeoutMs: 12000, highReasoning: false },
       ]
     : [
         { model: 'gemini-3.8-flash', timeoutMs: 22000, highReasoning: true },
@@ -658,13 +658,13 @@ async function askGemini(body: AnyRecord, systemInstruction: string, webSearch: 
       ];
   let lastError: any;
   const startedAt = Date.now();
-  const totalBudgetMs = body.backgroundTask === true ? 100000 : fastResponse ? 23000 : 42000;
+  const totalBudgetMs = body.backgroundTask === true ? 100000 : fastResponse ? 30000 : 42000;
   for (const attempt of attempts) {
     if (Date.now() - startedAt >= totalBudgetMs) break;
     try {
       const config: AnyRecord = {
         systemInstruction,
-        maxOutputTokens: body.backgroundTask === true ? 12000 : fastResponse ? 1800 : 8192,
+        maxOutputTokens: body.backgroundTask === true ? 12000 : 8192,
       };
       if (attempt.highReasoning) {
         const effort = String(body.reasoningEffort || 'medium').toUpperCase();
@@ -797,13 +797,13 @@ async function handleChatStream(body: AnyRecord): Promise<Response> {
             const ai = new GoogleGenAI({ apiKey: env('GEMINI_API_KEY') });
             const contents = dedupeMessages(body.history || [], String(body.message || ''), body.images || [], body.files || []);
             const fastResponse = body.fastResponse === true;
-            const streamingModel = fastResponse ? 'gemini-3.5-flash-lite' : 'gemini-3.8-flash';
+            const streamingModel = 'gemini-3.8-flash';
             const config: AnyRecord = {
-              systemInstruction: personaFor(body, activeModel) + "\n\nRESPONSE QUALITY: Be accurate, insightful, and helpful. Answer directly first. For complex tasks, identify important constraints, consider edge cases, and give a clear practical conclusion. Use examples where useful. State uncertainty honestly. Never invent facts, sources, or completed actions. Do not reveal hidden chain-of-thought.",
-              maxOutputTokens: fastResponse ? 1800 : activeModel === 'maw_ai_2_0' || activeModel === 'isaiah_codepro' ? 8192 : 4096,
+              systemInstruction: personaFor(body, activeModel) + "\n\nRESPONSE QUALITY: Be accurate, insightful, and helpful. Do not rush into shallow one-line answers. Give complete, well-developed responses with important context, explanations, examples, practical steps, and relevant edge cases. Use headings and structured lists when they improve readability. Explain the reasons behind recommendations. Be concise only when the question genuinely calls for a short answer; otherwise be thorough and detailed. State uncertainty honestly. Never invent facts, sources, or completed actions. Do not reveal hidden chain-of-thought.",
+              maxOutputTokens: 8192,
             };
-            if (fastResponse) config.temperature = 0.45;
-            else config.thinkingConfig = { thinkingLevel: String(body.reasoningEffort || 'LOW').toUpperCase() === 'HIGH' ? 'HIGH' : 'LOW' };
+            const requestedEffort = String(body.reasoningEffort || (fastResponse ? 'LOW' : 'MEDIUM')).toUpperCase();
+            config.thinkingConfig = { thinkingLevel: ['LOW', 'MEDIUM', 'HIGH'].includes(requestedEffort) ? requestedEffort : (fastResponse ? 'LOW' : 'MEDIUM') };
             const providerStream = await ai.models.generateContentStream({
               model: streamingModel,
               contents,
@@ -901,7 +901,7 @@ export async function handleChat(body: AnyRecord) {
   if (body.disableWebSearch !== true && body.searchWebEnabled !== false && query) webSearch = await searchWeb(query, { minimum: 8 }).catch(() => null);
   let system = systemInstruction + `
 
-RESPONSE QUALITY: Answer directly first. For complex tasks, analyze important constraints, compare sensible approaches, verify assumptions where possible, and give a useful conclusion with supporting rationale. Do not expose hidden chain-of-thought. Use headings, steps and concrete examples when useful. Never invent facts, citations or capabilities.`;
+RESPONSE QUALITY: Provide substantial, well-developed answers rather than rushed summaries. Explain important context, constraints, trade-offs, steps, examples, and edge cases when relevant. Use clear headings and structured lists. Explain why recommendations make sense and distinguish verified facts from estimates. Keep simple answers direct, but do not sacrifice useful detail just to be brief. Never invent facts, citations or capabilities. Do not expose hidden chain-of-thought.`;
   if (webSearch?.results?.length) {
     system += `
 
@@ -1289,18 +1289,166 @@ async function generateImage(body: AnyRecord) {
   return { imageUrl: '', fallbackUrls: [], trainedText: 'Image generation is not configured for this Netlify deployment. Add GEMINI_API_KEY to enable generated images.', isFallback: true, error: 'Image generation requires GEMINI_API_KEY.' };
 }
 
+
+const githubCookie = (request: Request, name: string) => {
+  const raw = request.headers.get('cookie') || '';
+  const item = raw.split(';').map(part => part.trim()).find(part => part.startsWith(name + '='));
+  return item ? decodeURIComponent(item.slice(name.length + 1)) : '';
+};
+const githubCookieOptions = (name: string, value: string, maxAge: number) =>
+  name + '=' + encodeURIComponent(value) + '; Path=/api/github; HttpOnly; Secure; SameSite=None; Max-Age=' + maxAge;
+async function githubEncryptionKey(): Promise<CryptoKey> {
+  const raw = env('GITHUB_TOKEN_ENCRYPTION_KEY').replace(/^0x/, '');
+  if (!/^[a-f0-9]{64}$/i.test(raw)) throw new Error('GitHub connector is not configured. Set GITHUB_TOKEN_ENCRYPTION_KEY to 64 hexadecimal characters.');
+  const bytes = new Uint8Array(raw.match(/.{2}/g)!.map(value => parseInt(value, 16)));
+  return crypto.subtle.importKey('raw', bytes, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+}
+async function encryptGithubToken(token: string): Promise<string> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await githubEncryptionKey(), new TextEncoder().encode(token));
+  const bytes = new Uint8Array(iv.length + encrypted.byteLength);
+  bytes.set(iv); bytes.set(new Uint8Array(encrypted), iv.length);
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+async function decryptGithubToken(value: string): Promise<string> {
+  const base64 = value.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((value.length + 3) % 4);
+  const bytes = Uint8Array.from(atob(base64), char => char.charCodeAt(0));
+  if (bytes.length < 29) throw new Error('GitHub session is invalid. Please reconnect.');
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.slice(0, 12) }, await githubEncryptionKey(), bytes.slice(12));
+  return new TextDecoder().decode(plain);
+}
+async function githubApi(token: string, path: string, init: RequestInit = {}) {
+  const response = await fetch('https://api.github.com' + path, {
+    ...init,
+    headers: {
+      Accept: 'application/vnd.github+json',
+      Authorization: 'Bearer ' + token,
+      'X-GitHub-Api-Version': '2022-11-28',
+      ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(init.headers || {}),
+    },
+  });
+  const data: any = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(String(data?.message || 'GitHub request failed (' + response.status + ').'));
+  return data;
+}
+const githubCorsHeaders = (request: Request) => {
+  const origin = request.headers.get('origin') || '';
+  const allowed = new Set(['https://stamourelectronics-creator.github.io', 'https://isaiah-ai-acel.netlify.app', 'https://isaiahai.netlify.app', 'http://localhost:8888']);
+  return {
+    ...corsHeaders,
+    'Access-Control-Allow-Origin': allowed.has(origin) ? origin : 'null',
+    'Access-Control-Allow-Credentials': 'true',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Vary': 'Origin',
+  };
+};
+const githubJson = (request: Request, payload: unknown, status = 200) =>
+  Response.json(payload, { status, headers: { ...githubCorsHeaders(request), 'Cache-Control': 'no-store' } });
+async function handleGithubAction(token: string, body: AnyRecord) {
+  const action = String(body.action || '');
+  const args = body.args && typeof body.args === 'object' ? body.args : {};
+  const owner = encodeURIComponent(String(args.owner || '').trim());
+  const repo = encodeURIComponent(String(args.repo || '').trim());
+  if (action === 'github.repos') return githubApi(token, '/user/repos?sort=updated&per_page=50');
+  if (!owner || !repo) throw new Error('Choose a GitHub repository owner and repository name.');
+  if (action === 'github.issues') return githubApi(token, '/repos/' + owner + '/' + repo + '/issues?state=' + encodeURIComponent(String(args.state || 'open')) + '&per_page=30');
+  if (action === 'github.pull_requests') return githubApi(token, '/repos/' + owner + '/' + repo + '/pulls?state=' + encodeURIComponent(String(args.state || 'open')) + '&per_page=30');
+  if (action === 'github.workflows') return githubApi(token, '/repos/' + owner + '/' + repo + '/actions/runs?per_page=20');
+  if (action === 'github.get_file') {
+    const path = String(args.path || '').replace(/^\/+/, '');
+    if (!path || path.split('/').includes('..')) throw new Error('Provide a valid repository file path.');
+    const file: any = await githubApi(token, '/repos/' + owner + '/' + repo + '/contents/' + path.split('/').map(encodeURIComponent).join('/'));
+    if (file?.encoding === 'base64' && typeof file.content === 'string') {
+      const binary = atob(file.content.replace(/\s/g, ''));
+      file.decodedContent = new TextDecoder().decode(Uint8Array.from(binary, char => char.charCodeAt(0))).slice(0, 180000);
+    }
+    return file;
+  }
+  if (action === 'github.create_issue') {
+    const title = String(args.title || '').trim();
+    const issueBody = String(args.body || '').trim();
+    if (!title) throw new Error('An issue title is required.');
+    return githubApi(token, '/repos/' + owner + '/' + repo + '/issues', { method: 'POST', body: JSON.stringify({ title, body: issueBody, labels: Array.isArray(args.labels) ? args.labels.slice(0, 10).map(String) : [] }) });
+  }
+  throw new Error('Unsupported GitHub connector action.');
+}
+
 export default async function handler(request: Request) {
   const url = new URL(request.url);
   const path = url.pathname
     .replace(/^\/\.netlify\/functions\/api(?=\/|$)/, '')
     .replace(/^\/api(?=\/|$)/, '') || '/';
-  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders });
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: url.pathname.includes('/github/') ? githubCorsHeaders(request) : corsHeaders });
   if (path === '/proxy') return proxyBrowserRequest(request, url);
 
   const body: AnyRecord = ['GET', 'HEAD'].includes(request.method) ? {} : await request.json().catch(() => ({}));
   const queryParam = url.searchParams.get('q') || url.searchParams.get('query') || url.searchParams.get('text') || '';
 
   try {
+
+    if (path === '/github/connect' && request.method === 'GET') {
+      const clientId = env('GITHUB_CLIENT_ID');
+      if (!clientId || !env('GITHUB_CLIENT_SECRET') || !/^[a-f0-9]{64}$/i.test(env('GITHUB_TOKEN_ENCRYPTION_KEY').replace(/^0x/, ''))) return json({ error: 'GitHub OAuth is not configured. Add GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, and a 64-character hexadecimal GITHUB_TOKEN_ENCRYPTION_KEY to Netlify environment variables.' }, 503);
+      const state = crypto.randomUUID();
+      const returnTo = String(url.searchParams.get('returnTo') || '/mobile/').trim();
+      const parsedReturn = (() => { try { return new URL(returnTo); } catch { return null; } })();
+      const allowedReturn = parsedReturn && ['https://stamourelectronics-creator.github.io', 'https://isaiah-ai-acel.netlify.app', 'https://isaiahai.netlify.app'].includes(parsedReturn.origin);
+      const safeReturn = allowedReturn ? parsedReturn.toString() : 'https://stamourelectronics-creator.github.io/';
+      const stateValue = state + '.' + btoa(safeReturn).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+      const redirectUri = url.origin + '/api/github/callback';
+      const authorize = new URL('https://github.com/login/oauth/authorize');
+      authorize.searchParams.set('client_id', clientId);
+      authorize.searchParams.set('redirect_uri', redirectUri);
+      authorize.searchParams.set('scope', 'repo read:user');
+      authorize.searchParams.set('state', state);
+      return new Response(null, { status: 302, headers: { ...corsHeaders, Location: authorize.toString(), 'Set-Cookie': githubCookieOptions('isaiah_github_state', stateValue, 600), 'Cache-Control': 'no-store' } });
+    }
+    if (path === '/github/callback' && request.method === 'GET') {
+      const expected = githubCookie(request, 'isaiah_github_state');
+      const state = String(url.searchParams.get('state') || '');
+      const [expectedState, encodedReturn] = expected.split('.');
+      if (!expectedState || !state || state !== expectedState || !url.searchParams.get('code')) return json({ error: 'GitHub authorization could not be verified. Please reconnect.' }, 400);
+      const returnTo = encodedReturn ? atob(encodedReturn.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((encodedReturn.length + 3) % 4)) : 'https://stamourelectronics-creator.github.io/';
+      const safeReturnUrl = new URL(returnTo);
+      if (!['https://stamourelectronics-creator.github.io', 'https://isaiah-ai-acel.netlify.app', 'https://isaiahai.netlify.app'].includes(safeReturnUrl.origin)) throw new Error('The GitHub callback destination is not allowed.');
+      const exchange = await fetch('https://github.com/login/oauth/access_token', {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ client_id: env('GITHUB_CLIENT_ID'), client_secret: env('GITHUB_CLIENT_SECRET'), code: url.searchParams.get('code'), redirect_uri: url.origin + '/api/github/callback' }),
+      });
+      const tokenData: any = await exchange.json().catch(() => ({}));
+      if (!exchange.ok || !tokenData.access_token) throw new Error(String(tokenData.error_description || tokenData.error || 'GitHub authorization failed.'));
+      const encrypted = await encryptGithubToken(String(tokenData.access_token));
+      safeReturnUrl.hash = 'github_token=' + encodeURIComponent(String(tokenData.access_token));
+      const callbackHeaders = new Headers({ ...corsHeaders, Location: safeReturnUrl.toString(), 'Cache-Control': 'no-store' });
+      callbackHeaders.append('Set-Cookie', githubCookieOptions('isaiah_github_token', encrypted, 60 * 60 * 24 * 14));
+      callbackHeaders.append('Set-Cookie', githubCookieOptions('isaiah_github_state', '', 0));
+      return new Response(null, { status: 302, headers: callbackHeaders });
+    }
+    if (path === '/github/status' && request.method === 'GET') {
+      const bearer = (request.headers.get('authorization') || '').replace(/^Bearer\\s+/i, '');
+      const encrypted = githubCookie(request, 'isaiah_github_token');
+      if (!bearer && !encrypted) return githubJson(request, { connected: false });
+      try {
+        const token = bearer || await decryptGithubToken(encrypted);
+        const user = await githubApi(token, '/user');
+        return githubJson(request, { connected: true, login: user.login, avatar_url: user.avatar_url, html_url: user.html_url });
+      } catch {
+        return githubJson(request, { connected: false, reconnect: true });
+      }
+    }
+    if (path === '/github/disconnect' && request.method === 'POST') {
+      return new Response(JSON.stringify({ connected: false }), { status: 200, headers: { ...githubCorsHeaders(request), 'Content-Type': 'application/json', 'Set-Cookie': githubCookieOptions('isaiah_github_token', '', 0), 'Cache-Control': 'no-store' } });
+    }
+    if (path === '/github/action' && request.method === 'POST') {
+      const bearer = (request.headers.get('authorization') || '').replace(/^Bearer\\s+/i, '');
+      const encrypted = githubCookie(request, 'isaiah_github_token');
+      if (!bearer && !encrypted) return githubJson(request, { error: 'Connect GitHub before using this connector.' }, 401);
+      const token = bearer || await decryptGithubToken(encrypted);
+      return githubJson(request, { result: await handleGithubAction(token, body) });
+    }
+
     if (path === '/health' && request.method === 'GET') {
       const geminiConfigured = Boolean(env('GEMINI_API_KEY'));
       const openRouterConfigured = Boolean(env('OPENROUTER_API_KEY') || env('ISAIAH_OPENROUTER_API_KEY'));
@@ -1439,6 +1587,6 @@ export default async function handler(request: Request) {
     const publicMessage = /OPENROUTER|GEMINI_API_KEY|api key|unauthorized|forbidden|upstream|timeout|timed out|quota|rate limit|fetch failed|provider/i.test(internalMessage)
       ? 'IsaiahAI is temporarily unable to complete that request. Please try again in a moment.'
       : internalMessage;
-    return json({ error: publicMessage }, status);
+    return path.startsWith('/github/') ? githubJson(request, { error: publicMessage }, status) : json({ error: publicMessage }, status);
   }
 }
