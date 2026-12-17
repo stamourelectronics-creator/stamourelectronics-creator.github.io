@@ -50,12 +50,36 @@ jobs:
         run: |
           mkdir -p package
           cp -a dist package/dist
+          # The Netlify project is the API host, not the public app host. Keep the
+          # user-facing website on GitHub Pages and publish only a small status page here.
+          rm -rf package/dist
+          mkdir -p package/dist
+          cat > package/dist/index.html <<'EOF'
+          <!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <meta name="robots" content="noindex,nofollow">
+            <meta name="theme-color" content="#090b13">
+            <title>IsaiahAI API</title>
+            <style>
+              body{margin:0;min-height:100vh;display:grid;place-items:center;background:#090b13;color:#eef3ff;font:16px system-ui,sans-serif}
+              main{max-width:560px;padding:32px;text-align:center}
+              a{display:inline-block;margin-top:16px;padding:12px 18px;border-radius:14px;background:#fff;color:#101827;text-decoration:none;font-weight:700}
+              p{color:#aab6ca;line-height:1.6}
+            </style>
+          </head>
+          <body><main><h1>IsaiahAI API</h1><p>This site hosts IsaiahAI's server-side API and functions. The public website and mobile app are hosted on GitHub Pages.</p><a href="https://stamourelectronics-creator.github.io/">Open IsaiahAI</a></main></body>
+          </html>
+          EOF
           cp -a .netlify/functions package/functions
           cp netlify.toml package/netlify.toml
           cat > package/DEPLOY.txt <<'EOF'
-          IsaiahAI Netlify deployment package
+          IsaiahAI Netlify API deployment package
 
-          This package includes the built static site and bundled Netlify Functions.
+          This package contains a minimal API-host status page and the bundled Netlify
+          Functions. The public IsaiahAI website and mobile app remain on GitHub Pages.
           Do NOT upload this ZIP to Netlify Drop: Drop's static upload does not publish
           Netlify Functions.
 
