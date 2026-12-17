@@ -804,22 +804,25 @@ async function handleChatStream(body: AnyRecord): Promise<Response> {
             };
             const requestedEffort = String(body.reasoningEffort || (fastResponse ? 'LOW' : 'MEDIUM')).toUpperCase();
             config.thinkingConfig = { thinkingLevel: ['LOW', 'MEDIUM', 'HIGH'].includes(requestedEffort) ? requestedEffort : (fastResponse ? 'LOW' : 'MEDIUM') };
-            const providerStream = await ai.models.generateContentStream({
-              model: streamingModel,
-              contents,
-              config: config as any,
-            });
+            let startupTimer: ReturnType<typeof setTimeout> | undefined;
+            const providerStream = await Promise.race([
+              ai.models.generateContentStream({
+                model: streamingModel,
+                contents,
+                config: config as any,
+              }),
+              new Promise<never>((_, reject) => {
+                startupTimer = setTimeout(() => reject(new Error('Gemini did not start its response stream in time; switching to the configured fallback.')), 20000);
+              }),
+            ]).finally(() => { if (startupTimer) clearTimeout(startupTimer); });
             streamSseEvent(controller, encoder, 'status', { status: 'writing' });
             const streamIterator = (providerStream as any)[Symbol.asyncIterator]();
-            const streamDeadline = Date.now() + 14000;
             while (true) {
-              const remaining = streamDeadline - Date.now();
-              if (remaining <= 0) throw new Error('Gemini streaming timed out; switching to the configured fallback.');
               let timeout: ReturnType<typeof setTimeout> | undefined;
               const next = await Promise.race([
                 streamIterator.next(),
                 new Promise<any>((_, reject) => {
-                  timeout = setTimeout(() => reject(new Error('Gemini streaming timed out; switching to the configured fallback.')), remaining);
+                  timeout = setTimeout(() => reject(new Error('Gemini response stream stalled; switching to the configured fallback.')), 20000);
                 }),
               ]).finally(() => { if (timeout) clearTimeout(timeout); });
               if (next.done) break;
