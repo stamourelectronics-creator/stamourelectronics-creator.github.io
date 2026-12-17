@@ -99,12 +99,15 @@ jobs:
           const reader = streamResponse.body.getReader();
           const decoder = new TextDecoder();
           let streamBuffer = '';
+          let rawStreamPreview = '';
+          const streamEvents = [];
           let streamedText = '';
           let deltaCount = 0;
           let streamDone = null;
           const consumeEvent = (raw) => {
             const lines = raw.split(/\r?\n/);
             const event = lines.find(line => line.startsWith('event:'))?.slice(6).trim() || '';
+            if (event) streamEvents.push(event);
             const data = lines.filter(line => line.startsWith('data:')).map(line => line.slice(5).trim()).join('\n');
             if (!data) return;
             const payload = JSON.parse(data);
@@ -115,7 +118,9 @@ jobs:
           while (true) {
             const part = await reader.read();
             if (part.done) break;
-            streamBuffer += decoder.decode(part.value, { stream: true });
+            const decodedPart = decoder.decode(part.value, { stream: true });
+            if (rawStreamPreview.length < 2200) rawStreamPreview += decodedPart.slice(0, 2200 - rawStreamPreview.length);
+            streamBuffer += decodedPart;
             let splitMatch;
             while ((splitMatch = /\r?\n\r?\n/.exec(streamBuffer))) {
               consumeEvent(streamBuffer.slice(0, splitMatch.index));
@@ -124,7 +129,7 @@ jobs:
           }
           streamBuffer += decoder.decode();
           if (streamBuffer.trim()) consumeEvent(streamBuffer);
-          if (!streamedText.trim()) throw new Error('Mobile stream delivered no text deltas. Event count: ' + deltaCount);
+          if (!streamedText.trim()) throw new Error('Mobile stream delivered no text deltas. Events: ' + streamEvents.join(',') + '. Raw preview: ' + rawStreamPreview.slice(0, 1200));
           if (deltaCount < 2) throw new Error('Mobile response arrived in fewer than two incremental text chunks: ' + deltaCount);
           if (!String(streamDone?.content || '').trim()) throw new Error('Mobile stream ended without a completed response payload.');
           if (streamDone?.provider !== 'Gemini' || streamDone?.model !== 'gemini-3.8-flash') {
