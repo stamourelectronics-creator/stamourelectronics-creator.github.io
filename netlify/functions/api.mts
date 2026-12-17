@@ -810,7 +810,20 @@ async function handleChatStream(body: AnyRecord): Promise<Response> {
               config: config as any,
             });
             streamSseEvent(controller, encoder, 'status', { status: 'writing' });
-            for await (const chunk of providerStream as any) {
+            const streamIterator = (providerStream as any)[Symbol.asyncIterator]();
+            const streamDeadline = Date.now() + 14000;
+            while (true) {
+              const remaining = streamDeadline - Date.now();
+              if (remaining <= 0) throw new Error('Gemini streaming timed out; switching to the configured fallback.');
+              let timeout: ReturnType<typeof setTimeout> | undefined;
+              const next = await Promise.race([
+                streamIterator.next(),
+                new Promise<any>((_, reject) => {
+                  timeout = setTimeout(() => reject(new Error('Gemini streaming timed out; switching to the configured fallback.')), remaining);
+                }),
+              ]).finally(() => { if (timeout) clearTimeout(timeout); });
+              if (next.done) break;
+              const chunk = next.value;
               const parts = chunk?.candidates?.[0]?.content?.parts || [];
               let delta = '';
               for (const part of parts) {
