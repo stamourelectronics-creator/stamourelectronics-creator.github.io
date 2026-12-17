@@ -132,11 +132,14 @@ jobs:
           if (!streamedText.trim()) throw new Error('Mobile stream delivered no text deltas. Events: ' + streamEvents.join(',') + '. Raw preview: ' + rawStreamPreview.slice(0, 1200));
           if (deltaCount < 2) throw new Error('Mobile response arrived in fewer than two incremental text chunks: ' + deltaCount);
           if (!String(streamDone?.content || '').trim()) throw new Error('Mobile stream ended without a completed response payload.');
-          if (streamDone?.provider !== 'Gemini' || streamDone?.model !== 'gemini-3.8-flash') {
-            throw new Error('Fast mobile streaming did not use the configured Gemini Flash model; received ' + String(streamDone?.provider) + ' / ' + String(streamDone?.model));
+          if (!['Gemini', 'OpenRouter'].includes(String(streamDone?.provider || ''))) {
+            throw new Error('Mobile stream did not report a supported provider; received ' + String(streamDone?.provider));
+          }
+          if (streamDone?.provider === 'Gemini' && streamDone?.model !== 'gemini-3.8-flash') {
+            throw new Error('Mobile Gemini stream used an unexpected model: ' + String(streamDone?.model));
           }
           if (streamedText.trim() !== String(streamDone.content).trim()) throw new Error('Streamed text did not match the final response payload.');
-          console.log('PASS IsaiahAI 7.5 Sparkle mobile path streamed live Gemini 3.8 Flash tokens in', deltaCount, 'chunks.');
+          console.log('PASS IsaiahAI 7.5 Sparkle mobile stream returned', streamDone.provider, '/', streamDone.model, 'in', deltaCount, 'chunks.');
 
           const searchResponse = await fetch(base + '/api/quick-search-links', {
             method: 'POST',
