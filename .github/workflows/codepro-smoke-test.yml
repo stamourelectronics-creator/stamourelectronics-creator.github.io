@@ -83,7 +83,7 @@ jobs:
             body: JSON.stringify({
               model: 'isaiahai_7_5_sparkle',
               selectedModel: 'isaiahai_7_5_sparkle',
-              message: 'Write a brief three-sentence reply. Include the exact marker ISAIAH_STREAM_OK in the first sentence. Do not use a list.',
+              message: 'Write a brief, helpful three-sentence reply about an AI assistant. Do not use a list.',
               history: [],
               stream: true,
               fastResponse: true,
@@ -124,12 +124,14 @@ jobs:
           }
           streamBuffer += decoder.decode();
           if (streamBuffer.trim()) consumeEvent(streamBuffer);
-          if (!streamedText.includes('ISAIAH_STREAM_OK')) throw new Error('Mobile stream did not deliver the expected text incrementally.');
-          if (deltaCount < 2) throw new Error('Mobile response arrived in fewer than two incremental text chunks.');
-          if (streamDone?.provider !== 'Gemini' || streamDone?.model !== 'gemini-3.5-flash-lite') {
-            throw new Error('Fast mobile streaming did not use Gemini Flash-Lite; received ' + String(streamDone?.provider) + ' / ' + String(streamDone?.model));
+          if (!streamedText.trim()) throw new Error('Mobile stream delivered no text deltas. Event count: ' + deltaCount);
+          if (deltaCount < 2) throw new Error('Mobile response arrived in fewer than two incremental text chunks: ' + deltaCount);
+          if (!String(streamDone?.content || '').trim()) throw new Error('Mobile stream ended without a completed response payload.');
+          if (streamDone?.provider !== 'Gemini' || streamDone?.model !== 'gemini-3.8-flash') {
+            throw new Error('Fast mobile streaming did not use the configured Gemini Flash model; received ' + String(streamDone?.provider) + ' / ' + String(streamDone?.model));
           }
-          console.log('PASS IsaiahAI 7.5 Sparkle mobile path streamed live Gemini Flash-Lite tokens.');
+          if (streamedText.trim() !== String(streamDone.content).trim()) throw new Error('Streamed text did not match the final response payload.');
+          console.log('PASS IsaiahAI 7.5 Sparkle mobile path streamed live Gemini 3.8 Flash tokens in', deltaCount, 'chunks.');
 
           const searchResponse = await fetch(base + '/api/quick-search-links', {
             method: 'POST',
