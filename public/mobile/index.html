@@ -202,7 +202,7 @@ async function apiStreamRequest(body,onDelta,onPhase,signal){
  const idToken=await account.getIdToken();
  const taskText=String(body?.message||"");
  const taskModel=String(body?.model||body?.selectedModel||"");
- const taskHeavy=/\\b(build|create|implement|refactor|rewrite|migrate|upgrade|debug|repair|fix|integrate|develop)\\b/i.test(taskText)&&/\\b(project|repo(?:sitory)?|codebase|application|website|backend|frontend|multiple files|full[- ]stack|large|complex|multi[- ]step)\\b/i.test(taskText);
+ const taskHeavy=/\b(build|create|implement|refactor|rewrite|migrate|upgrade|debug|repair|fix|integrate|develop)\b/i.test(taskText)&&/\b(project|repo(?:sitory)?|codebase|application|website|backend|frontend|multiple files|full[- ]stack|large|complex|multi[- ]step)\b/i.test(taskText);
  if((taskText.length>=1400||taskHeavy)&&["maw_ai_2_0","isaiahai_7_5_sparkle","isaiah_codepro","isaiahai_7_super","isaiah_max_6_0","open_isaiah"].includes(taskModel)&&!(Array.isArray(body?.images)&&body.images.length)){
   const start=await fetch(API_BASE_URL+"/.netlify/functions/tasks",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},body:JSON.stringify({...body,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone||"America/Toronto"}),signal});
   if(start.status===202){
