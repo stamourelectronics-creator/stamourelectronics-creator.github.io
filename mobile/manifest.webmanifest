@@ -1,0 +1,20 @@
+{
+  "id": "/mobile/",
+  "name": "IsaiahAI",
+  "short_name": "IsaiahAI",
+  "description": "Your personal IsaiahAI assistant.",
+  "start_url": "/mobile/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070d1c",
+  "theme_color": "#070d1c",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
