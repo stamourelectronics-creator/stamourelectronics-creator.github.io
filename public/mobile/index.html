@@ -378,7 +378,7 @@ addEventListener("keydown",e=>{if(e.key==="Escape")menu(false)});
 const connectorMenu=$("#connectorMenu"),connectorItems=[["Gmail","Read, search and send email"],["Calendar","View and manage events"],["Drive","Find your files"],["Tasks","Review your tasks"],["Contacts","Look up people"],["GitHub","Connect repositories, issues and pull requests"]];
 function drawConnectorMenu(){connectorMenu.innerHTML='<div class="connector-head">AVAILABLE CONNECTORS</div>';connectorItems.forEach(([name,desc])=>{const b=h('<button type="button"><b>'+(name==="GitHub"?"GitHub":"@"+name)+'</b><small>'+desc+'</small></button>');b.onclick=()=>{connectorMenu.classList.remove("on");if(name==="GitHub"){location.href=API_BASE_URL+"/api/github/connect?returnTo="+encodeURIComponent(location.origin+location.pathname);return}q.value=q.value.replace(/@[^\s]*$/,"")+"@"+name+" ";q.focus();q.oninput()};connectorMenu.append(b)})}drawConnectorMenu();
 q.oninput=()=>{const on=!!q.value.trim();go.classList.toggle("on",on);go.innerHTML=on?I.arrow:I.wave;const tail=q.value.split(/\s/).pop()||"";connectorMenu.classList.toggle("on",tail.startsWith("@"))};
-$("#f").onsubmit=e=>{e.preventDefault();const t=q.value.trim();if(!t)return;q.value="";q.oninput();send(t)};
+$("#f").onsubmit=e=>{e.preventDefault();const t=q.value.trim();if(!t)return;if(!firebaseUser){menu(true);alert("Please sign in with Google from the menu before sending messages. Your message is still in the box.");return;}q.value="";q.oninput();send(t)};
 
 /* generating-response UI */
 let fast=false;const sleep=ms=>new Promise(r=>setTimeout(r,fast?30:ms));
