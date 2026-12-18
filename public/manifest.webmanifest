@@ -10,7 +10,17 @@
   "background_color": "#087d63",
   "theme_color": "#087d63",
   "icons": [
-    {"src": "/isaiahai-app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"},
-    {"src": "/isaiahai-app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable"}
+    {
+      "src": "/isaiahai-home-icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/isaiahai-app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
   ]
 }
