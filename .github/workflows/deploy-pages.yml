@@ -99,6 +99,28 @@ jobs:
       - name: Publish the site
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify deployed mobile app and Home Screen assets
+        run: |
+          node --input-type=module <<'NODE'
+          const base = process.env.PAGES_URL;
+          for (const path of ['mobile/', 'mobile/index.html', 'mobile/manifest.webmanifest', 'isaiahai-home-icon.jpg']) {
+            const response = await fetch(new URL(path, base), { signal: AbortSignal.timeout(15000), cache: 'no-store' });
+            console.log(path + ' -> HTTP ' + response.status);
+            if (!response.ok) throw new Error('GitHub Pages mobile asset is missing: ' + path);
+            if (path === 'mobile/index.html') {
+              const html = await response.text();
+              if (!html.includes('IsaiahAI')) throw new Error('Mobile page did not return IsaiahAI HTML.');
+            }
+            if (path === 'mobile/manifest.webmanifest') {
+              const manifest = await response.json();
+              if (!manifest.icons?.some(icon => icon.src === '/isaiahai-home-icon.jpg')) {
+                throw new Error('Home Screen icon is missing from the mobile manifest.');
+              }
+            }
+          }
+          NODE
+        env:
+          PAGES_URL: ${{ steps.deployment.outputs.page_url }}
       - name: Verify deployed IsaiahAI API
         continue-on-error: true
         run: |
