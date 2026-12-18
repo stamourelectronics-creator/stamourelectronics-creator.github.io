@@ -103,19 +103,30 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           const base = process.env.PAGES_URL;
-          for (const path of ['mobile/', 'mobile/index.html', 'mobile/manifest.webmanifest', 'isaiahai-home-icon.jpg']) {
+          for (const path of ['mobile/', 'mobile/index.html', 'mobile/manifest.webmanifest', 'manifest.webmanifest', 'apple-touch-icon.png']) {
             const response = await fetch(new URL(path, base), { signal: AbortSignal.timeout(15000), cache: 'no-store' });
             console.log(path + ' -> HTTP ' + response.status);
             if (!response.ok) throw new Error('GitHub Pages mobile asset is missing: ' + path);
             if (path === 'mobile/index.html') {
               const html = await response.text();
               if (!html.includes('IsaiahAI')) throw new Error('Mobile page did not return IsaiahAI HTML.');
+              if (!html.includes('/apple-touch-icon.png')) throw new Error('Mobile page is not linked to the 180x180 Home Screen icon.');
             }
-            if (path === 'mobile/manifest.webmanifest') {
+            if (path.endsWith('manifest.webmanifest')) {
               const manifest = await response.json();
-              if (!manifest.icons?.some(icon => icon.src === '/isaiahai-home-icon.jpg')) {
-                throw new Error('Home Screen icon is missing from the mobile manifest.');
+              if (!manifest.icons?.some(icon => icon.src === '/apple-touch-icon.png' && icon.sizes === '180x180')) {
+                throw new Error('Home Screen manifest is missing the exact 180x180 icon.');
               }
+            }
+            if (path === 'apple-touch-icon.png') {
+              const bytes = new Uint8Array(await response.arrayBuffer());
+              const read32 = offset => bytes[offset] * 2 ** 24 + bytes[offset + 1] * 2 ** 16 + bytes[offset + 2] * 256 + bytes[offset + 3];
+              const png = bytes[0] === 137 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71;
+              const width = read32(16), height = read32(20);
+              if (!png || width !== 180 || height !== 180) {
+                throw new Error('Home Screen icon must be a PNG measuring exactly 180x180; received ' + width + 'x' + height + '.');
+              }
+              console.log('Home Screen icon verified: PNG ' + width + 'x' + height + '.');
             }
           }
           NODE
