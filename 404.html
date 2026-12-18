@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>IsaiahAI</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#050706;color:#f4fff9;font:16px system-ui;text-align:center}.card{max-width:420px;padding:32px}a{color:#8df5c7}</style>
+</head>
+<body><main class="card"><h1>IsaiahAI</h1><p>This address could not be found.</p><p><a id="go" href="/">Open IsaiahAI</a></p></main>
+<script>
+(function(){
+ const mobile=/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent);
+ const path=location.pathname.replace(/\\/+$/,"");
+ let target=mobile?"/mobile/":"/";
+ if(path==="/mobile"){target="/mobile/";}
+ const link=document.getElementById("go");link.href=target;
+ if(location.pathname!==target)location.replace(target+location.search+location.hash);
+})();
+</script>
+</body>
+</html>
