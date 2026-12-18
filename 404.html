@@ -10,10 +10,7 @@
 <body><main class="card"><h1>IsaiahAI</h1><p>This address could not be found.</p><p><a id="go" href="/">Open IsaiahAI</a></p></main>
 <script>
 (function(){
- const mobile=/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent);
- const path=location.pathname.replace(/\\/+$/,"");
- let target=mobile?"/mobile/":"/";
- if(path==="/mobile"){target="/mobile/";}
+ const target="/";
  const link=document.getElementById("go");link.href=target;
  if(location.pathname!==target)location.replace(target+location.search+location.hash);
 })();
