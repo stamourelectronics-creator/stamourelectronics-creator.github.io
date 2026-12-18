@@ -1,9 +1,9 @@
-const CACHE = "isaiahai-mobile-v3";
+const CACHE = "isaiahai-mobile-v4";
 const SHELL = [
   "/mobile/",
   "/mobile/manifest.webmanifest",
   "/mobile/icon.svg",
-  "/apple-touch-icon.png",
+  "/isaiahai-app-icon.svg",
   "/isaiahcloud-config.js"
 ];
 
