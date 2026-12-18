@@ -72,6 +72,17 @@ jobs:
           GITHUB_PAGES: 'true'
           VITE_NETLIFY_IFRAME_WRAPPER: 'false'
           VITE_API_BASE_URL: 'https://isaiahsearch.netlify.app'
+      - name: Render the exact 180x180 Home Screen PNG
+        run: |
+          python -m pip install --quiet cairosvg
+          python - <<'PY'
+          from pathlib import Path
+          import cairosvg
+          output = Path("dist/isaiahai-home-icon-180.png")
+          cairosvg.svg2png(url="public/isaiahai-app-icon.svg", write_to=str(output), output_width=180, output_height=180)
+          print(f"Rendered {output} at exactly 180x180 pixels ({output.stat().st_size} bytes).")
+          PY
+
       - name: Include IsaiahAI mobile app
         run: |
           rm -rf dist/mobile
@@ -103,22 +114,22 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           const base = process.env.PAGES_URL;
-          for (const path of ['mobile/', 'mobile/index.html', 'mobile/manifest.webmanifest', 'manifest.webmanifest', 'apple-touch-icon.png']) {
+          for (const path of ['mobile/', 'mobile/index.html', 'mobile/manifest.webmanifest', 'manifest.webmanifest', 'isaiahai-home-icon-180.png']) {
             const response = await fetch(new URL(path, base), { signal: AbortSignal.timeout(15000), cache: 'no-store' });
             console.log(path + ' -> HTTP ' + response.status);
             if (!response.ok) throw new Error('GitHub Pages mobile asset is missing: ' + path);
             if (path === 'mobile/index.html') {
               const html = await response.text();
               if (!html.includes('IsaiahAI')) throw new Error('Mobile page did not return IsaiahAI HTML.');
-              if (!html.includes('/apple-touch-icon.png')) throw new Error('Mobile page is not linked to the 180x180 Home Screen icon.');
+              if (!html.includes('/isaiahai-home-icon-180.png')) throw new Error('Mobile page is not linked to the 180x180 Home Screen icon.');
             }
             if (path.endsWith('manifest.webmanifest')) {
               const manifest = await response.json();
-              if (!manifest.icons?.some(icon => icon.src === '/apple-touch-icon.png' && icon.sizes === '180x180')) {
+              if (!manifest.icons?.some(icon => icon.src === '/isaiahai-home-icon-180.png' && icon.sizes === '180x180')) {
                 throw new Error('Home Screen manifest is missing the exact 180x180 icon.');
               }
             }
-            if (path === 'apple-touch-icon.png') {
+            if (path === 'isaiahai-home-icon-180.png') {
               const bytes = new Uint8Array(await response.arrayBuffer());
               const read32 = offset => bytes[offset] * 2 ** 24 + bytes[offset + 1] * 2 ** 16 + bytes[offset + 2] * 256 + bytes[offset + 3];
               const png = bytes[0] === 137 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71;
