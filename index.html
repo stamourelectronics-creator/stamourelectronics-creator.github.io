@@ -4,7 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <link rel="icon" type="image/svg+xml" href="/isaiahai-logo.svg" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/isaiahai-home-icon.jpg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="IsaiahAI" />
     <meta name="theme-color" content="#090b13" />
     <script src="/isaiahcloud-config.js"></script>
@@ -20,10 +22,7 @@
       @keyframes pulse{50%{opacity:.35}}
     </style>
     <script>
-      if (/iPhone|iPad|iPod/i.test(navigator.userAgent) && !location.pathname.startsWith("/mobile")) {
-        location.replace("/mobile/" + location.search + location.hash);
-      }
-      window.__isaiahBootFailed = function(message) {
+window.__isaiahBootFailed = function(message) {
         var screen=document.getElementById("boot-screen"); if(!screen)return;
         var card=screen.querySelector(".boot-card"); if(card)card.style.display="none";
         var error=document.getElementById("boot-error"); if(!error)return;
