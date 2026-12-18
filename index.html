@@ -22,6 +22,9 @@
       @keyframes pulse{50%{opacity:.35}}
     </style>
     <script>
+if (/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent) && !location.pathname.startsWith("/mobile/")) {
+  location.replace("/mobile/" + location.search + location.hash);
+}
 window.__isaiahBootFailed = function(message) {
         var screen=document.getElementById("boot-screen"); if(!screen)return;
         var card=screen.querySelector(".boot-card"); if(card)card.style.display="none";
