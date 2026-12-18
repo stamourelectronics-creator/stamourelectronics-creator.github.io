@@ -7,10 +7,10 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#090b13",
-  "theme_color": "#090b13",
+  "background_color": "#087d63",
+  "theme_color": "#087d63",
   "icons": [
-    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" },
-    { "src": "/isaiahai-logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    {"src": "/isaiahai-app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"},
+    {"src": "/isaiahai-app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable"}
   ]
 }
