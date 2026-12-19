@@ -72,6 +72,13 @@ export default async function handler(request: Request) {
     const model = String(job.request.model || 'isaiah_codepro');
     const base = { ...job.request, model, backgroundTask: true, disableWebSearch: true, searchWebEnabled: false, stream: false, showThinking: false };
 
+    if (job.request.backgroundMode === "single" && !job.result) {
+      job = await save(jobId, job, { status: "running", stage: 0, progress: "Generating your response in the background…" });
+      const result = await runStage({ ...base, message: originalMessage, history });
+      await save(jobId, job, { result, stage: 1, status: "completed", progress: "Completed" });
+      return new Response(null, { status: 200 });
+    }
+
     // Each invocation performs exactly one model stage. Netlify background functions
     // have a 15-minute hard limit, so chaining checkpointed stages avoids a single
     // plan/build/review sequence exhausting that limit.
