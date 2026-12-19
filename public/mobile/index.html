@@ -553,7 +553,7 @@ async function reply(text,images=[]){
 function send(t,images=[]){if(app.dataset.m==="home"||!cur){cur={id:String(Date.now()),ownerId:firebaseUser.uid,t:t.length>34?t.slice(0,34)+"…":t,html:"",history:[]};chats.unshift(cur);renderList();app.dataset.m="chat"}cur.history=cur.history||[];cur.history.push({role:"user",content:t,...(images.length?{images}: {})});const userBlock=h('<div class="u">'+esc(t)+'</div>');images.forEach(img=>appendImage(userBlock,img.data,"Image attachment"));chat.append(userBlock,h('<div class="acts">'+I.copy+I.edit+'</div>'));save();down();reply(t,images)}
 /* model picker *//* model picker */
 const MODES=[{id:"isaiahai_7_5_sparkle",name:"IsaiahAI 7.5 Sparkle",desc:"All-purpose · creative · text & images"},{id:"isaiahai_7_super",name:"IsaiahAI 7.0 Super",desc:"Advanced reasoning · coding · problem solving"},{id:"maw_ai_2_0",name:"MawAI 2.0",desc:"Mobile coding · debugging · engineering"}],mm=$("#mm"),mb=$("#mb");
-let mi=localStorage.getItem("isaiahai_mobile_model")==="maw_ai_2_0"?1:0;
+let mi=Math.max(0,MODES.findIndex(m=>m.id===localStorage.getItem("isaiahai_mobile_model")));
 const setMM=o=>{mm.classList.toggle("on",o);mb.setAttribute("aria-expanded",o)};
 function drawMM(){mm.innerHTML="";MODES.forEach((m,i)=>{const b=h('<button class="mi'+(i===mi?' sel':'')+'" role="menuitem"><span><b>'+m.name+'</b><small>'+m.desc+'</small></span>'+I.check+'</button>');b.onclick=()=>{mi=i;localStorage.setItem("isaiahai_mobile_model",m.id);$("#ml").textContent=m.name;drawMM();setMM(false)};mm.append(b)})}
 mb.onclick=e=>{e.stopPropagation();setMM(!mm.classList.contains("on"))};document.addEventListener("click",e=>{if(!e.target.closest("#mm"))setMM(false)});
