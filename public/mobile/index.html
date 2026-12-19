@@ -230,10 +230,10 @@ async function apiStreamRequest(body,onDelta,onPhase,signal){
  const idToken=await account.getIdToken();
  const taskText=String(body?.message||"");
  const taskModel=String(body?.model||body?.selectedModel||"");
- const taskHeavy=/\b(build|create|implement|refactor|rewrite|migrate|upgrade|debug|repair|fix|integrate|develop)\b/i.test(taskText)&&/\b(project|repo(?:sitory)?|codebase|application|website|backend|frontend|multiple files|full[- ]stack|large|complex|multi[- ]step)\b/i.test(taskText);
- const shouldBackground=taskModel==="maw_ai_2_0"||((taskText.length>=1400||taskHeavy)&&["isaiahai_7_5_sparkle","isaiah_codepro","isaiahai_7_super","isaiah_max_6_0","open_isaiah"].includes(taskModel));
+ const connectorRequest=/@(?:gmail|calendar|drive|tasks|contacts|github)\b|\b(?:gmail|google workspace|recent emails|my inbox|my calendar|google drive|my contacts)\b/i.test(taskText);
+ const shouldBackground=!connectorRequest&&["maw_ai_2_0","isaiahai_7_5_sparkle","isaiah_codepro","isaiahai_7_super","isaiah_max_6_0","open_isaiah"].includes(taskModel);
  if(shouldBackground&&!(Array.isArray(body?.images)&&body.images.length)){
-  const start=await fetch(API_BASE_URL+"/.netlify/functions/tasks",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},body:JSON.stringify({...body,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone||"America/Toronto"}),signal});
+  const start=await fetch(API_BASE_URL+"/.netlify/functions/tasks",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},body:JSON.stringify({...body,backgroundMode:taskModel==="maw_ai_2_0"?"coding":"single",timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone||"America/Toronto"}),signal});
   if(start.status===202){
    const queued=await start.json(),jobId=String(queued.jobId||"");
    if(!jobId)throw new Error("The background task did not return a task ID.");
