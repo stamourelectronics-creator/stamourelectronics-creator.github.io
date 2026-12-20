@@ -189,7 +189,7 @@ async function apiRequest(path,body){
   throw new Error("Could not reach IsaiahCloud. Check your internet connection and try again.");
  }
  const data=await response.json().catch(()=>({}));
- if(!response.ok)throw new Error(data.error||"IsaiahCloud returned HTTP "+response.status+".");
+ if(!response.ok){const d=data.diagnostic?(" (request "+String(data.diagnostic.method||"")+" "+String(data.diagnostic.path||"")+")"):"";throw new Error((data.error||"IsaiahCloud returned HTTP "+response.status+".")+d+" [HTTP "+response.status+" from "+response.url+"]");}
  return data;
 }
 
@@ -202,7 +202,7 @@ async function apiStreamRequest(body,onDelta,onPhase,signal){
  const idToken=await account.getIdToken();let response;
  try{response=await fetch(API_BASE_URL+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},body:JSON.stringify({...body,stream:true,showThinking:false}),signal})}
  catch(error){if(error?.name==="AbortError")throw error;throw new Error("Could not reach IsaiahCloud. Check your internet connection and try again.")}
- if(!response.ok){const err=await response.json().catch(()=>({}));throw new Error(err.error||"IsaiahCloud returned HTTP "+response.status+".")}
+ if(!response.ok){const err=await response.json().catch(()=>({}));const d=err.diagnostic?(" (request "+String(err.diagnostic.method||"")+" "+String(err.diagnostic.path||"")+")"):"";throw new Error((err.error||"IsaiahCloud returned HTTP "+response.status+".")+d+" [HTTP "+response.status+" from "+response.url+"]")}
  if(!response.headers.get("content-type")?.includes("text/event-stream"))return await response.json();
  const reader=response.body.getReader(),decoder=new TextDecoder();let buffer="",answer="",completed={};
  const frame=raw=>{const lines=raw.split(/\r?\n/),event=lines.find(x=>x.startsWith("event:"))?.slice(6).trim()||"",data=lines.filter(x=>x.startsWith("data:")).map(x=>x.slice(5).trim()).join("\n");if(!data)return;let payload;try{payload=JSON.parse(data)}catch{return}
