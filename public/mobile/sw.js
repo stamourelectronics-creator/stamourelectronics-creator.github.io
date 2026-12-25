@@ -1,4 +1,4 @@
-const CACHE = "isaiahai-mobile-v6";
+const CACHE = "isaiahai-mobile-v7";
 const SHELL = [
   "/mobile/",
   "/mobile/manifest.webmanifest",
