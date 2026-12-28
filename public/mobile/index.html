@@ -229,6 +229,7 @@ async function apiStreamRequest(body,onDelta,onPhase,signal){
  if(!API_BASE_URL)throw new Error("IsaiahAI Sparkle gateway is not connected to a live server yet.");
  let account=auth.currentUser;if(!account)account=(await signInAnonymously(auth)).user;
  const idToken=await account.getIdToken();
+ body.mobileProvider=true;
  const taskText=String(body?.message||"");
  const taskModel=String(body?.model||body?.selectedModel||"");
  const connectorRequest=/@(?:gmail|calendar|drive|tasks|contacts|github)\b|\b(?:gmail|google workspace|recent emails|my inbox|my calendar|google drive|my contacts)\b/i.test(taskText);
