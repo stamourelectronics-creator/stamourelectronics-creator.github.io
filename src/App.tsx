@@ -2829,12 +2829,12 @@ CRITICAL MANDATE FOR ISAIAH MAX 6.0:
               {/* Right Side: Circular Info Button (i), Share, or Action Pill */}
               <div className="flex items-center gap-2">
                 <a
-                  href="https://github.com/stamourelectronics-creator/stamourelectronics-creator.github.io/releases/download/isaiahsearch-browser-build-156/IsaiahSearch-Setup-1.4.3-x64.exe"
+                  href="https://github.com/stamourelectronics-creator/isaiahcode-releases/releases/latest/download/IsaiahCode-Setup-x64.exe"
                   target="_blank"
                   rel="noopener noreferrer"
-                  download="IsaiahSearch-Setup-1.4.3-x64.exe"
-                  aria-label="Download IsaiahSearch 1.4.3 Windows installer"
-                  title="Download IsaiahSearch 1.4.3 browser for Windows"
+                  download="IsaiahCode-Setup-x64.exe"
+                  aria-label="Download IsaiahCode PC Edition for Windows"
+                  title="Download IsaiahCode PC Edition for Windows (updates itself)"
                   className="w-9 h-9 rounded-full shadow-sm transition-all border flex items-center justify-center bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border-sky-400/30"
                 >
                   <Download className="w-4 h-4" />
@@ -2908,15 +2908,15 @@ CRITICAL MANDATE FOR ISAIAH MAX 6.0:
 
               <div className="flex items-center gap-3">
                 <a
-                  href="https://github.com/stamourelectronics-creator/stamourelectronics-creator.github.io/releases/download/isaiahsearch-browser-build-156/IsaiahSearch-Setup-1.4.3-x64.exe"
+                  href="https://github.com/stamourelectronics-creator/isaiahcode-releases/releases/latest/download/IsaiahCode-Setup-x64.exe"
                   target="_blank"
                   rel="noopener noreferrer"
-                  download="IsaiahSearch-Setup-1.4.3-x64.exe"
-                  title="Download IsaiahSearch 1.4.3 browser for Windows"
+                  download="IsaiahCode-Setup-x64.exe"
+                  title="Download IsaiahCode PC Edition for Windows (updates itself)"
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-sky-300 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-400/25 transition-all"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>Windows app</span>
+                  <span>IsaiahCode for PC</span>
                 </a>
                 {/* Share Button */}
                 <button
