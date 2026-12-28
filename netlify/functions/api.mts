@@ -786,11 +786,18 @@ const mobileFirebaseJwks = createRemoteJWKSet(new URL('https://www.googleapis.co
 async function authenticateMobileChatRequest(request: Request): Promise<void> {
   const token = (request.headers.get('authorization') || '').match(/^Bearer\s+(.+)$/i)?.[1] || '';
   if (!token) throw new Error('Sign in to IsaiahAI before sending a mobile chat request.');
-  const verified = await jwtVerify(token, mobileFirebaseJwks, {
-    issuer: 'https://securetoken.google.com/' + MOBILE_FIREBASE_PROJECT_ID,
-    audience: MOBILE_FIREBASE_PROJECT_ID,
-    algorithms: ['RS256'],
-  });
+  let verified: any;
+  try {
+    verified = await jwtVerify(token, mobileFirebaseJwks, {
+      issuer: 'https://securetoken.google.com/' + MOBILE_FIREBASE_PROJECT_ID,
+      audience: MOBILE_FIREBASE_PROJECT_ID,
+      algorithms: ['RS256'],
+    });
+  } catch {
+    const error: any = new Error('Your sign-in session expired or could not be verified. Sign in again and retry.');
+    error.status = 401;
+    throw error;
+  }
   if (!String(verified.payload.sub || '')) throw new Error('Your mobile sign-in session could not be verified.');
 }
 
@@ -801,6 +808,11 @@ function relayContentText(value: any): string {
 }
 
 function buildIsaiahCodeRelayMessages(body: AnyRecord, systemInstruction: string): any[] {
+  const attachmentSize = [
+    ...(Array.isArray(body.images) ? body.images : []),
+    ...(Array.isArray(body.files) ? body.files : []),
+  ].reduce((sum: number, item: any) => sum + (typeof item?.data === 'string' ? item.data.length : (typeof item?.text === 'string' ? item.text.length : 0)), 0);
+  if (attachmentSize > 5_200_000) throw new Error('Attachments exceed the 5 MB combined limit. Remove a file or attach smaller files.');
   const messages: any[] = [{ role: 'system', content: systemInstruction }];
   for (const item of Array.isArray(body.history) ? body.history.slice(-18) : []) {
     if (!item || typeof item.content !== 'string' || !item.content.trim()) continue;
@@ -1795,7 +1807,7 @@ export default async function handler(request: Request) {
   } catch (error: any) {
     const internalMessage = String(error?.message || 'Unexpected API error');
     console.error(`[IsaiahAI API] ${path}:`, internalMessage.slice(0, 400));
-    const status = Number((error as any)?.status) || (/not configured|quota|rate limit|429|503|temporarily unable/i.test(internalMessage) ? 503 : 502);
+    const status = Number((error as any)?.status) || (/sign in|session|token|jwt/i.test(internalMessage) ? 401 : /not configured|quota|rate limit|429|503|temporarily unable/i.test(internalMessage) ? 503 : 502);
     const publicMessage = /OPENROUTER|GEMINI_API_KEY|api key|unauthorized|forbidden|upstream|timeout|timed out|quota|rate limit|fetch failed|provider/i.test(internalMessage)
       ? 'IsaiahAI is temporarily unable to complete that request. Please try again in a moment.'
       : internalMessage;
