@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>St. Amour TV Remote</title>
+<meta name="description" content="Control a TinyTV 2 running St. Amour TV from your computer, and play videos and browser tabs on it.">
+<meta name="theme-color" content="#0e1118">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 58 6 32C-4 18 14-2 32 14 50-2 68 18 58 32Z' fill='%23ff5a5f'/%3E%3Cpath d='M37 8 19 35h11l-5 20 20-28H34Z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#0e1118;--card:#181d28;--line:#2a3245;--text:#f7f2e8;--muted:#a3adc0;--accent:#ff5a5f;--gold:#ffc24b;--ok:#5bd98a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--gold)}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:1040px;margin:0 auto;padding:20px}
+header svg{width:36px;height:36px;flex:none}
+h1{font-size:20px;line-height:1.2;margin:0}
+h2{font-size:17px;margin:0 0 4px}
+p{margin:0 0 12px}
+.muted{color:var(--muted);font-size:14px}
+#status{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+#dot{width:10px;height:10px;border-radius:50%;background:#5a6275;flex:none}
+.on #dot{background:var(--ok)}.wait #dot{background:var(--gold)}
+main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;max-width:1040px;margin:0 auto;padding:0 20px 40px;align-items:start}
+section{background:var(--card);border-radius:14px;padding:20px}
+.col{display:grid;gap:16px}
+button,.file{font:inherit;font-weight:600;color:var(--text);background:#2a3245;border:0;border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;touch-action:manipulation}
+button:hover:not(:disabled){background:#36415a}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--accent);color:#240406}
+button.main:hover:not(:disabled){background:#ff7478}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+label{display:block;font-size:14px;color:var(--muted);margin:0 0 4px}
+input[type=text],input[type=url]{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#banner{max-width:1040px;margin:0 auto 16px;padding:0 20px}
+#banner div{background:#33270f;color:#ffe3ad;border-radius:12px;padding:12px 16px}
+#now{font-size:22px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+#pad{display:grid;grid-template-columns:repeat(3,64px);grid-auto-rows:56px;gap:8px;justify-content:center;margin:20px 0}
+#pad button{padding:0;font-size:20px;display:grid;place-items:center}
+#pad svg,.vol svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.vol{display:flex;gap:8px;align-items:center;justify-content:center;margin-bottom:16px}
+.vol button{display:grid;place-items:center;padding:0;width:44px}
+#bars{display:flex;gap:4px;margin:0 6px}
+#bars i{width:10px;height:18px;border-radius:3px;background:#2a3245}
+#bars i.f{background:var(--gold)}
+kbd{font:600 13px/1 ui-monospace,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 6px;white-space:nowrap}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0 0;font-size:14px;color:var(--muted)}
+dt,dd{margin:0}
+#screen{display:block;width:100%;aspect-ratio:210/135;border-radius:26px;background:#05070b;image-rendering:auto;margin-bottom:12px}
+#msg{min-height:24px;font-size:14px;color:var(--muted);margin:12px 0 0}
+#msg.err{color:#ffb3b5}
+details{border-top:1px solid var(--line);padding:12px 0}
+details:last-child{padding-bottom:0}
+summary{cursor:pointer;font-weight:600}
+details ol,details ul{margin:10px 0 0;padding-left:20px;color:var(--muted);font-size:15px}
+li{margin-bottom:6px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}#status{margin-left:0}}
+@media(prefers-reduced-motion:reduce){button:active:not(:disabled){transform:none}}
+</style>
+</head>
+<body>
+<header>
+  <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 58 6 32C-4 18 14-2 32 14 50-2 68 18 58 32Z" fill="#ff5a5f"/><path d="M37 8 19 35h11l-5 20 20-28H34Z" fill="#fff"/></svg>
+  <h1>St. Amour TV Remote</h1>
+  <div id="status" role="status"><span id="dot"></span><span id="stxt">Not connected</span></div>
+  <button id="connect" class="main">Connect the TV</button>
+</header>
+<div id="banner" role="alert" hidden><div></div></div>
+<main>
+  <div class="col">
+    <section aria-label="Remote">
+      <p class="muted" style="margin:0">On the TV</p>
+      <div id="now">Nothing yet</div>
+      <p class="muted" id="hint">Plug the TV into this computer and press Connect.</p>
+      <div id="pad">
+        <button data-k="132" aria-label="Home" title="Home (Esc)"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button>
+        <button data-k="128" aria-label="Up"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+        <button data-k="8" aria-label="Back" title="Back (Backspace)"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 010 10h-2"/></svg></button>
+        <button data-k="130" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <button data-k="13" class="main">OK</button>
+        <button data-k="131" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+        <span></span>
+        <button data-k="129" aria-label="Down"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+        <span></span>
+      </div>
+      <div class="vol">
+        <button id="vdn" aria-label="Volume down"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+        <div id="bars" role="img" aria-label="Volume"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <button id="vup" aria-label="Volume up"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+      </div>
+      <p class="muted" style="margin:0">Your keyboard types on the TV whenever you aren't in a box on this page.</p>
+      <dl>
+        <dt><kbd>WASD</kbd> or <kbd>Arrows</kbd></dt><dd>Move</dd>
+        <dt><kbd>Enter</kbd></dt><dd>OK, get in and out of cars</dd>
+        <dt><kbd>Space</kbd> <kbd>X</kbd> <kbd>P</kbd></dt><dd>Fire, special, pause</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Home</dd>
+      </dl>
+      <p class="muted" id="gp" style="margin:14px 0 0">Game controller: plug it into this computer and press any button.</p>
+    </section>
+  </div>
+  <div class="col">
+    <section aria-label="Play on the TV">
+      <h2>Play on the TV</h2>
+      <p class="muted">Picture and sound go to the TV over the cable.</p>
+      <canvas id="screen" width="210" height="135" role="img" aria-label="What the TV is showing"></canvas>
+      <div class="row">
+        <button id="tab" class="main">Share a tab</button>
+        <button id="file">Play a file</button>
+        <button id="pause" hidden>Pause</button>
+        <button id="stop" hidden>Stop</button>
+        <button id="fit">Show whole picture</button>
+        <input id="fin" type="file" accept="video/*,.mkv,.avi" class="vh" tabindex="-1" aria-label="Video file">
+      </div>
+      <p id="msg" role="status"></p>
+    </section>
+    <section>
+      <h2>Streams</h2>
+      <p class="muted">Play a video from a web address, or save it to the Streams list on the TV.</p>
+      <form id="add">
+        <label for="name">Name</label><input id="name" type="text" maxlength="29" autocomplete="off">
+        <label for="url">Address of the video</label><input id="url" type="url" maxlength="139" placeholder="https://" autocomplete="off">
+        <div class="row"><button type="button" id="purl">Play now</button><button type="submit" id="save">Save to the TV</button></div>
+      </form>
+      <p id="smsg" class="muted" role="status" style="margin:12px 0 0;min-height:21px"></p>
+    </section>
+    <section>
+      <h2>Help</h2>
+      <details><summary>Watch YouTube on the TV</summary><ol>
+        <li>Open YouTube in another tab and start a video.</li>
+        <li>Come back here and press <b>Share a tab</b>.</li>
+        <li>Pick the YouTube tab, turn on <b>Also share tab audio</b>, then press Share.</li>
+        <li>Make the video full screen inside its tab for the biggest picture. Keep that tab open while you watch.</li>
+      </ol><p class="muted" style="margin:10px 0 0">Services with copy protection, such as YouTube TV and Tubi, may show a black picture. That is their choice and this page can't change it.</p></details>
+      <details><summary>The TV won't connect</summary><ul>
+        <li>Use Chrome or Edge on a computer. Other browsers can't talk to USB devices.</li>
+        <li>The TV needs St. Amour TV 1.1.0 or newer. Settings, About on the TV shows the version.</li>
+        <li>Use a USB-C cable that carries data. Many only charge.</li>
+        <li>If the TV is showing its USB drive screen, press Connect. It switches to the menu, and you may have to press Connect once more.</li>
+        <li>Finish copying files to the TV before you connect.</li>
+        <li>Close other pages or programs that use the TV, such as tinytv.us.</li>
+      </ul></details>
+      <details><summary>Game controller buttons</summary><ul>
+        <li>Stick or D-pad: move</li><li>A or Cross: OK</li><li>X or Square, and the right trigger: fire</li><li>Y or Triangle: special</li><li>B or Circle: back</li><li>Start: pause. Select: home</li><li>Shoulder buttons: volume</li>
+      </ul></details>
+    </section>
+  </div>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id), sleep = ms => new Promise(r => setTimeout(r, ms)), now = () => performance.now();
+const W = 210, H = 135, RATE = 16000, FPS = 24, MAGIC = 0xA5;
+const ST_END = 0, ST_PLAYING = 1, ST_ERROR = 2;
+
+/* ---------- a worker: its timer keeps running when this page is behind another tab, and it makes the JPEG frames ---------- */
+const workerCode = `
+let cv = new OffscreenCanvas(${W}, ${H}), g = cv.getContext("2d", { alpha: false }), fill = true, q = 0.8, busy = false, reader = null, next = 0;
+setInterval(() => postMessage({ tick: 1 }), 8);
+async function draw(f, t) {
+  if (busy) { f.close(); return; } busy = true;
+  try {
+    const w = f.displayWidth, h = f.displayHeight, s = fill ? Math.max(${W} / w, ${H} / h) : Math.min(${W} / w, ${H} / h), a = w * s, b = h * s;
+    g.imageSmoothingQuality = "high"; g.fillStyle = "#000"; g.fillRect(0, 0, ${W}, ${H}); g.drawImage(f, (${W} - a) / 2, (${H} - b) / 2, a, b); f.close();
+    for (;;) { const buf = await (await cv.convertToBlob({ type: "image/jpeg", quality: q })).arrayBuffer(); if (buf.byteLength > 19000 && q > 0.3) { q -= 0.1; continue; } if (buf.byteLength < 11000 && q < 0.8) q += 0.02; postMessage({ jpg: buf, t }, [buf]); break; }
+  } catch (e) { try { f.close(); } catch (_) {} } busy = false;
+}
+onmessage = async e => {
+  const m = e.data;
+  if ("fill" in m) fill = m.fill;
+  if (m.frame) draw(m.frame, m.t);
+  if (m.halt && reader) { reader.cancel().catch(() => {}); reader = null; }
+  if (m.stream) { const r = reader = m.stream.getReader(); next = 0; for (;;) { const { done, value } = await r.read().catch(() => ({ done: true })); if (done) break; const t = performance.now(); if (reader !== r || t < next) { value.close(); continue; } next = Math.max(next + ${1000 / FPS}, t - 20); draw(value, performance.timeOrigin + t); } }
+};`;
+const worker = new Worker(URL.createObjectURL(new Blob([workerCode], { type: "text/javascript" })));
+const tickers = new Set(), abs = () => performance.timeOrigin + now();
+worker.onmessage = e => { if (e.data.tick) for (const f of tickers) f(); else if (cast) cast.frames.push({ jpg: new Uint8Array(e.data.jpg), t: e.data.t }); };
+
+/* ---------- link to the TV (same messages as the T-Deck: os_link.h) ---------- */
+let port = null, writer = null, reader = null, linked = false, wantPort = false, openT = 0, lastRx = 0, lostT = 0, level = 0, volume = 3, title = "";
+let outq = [], pending = 0, pumping = false; const inbox = new Set();
+function send(type, data, first) {
+  if (!writer) return false; const n = data ? data.length : 0, p = new Uint8Array(n + 4);
+  p[0] = MAGIC; p[1] = type.charCodeAt(0); p[2] = n & 255; p[3] = n >> 8; if (n) p.set(data, 4);
+  if (first) outq.unshift(p); else outq.push(p); pending += p.length; pump(); return true;
+}
+async function pump() {
+  if (pumping) return; pumping = true;
+  try { while (outq.length && writer) { let n = 0, k = 0; while (k < outq.length && (k === 0 || n + outq[k].length < 16384)) n += outq[k++].length; const b = new Uint8Array(n); let o = 0; for (const p of outq.splice(0, k)) { b.set(p, o); o += p.length; } await writer.write(b); pending -= n; } }
+  catch (e) { drop(); } pumping = false;
+}
+const enc = new TextEncoder(), dec = new TextDecoder(), ascii = s => enc.encode(s.normalize("NFKD").replace(/[^\x20-\x7e]/g, ""));
+function hello() { const b = new DataView(new ArrayBuffer(11)); b.setBigInt64(0, BigInt(Date.now()), true); b.setInt16(8, -new Date().getTimezoneOffset(), true); b.setUint8(10, 1); send("H", new Uint8Array(b.buffer), true); }
+async function open(p) {
+  if (port) return; port = p; openT = now(); lastRx = 0; linked = false;
+  try { await p.open({ baudRate: 115200, bufferSize: 65536 }); await p.setSignals({ dataTerminalReady: true }).catch(() => {}); }
+  catch (e) { port = null; if (e.name !== "InvalidStateError") say("Another page or program is using the TV. Close it and press Connect again."); ui(); return; }
+  writer = p.writable.getWriter(); outq = []; pending = 0; pumping = false; ui(); hello(); read(p);
+}
+async function read(p) {
+  const r = reader = p.readable.getReader(); let buf = new Uint8Array(0);
+  try {
+    for (;;) {
+      const { value, done } = await r.read(); if (done) break;
+      const b = new Uint8Array(buf.length + value.length); b.set(buf); b.set(value, buf.length); let i = 0;
+      while (i + 4 <= b.length) { if (b[i] !== MAGIC || !"TIPX".includes(String.fromCharCode(b[i + 1]))) { i++; continue; } const n = b[i + 2] | b[i + 3] << 8; if (n > 300) { i++; continue; } if (i + 4 + n > b.length) break; got(String.fromCharCode(b[i + 1]), b.slice(i + 4, i + 4 + n)); i += 4 + n; }
+      buf = b.slice(i);
+    }
+  } catch (e) {}
+  if (port === p) drop();
+}
+function drop() { // the TV restarted or was unplugged
+  if (!port) return; const p = port; port = writer = null; linked = false; lostT = now(); outq = []; pending = 0; held.clear();
+  if (cast && cast.on) stopCast(false); (async () => { try { if (reader) { await reader.cancel().catch(() => {}); reader.releaseLock(); } } catch (e) {} await p.close().catch(() => {}); })(); ui();
+}
+function got(t, d) {
+  lastRx = now(); if (!linked) { linked = true; banner(); ui(); }
+  if (t === "T") { level = d[0] | d[1] << 8; if (cast) cast.levelT = now(); if (d[2] !== volume) { volume = d[2]; ui(); } }
+  else if (t === "I") { const z = d.indexOf(0); title = dec.decode(z < 0 ? d : d.slice(0, z)); $("now").textContent = title || "Starting"; $("hint").textContent = z < 0 ? "" : dec.decode(d.slice(z + 1)).replace("Trackball moves, click or Enter opens", "Arrow keys move, Enter opens"); }
+  for (const f of [...inbox]) f(t, d);
+  if (t === "P") { const u = dec.decode(d); if (u !== "cast:" ) fromTv(u); }
+  if (t === "X" && cast && cast.on) stopCast(false);
+}
+function waitFor(type, ms) { return new Promise(r => { const f = (t, d) => { if (t === type) { end(d); } }, end = v => { inbox.delete(f); clearTimeout(k); r(v); }, k = setTimeout(end, ms, null); inbox.add(f); }); }
+async function grab() { // reopen a TV this page already has permission for
+  if (port || !wantPort) return; const l = await navigator.serial.getPorts(); const p = l.find(x => x.connected !== false); if (p && !port) open(p);
+}
+let tHello = 0, tGrab = 0;
+tickers.add(() => {
+  const t = now(); if (port && writer && t - tHello > (cast ? 250 : 400)) { tHello = t; hello(); }
+  if (port && linked && t - lastRx > 5000) { linked = false; ui(); }
+  if (port && !linked && openT && t - openT > 6000) { openT = 0; say("The TV isn't answering. Check that it's turned on and has St. Amour TV 1.1.0 or newer."); }
+  if (!port && wantPort && t - tGrab > 700) { tGrab = t; grab(); if (lostT && t - lostT > 7000) { lostT = 0; wantPort = false; say("The TV restarted or was unplugged. Press Connect to carry on."); ui(); } }
+});
+
+/* ---------- page state ---------- */
+function banner(s) { $("banner").hidden = !s; $("banner").firstElementChild.textContent = s || ""; } const say = banner;
+function msg(s, bad) { $("msg").textContent = s || ""; $("msg").className = bad ? "err" : ""; }
+function ui() {
+  document.body.className = linked ? "on" : port || wantPort ? "wait" : ""; $("stxt").textContent = linked ? "TV connected" : port ? "Waiting for the TV" : wantPort ? "Reconnecting" : "Not connected"; $("connect").hidden = !!port;
+  if (!linked && !port && !wantPort) { $("now").textContent = "Nothing yet"; $("hint").textContent = "Plug the TV into this computer and press Connect."; }
+  document.querySelectorAll("#pad button,#vdn,#vup,#tab,#file,#purl,#save").forEach(b => b.disabled = !linked);
+  $("bars").querySelectorAll("i").forEach((b, i) => b.className = i < volume ? "f" : ""); $("bars").setAttribute("aria-label", "Volume " + volume + " of 6");
+  $("stop").hidden = !cast; $("pause").hidden = !(cast && cast.on && cast.pause); if (cast && cast.pause) $("pause").textContent = cast.paused ? "Play" : "Pause";
+}
+$("connect").onclick = async () => {
+  banner(); try { const known = (await navigator.serial.getPorts()).find(x => x.connected !== false); wantPort = true; lostT = 0; if (known) { await open(known); if (port) return; } await open(await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x2E8A }] })); }
+  catch (e) { wantPort = false; if (e.name === "NotFoundError") banner("No TV was picked. Plug it in with a data cable, turn it on, then press Connect."); } ui();
+};
+
+/* ---------- remote, keyboard and game controller ---------- */
+const key = k => send("K", [k]), held = new Set();
+function down(k) { if (!held.has(k)) { held.add(k); send("D", [k]); } } function up(k) { if (held.delete(k)) send("U", [k]); }
+const letGo = () => { for (const k of [...held]) up(k); };
+document.querySelectorAll("#pad button").forEach(b => { b.onclick = () => key(+b.dataset.k); });
+document.addEventListener("click", e => { const b = e.target.closest("button"); if (b && e.detail) b.blur(); }); // so Space and Enter go to the TV after a mouse click
+function vol(d) { volume = Math.max(0, Math.min(6, volume + d)); send("V", [volume]); ui(); }
+$("vdn").onclick = () => vol(-1); $("vup").onclick = () => vol(1);
+const KEYS = { Enter: 13, Backspace: 8, ArrowUp: 128, ArrowDown: 129, ArrowLeft: 130, ArrowRight: 131, Escape: 132 };
+const code = e => KEYS[e.key] || (e.key.length === 1 && e.key >= " " && e.key <= "~" ? e.key.charCodeAt(0) : 0);
+const mine = e => { const t = e.target; return !linked || t.closest && (t.closest("input") || (t.closest("button,summary,a") && (e.key === "Enter" || e.key === " "))); };
+const byKey = {};
+addEventListener("keydown", e => { if (e.ctrlKey || e.metaKey || e.altKey || mine(e)) return; const k = code(e); if (!k) return; e.preventDefault(); if (e.repeat) { if (k === 8) key(8); return; } if (k === 132 || k === 8) key(k); else { byKey[e.code] = k; down(k); } });
+addEventListener("keyup", e => { const k = byKey[e.code]; if (k) { delete byKey[e.code]; up(k); } });
+addEventListener("blur", letGo); document.addEventListener("visibilitychange", () => { if (document.hidden) letGo(); });
+const PAD = { 0: 13, 1: 8, 2: 32, 3: 120, 6: 32, 7: 32, 8: 132, 9: 112, 12: 128, 13: 129, 14: 130, 15: 131 }; let padWas = {};
+function pads() {
+  const g = [...navigator.getGamepads()].find(p => p && p.connected); if (!g) { if (padWas.id) { padWas = {}; letGo(); $("gp").textContent = "Game controller unplugged."; } return; }
+  if (padWas.id !== g.id) { padWas = { id: g.id }; $("gp").textContent = "Game controller ready: " + g.id.replace(/\s*\(.*$/, ""); } if (!linked || document.hidden) return;
+  const w = {}; for (const i in PAD) if (g.buttons[i] && g.buttons[i].pressed) w[PAD[i]] = 1; const x = g.axes[0] || 0, y = g.axes[1] || 0, D = 0.5; if (x > D) w[131] = 1; if (x < -D) w[130] = 1; if (y > D) w[129] = 1; if (y < -D) w[128] = 1;
+  for (const k in w) if (!padWas["k" + k]) { padWas["k" + k] = 1; if (k == 8 || k == 132) key(+k); else down(+k); } for (const k of Object.keys(padWas)) if (k[0] === "k" && !w[k.slice(1)]) { delete padWas[k]; up(+k.slice(1)); }
+  for (const [i, d] of [[4, -1], [5, 1]]) { const p = g.buttons[i] && g.buttons[i].pressed; if (p && !padWas["v" + i]) vol(d); padWas["v" + i] = p; }
+}
+tickers.add(pads);
+
+/* ---------- playing on the TV ---------- */
+let cast = null, fill = localStorage.getItem("fit") !== "1", actx = null; const pctx = $("screen").getContext("2d");
+function state(s, rate, text) { const t = ascii((text || "").slice(0, 58)), b = new Uint8Array(3 + t.length); b[0] = s; b[1] = rate; b[2] = rate >> 8; b.set(t, 3); send("S", b); }
+async function preview(jpg) { if (document.hidden) return; try { const b = await createImageBitmap(new Blob([jpg], { type: "image/jpeg" })); pctx.fillStyle = "#000"; pctx.fillRect(0, 0, W, H); pctx.drawImage(b, (W - b.width) / 2, (H - b.height) / 2); b.close(); } catch (e) {} }
+function showFit() { $("fit").textContent = fill ? "Show whole picture" : "Fill the screen"; worker.postMessage({ fill }); }
+$("fit").onclick = () => { fill = !fill; localStorage.setItem("fit", fill ? "0" : "1"); showFit(); };
+async function audio() {
+  if (!actx) { actx = new AudioContext({ sampleRate: RATE, latencyHint: "interactive" });
+    await actx.audioWorklet.addModule(URL.createObjectURL(new Blob([`registerProcessor("tv", class extends AudioWorkletProcessor { constructor() { super(); this.b = new Uint8Array(512); this.n = 0; }
+      process(i) { const c = i[0] || [], L = c[0], R = c[1] || L; for (let k = 0; k < 128; k++) { const s = L ? (L[k] + R[k]) / 2 : 0; this.b[this.n++] = Math.max(0, Math.min(255, Math.round(128 + s * 127))); if (this.n === 512) { this.port.postMessage(this.b.slice()); this.n = 0; } } return true; } });`], { type: "text/javascript" }))); }
+  await actx.resume(); return actx;
+}
+async function askTv(name, c) { // get the TV out of whatever it is doing and ready to show us
+  const b = ascii(name).slice(0, 38); for (let i = 0; i < 14 && cast === c; i++) { if (linked) { const w = waitFor("P", 1200); send("C", b); const d = await w; if (d && dec.decode(d) === "cast:") return true; } else await sleep(500); } return false;
+}
+function stopCast(tell, text, bad) { // tell: let the TV know
+  const c = cast; if (!c) return; cast = null; c.on = false; for (const f of c.off) try { f(); } catch (e) {} if (tell) state(bad ? ST_ERROR : ST_END, RATE, bad ? text : ""); worker.postMessage({ halt: 1 }); pctx.clearRect(0, 0, W, H); msg(text || "", bad); ui();
+}
+async function begin(name, viaTv) { // returns the new cast, once the TV is ready
+  if (cast) { stopCast(true); await waitFor("X", 700); } const c = cast = { on: false, off: [], frames: [], paused: false }; msg("Starting on the TV"); ui();
+  if (!viaTv && !await askTv(name, c)) { if (cast === c) stopCast(false, "The TV didn't start. Check that it's on and has St. Amour TV 1.1.0 or newer.", true); return null; } return cast === c ? c : null;
+}
+// Live sources: an <audio/video> element or a shared tab. node is a Web Audio source, or null when there is no sound.
+async function live(c, node, name) {
+  const a = await audio(); if (cast !== c) return; const w = new AudioWorkletNode(a, "tv", { numberOfInputs: 1, numberOfOutputs: 1 }), mute = a.createGain(), idle = a.createConstantSource(); mute.gain.value = 0; idle.offset.value = 0; idle.connect(w); idle.start(); w.connect(mute).connect(a.destination); if (node) node.connect(w);
+  c.off.push(() => { w.port.onmessage = null; try { node && node.disconnect(); } catch (e) {} idle.stop(); idle.disconnect(); w.disconnect(); mute.disconnect(); });
+  state(ST_PLAYING, RATE); send("A", new Uint8Array(2600).fill(128)); level = 2600; c.on = true; c.lead = 150; let skip = 0; msg("Playing " + name); ui();
+  w.port.onmessage = e => { if (cast !== c) return; let d = e.data; // nudge the speed a little so the TV always has about 0.16 s of sound waiting
+    if (level > 5000) { if (++skip % 3 === 0) return; } const n = level < 1900 ? 10 : level > 3300 ? -10 : 0; if (n) { const o = new Uint8Array(512 + n); for (let i = 0; i < o.length; i++) o[i] = d[Math.min(511, Math.floor(i * 512 / o.length))]; d = o; } send("A", d); };
+  const t = () => { const due = abs() - Math.max(60, Math.min(260, level / RATE * 1000 - 20)); let f = null; while (c.frames.length && c.frames[0].t <= due) f = c.frames.shift(); if (f && pending < 30000) { send("F", f.jpg); preview(f.jpg); } }; tickers.add(t); c.off.push(() => tickers.delete(t));
+}
+async function shareTab() {
+  let s; try { s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 }, width: { ideal: 960 } }, audio: { suppressLocalAudioPlayback: true, echoCancellation: false, noiseSuppression: false, autoGainControl: false }, selfBrowserSurface: "exclude", systemAudio: "include" }); } catch (e) { if (e.name !== "NotAllowedError") msg("This browser couldn't share a tab.", true); return; }
+  const kill = () => s.getTracks().forEach(t => t.stop()); const c = await begin("Your computer"); if (!c) { kill(); return; } c.off.push(kill); const v = s.getVideoTracks()[0], au = s.getAudioTracks().length; v.onended = () => { if (cast === c) stopCast(true, "Sharing stopped."); };
+  const p = new MediaStreamTrackProcessor({ track: v, maxBufferSize: 2 }); worker.postMessage({ fill, stream: p.readable }, [p.readable]); const a = await audio(); await live(c, au ? a.createMediaStreamSource(new MediaStream(s.getAudioTracks())) : null, au ? "your tab" : "your screen without sound. To get sound, share a tab and turn on tab audio");
+}
+async function playElement(src, name, viaTv, cors) {
+  const v = document.createElement("video"); v.playsInline = true; if (cors) v.crossOrigin = "anonymous"; v.src = src; const ready = new Promise((r, x) => { v.oncanplay = r; v.onerror = () => x(new Error()); setTimeout(() => x(new Error()), 20000); });
+  const c = await begin(name, viaTv); if (!c) return; c.off.push(() => { v.pause(); v.removeAttribute("src"); v.load(); });
+  try { await ready; } catch (e) { if (cast === c) stopCast(true, cors ? "That address can't be played from a web page." : "This browser can't play that file. Try an MP4 or WebM.", true); return; }
+  const a = await audio(); if (cast !== c) return; await live(c, a.createMediaElementSource(v), name); if (cast !== c) return;
+  let next = 0; const t = () => { const n = now(); if (v.paused || v.readyState < 2 || n < next || !v.videoWidth) return; next = Math.max(next + 1000 / FPS, n - 20); try { const f = new VideoFrame(v); worker.postMessage({ frame: f, t: abs() }, [f]); } catch (e) {} }; tickers.add(t); c.off.push(() => tickers.delete(t));
+  c.pause = () => { if (v.paused) { v.play(); c.paused = false; } else { v.pause(); c.paused = true; } ui(); }; v.onended = async () => { await sleep(300); if (cast === c) stopCast(true, "Finished."); }; await v.play().catch(() => { c.paused = true; msg("Press Play to start."); }); ui();
+}
+// TinyTV .avi files go to the TV as they are, the same way the T-Deck sends them.
+async function playAvi(resp, name, viaTv) {
+  const c = await begin(name, viaTv); if (!c) return; const rd = resp.body.getReader(); let parts = [], have = 0, done = false; c.off.push(() => rd.cancel().catch(() => {}));
+  const take = async n => { while (have < n && !done) { const r = await rd.read().catch(() => ({ done: true })); if (r.done) done = true; else { parts.push(r.value); have += r.value.length; } } if (have < n) return null; const o = new Uint8Array(n); let k = 0; while (k < n) { const p = parts[0], m = Math.min(p.length, n - k); o.set(p.subarray(0, m), k); k += m; if (m === p.length) parts.shift(); else parts[0] = p.subarray(m); } have -= n; return o; };
+  const cc = (b, i) => String.fromCharCode(b[i], b[i + 1], b[i + 2], b[i + 3]), le = (b, i) => (b[i] | b[i + 1] << 8 | b[i + 2] << 16 | b[i + 3] << 24) >>> 0;
+  const V = [], A = []; let us = 41667, fr = 0, rate = 0, ch = 1, bits = 8, sm = 0, movi = false, aud = false, loaded = false, out = 0;
+  (async () => {
+    const h = await take(12); if (!h || cc(h, 0) !== "RIFF" || cc(h, 8) !== "AVI ") { if (cast === c) stopCast(true, "That isn't a TinyTV .avi file.", true); return; }
+    for (;;) { const k = await take(8); if (!k || cast !== c) break; const id = cc(k, 0), n = le(k, 4); if (id === "LIST" || id === "RIFF") { const t = await take(4); if (!t) break; if (cc(t, 0) === "movi") movi = true; continue; } if (n > 3e7) break; const b = await take(n + (n & 1)); if (!b) break;
+      if (!movi) { if (id === "avih") { const v = le(b, 0); if (v > 8000 && v < 1e6) us = v; } if (id === "strh") aud = cc(b, 0) === "auds"; if (id === "strf" && aud) { ch = b[2] | b[3] << 8; rate = le(b, 4); bits = b[14] | b[15] << 8; if ((b[0] | b[1] << 8) !== 1 || (bits !== 8 && bits !== 16) || ch < 1 || ch > 2 || rate < 4000 || rate > 48000) rate = 0; } else if (id === "strf" && cc(b, 16) !== "MJPG") { if (cast === c) stopCast(true, "The .avi must be Motion JPEG. The README has the command.", true); return; } continue; }
+      if (id[2] === "d") { if (n && n <= 20400) V.push({ ms: fr * us / 1000, d: b.subarray(0, n) }); fr++; }
+      else if (id[2] === "w" && rate) { const st = rate > 22050 ? 2 : 1, f = ch * bits / 8, m = Math.floor(n / f / st), o = new Uint8Array(m), dv = new DataView(b.buffer, b.byteOffset); for (let i = 0; i < m; i++) { const p = i * st * f; let s; if (bits === 8) s = ch === 2 ? (b[p] + b[p + 1]) >> 1 : b[p]; else { s = dv.getInt16(p, true); if (ch === 2) s = (s + dv.getInt16(p + 2, true)) / 2; s = (s >> 8) + 128; } o[i] = s; } for (let i = 0; i < m; i += 512) A.push({ ms: (sm + i) * 1000 * st / rate, d: o.subarray(i, i + 512) }); sm += m; }
+      while (cast === c && V.length > 240) await sleep(50); }
+    loaded = true; if (!movi && cast === c) stopCast(true, "The video stopped before it started.", true);
+  })();
+  while (cast === c && !loaded && V.length < 36) await sleep(30); if (cast !== c) return; out = rate > 22050 ? rate / 2 : rate || 10000; state(ST_PLAYING, out); c.on = true; msg("Playing " + name); ui();
+  let base = now(), dry = 0, lead = Math.min(300, 4e6 / out), adj = now(), hold = 0; c.pause = () => { c.paused = !c.paused; if (c.paused) hold = now(); else base += now() - hold; ui(); }; ui();
+  const t = () => { if (cast !== c || c.paused) return; if (!V.length && !A.length) { if (loaded) { if (!dry) dry = now(); if (now() - dry > 400) stopCast(true, "Finished."); } else if (!dry) dry = now(); return; } if (dry) { base += now() - dry; dry = 0; } const n = now() - base;
+    while (A.length && A[0].ms <= n + lead) send("A", A.shift().d); let f = null; while (V.length && V[0].ms <= n) f = V.shift(); if (f && pending < 30000) { send("F", f.d); preview(f.d); }
+    if (now() - adj > 900) { adj = now(); if (level < out / 8 && lead < 500) lead += 25; else if (level > 4500 && lead > 100) lead -= 25; } }; tickers.add(t); c.off.push(() => tickers.delete(t));
+}
+async function playUrl(u, name, viaTv) {
+  let bad = ""; try { const x = new URL(u); if (x.protocol !== "https:" && x.hostname !== "localhost" && x.hostname !== "127.0.0.1") bad = "The address must start with https."; } catch (e) { bad = "Type the full address, starting with https."; }
+  if (!bad && /\.avi($|\?)/i.test(u)) { try { const r = await fetch(u); if (r.ok) return playAvi(r, name, viaTv); bad = "The website said " + r.status + "."; } catch (e) { bad = "That website blocks other pages from playing it."; } }
+  if (bad) { if (viaTv) state(ST_ERROR, RATE, bad); msg(bad, true); return; } return playElement(u, name, viaTv, true);
+}
+function fromTv(u) { playUrl(u, title || "a stream", true); }
+$("tab").onclick = shareTab; $("file").onclick = () => $("fin").click();
+$("fin").onchange = () => { const f = $("fin").files[0]; $("fin").value = ""; if (!f) return; const n = f.name.replace(/\.[^.]+$/, ""); if (/\.avi$/i.test(f.name)) playAvi(new Response(f), n); else { const u = URL.createObjectURL(f); playElement(u, n); } };
+$("stop").onclick = () => stopCast(true, "Stopped."); $("pause").onclick = () => cast && cast.pause && cast.pause();
+$("purl").onclick = () => playUrl($("url").value.trim(), $("name").value.trim() || "Your video");
+$("add").onsubmit = e => { e.preventDefault(); const n = ascii($("name").value.replace(/\|/g, " ").trim()), u = $("url").value.trim(); if (!n.length || !/^https?:\/\/\S+\.\S+/.test(u)) { $("smsg").textContent = "Type a name and the full address first."; return; } send("N", enc.encode(dec.decode(n) + " | " + u)); $("smsg").textContent = "Saved. Open Streams on the TV." + (/\.avi($|\?)/i.test(u) ? "" : " It plays with this page only, because the T-Deck needs .avi files."); $("name").value = $("url").value = ""; };
+
+showFit(); ui();
+if (!("serial" in navigator)) { $("connect").disabled = true; banner(/Mobi|Android|iPhone|iPad/.test(navigator.userAgent) ? "Open this page on a computer, in Chrome or Edge. Phones can't talk to the TV." : "This browser can't talk to USB devices. Open this page in Chrome or Edge on a computer."); }
+else { navigator.serial.addEventListener("connect", () => { if (wantPort) grab(); }); navigator.serial.addEventListener("disconnect", e => { if (e.target === port) drop(); }); }
+</script>
+</body>
+</html>
