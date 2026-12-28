@@ -1,4 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
+import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { lookup } from 'node:dns/promises';
 import net from 'node:net';
 
@@ -778,6 +779,160 @@ function isIsaiahFlashRetired(timeZone = 'America/Toronto'): boolean {
   }
 }
 
+
+const MOBILE_FIREBASE_PROJECT_ID = 'isaiahsi';
+const mobileFirebaseJwks = createRemoteJWKSet(new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'));
+
+async function authenticateMobileChatRequest(request: Request): Promise<void> {
+  const token = (request.headers.get('authorization') || '').match(/^Bearer\s+(.+)$/i)?.[1] || '';
+  if (!token) throw new Error('Sign in to IsaiahAI before sending a mobile chat request.');
+  let verified: any;
+  try {
+    verified = await jwtVerify(token, mobileFirebaseJwks, {
+      issuer: 'https://securetoken.google.com/' + MOBILE_FIREBASE_PROJECT_ID,
+      audience: MOBILE_FIREBASE_PROJECT_ID,
+      algorithms: ['RS256'],
+    });
+  } catch {
+    const error: any = new Error('Your sign-in session expired or could not be verified. Sign in again and retry.');
+    error.status = 401;
+    throw error;
+  }
+  if (!String(verified.payload.sub || '')) throw new Error('Your mobile sign-in session could not be verified.');
+}
+
+function relayContentText(value: any): string {
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value)) return value.map((part: any) => typeof part?.text === 'string' ? part.text : '').join('');
+  return '';
+}
+
+function buildIsaiahCodeRelayMessages(body: AnyRecord, systemInstruction: string): any[] {
+  const attachmentSize = [
+    ...(Array.isArray(body.images) ? body.images : []),
+    ...(Array.isArray(body.files) ? body.files : []),
+  ].reduce((sum: number, item: any) => sum + (typeof item?.data === 'string' ? item.data.length : (typeof item?.text === 'string' ? item.text.length : 0)), 0);
+  if (attachmentSize > 5_200_000) throw new Error('Attachments exceed the 5 MB combined limit. Remove a file or attach smaller files.');
+  const messages: any[] = [{ role: 'system', content: systemInstruction }];
+  for (const item of Array.isArray(body.history) ? body.history.slice(-18) : []) {
+    if (!item || typeof item.content !== 'string' || !item.content.trim()) continue;
+    messages.push({
+      role: item.role === 'assistant' || item.role === 'model' ? 'assistant' : 'user',
+      content: item.content.slice(-24000),
+    });
+  }
+  const content: any[] = [{ type: 'text', text: String(body.message || '') }];
+  for (const item of Array.isArray(body.images) ? body.images.slice(0, 4) : []) {
+    const data = typeof item?.data === 'string' ? item.data : '';
+    if (!data) continue;
+    const imageUrl = data.startsWith('data:') ? data : 'data:' + String(item.mimeType || 'image/jpeg') + ';base64,' + data;
+    content.push({ type: 'image_url', image_url: { url: imageUrl } });
+  }
+  for (const file of Array.isArray(body.files) ? body.files.slice(0, 6) : []) {
+    if (file?.kind === 'pdf' || (typeof file?.data === 'string' && file.data)) {
+      throw new Error('The new mobile AI connection supports text/code files and image understanding. PDF attachments are not supported by this relay yet.');
+    }
+    if (typeof file?.text === 'string' && file.text.trim()) {
+      content.push({ type: 'text', text: 'Attached file: ' + String(file.name || 'attachment').slice(0, 140) + '\n' + file.text.slice(0, 220000) });
+    }
+  }
+  messages.push({ role: 'user', content: content.length > 1 ? content : String(body.message || '') });
+  return messages;
+}
+
+async function callIsaiahCodeRelay(
+  body: AnyRecord,
+  systemInstruction: string,
+  onDelta?: (delta: string) => void,
+): Promise<AnyRecord> {
+  const baseUrl = env('ISAIAHCODE_RELAY_BASE_URL').replace(/\/+$/, '');
+  const relayHeader = env('ISAIAHCODE_RELAY_HEADER_VALUE');
+  if (!baseUrl || !relayHeader) {
+    throw new Error('The new mobile AI connection is not configured yet. Add ISAIAHCODE_RELAY_BASE_URL and ISAIAHCODE_RELAY_HEADER_VALUE to the IsaiahCloud Netlify environment.');
+  }
+  const messages = buildIsaiahCodeRelayMessages(body, systemInstruction);
+  const models = ['nvidia/nemotron-3.5-super-vl-120b-a12b', 'nvidia/nemotron-3.5-lightning-30b-a3b'];
+  let lastError: any = null;
+  for (let modelIndex = 0; modelIndex < models.length; modelIndex++) {
+    const model = models[modelIndex];
+    let response: Response | null = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      response = await fetch(baseUrl + '/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-isaiahcode': relayHeader,
+          Accept: onDelta ? 'text/event-stream' : 'application/json',
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.2,
+          max_tokens: 2048,
+          messages,
+          stream: Boolean(onDelta),
+        }),
+        signal: AbortSignal.timeout(onDelta ? 120000 : 45000),
+      });
+      if ((response.status === 429 || response.status === 503) && attempt === 0) {
+        await new Promise(resolve => setTimeout(resolve, 800));
+        continue;
+      }
+      break;
+    }
+    if (!response) throw new Error('The new mobile AI relay did not return a response.');
+    if ((response.status === 404 || response.status === 410) && modelIndex === 0) {
+      lastError = new Error('The primary relay model is unavailable; trying the configured backup.');
+      continue;
+    }
+    if (!response.ok) {
+      const detail = (await response.text().catch(() => '')).slice(0, 500);
+      throw new Error('The new mobile AI relay returned HTTP ' + response.status + (detail ? ': ' + detail : '.'));
+    }
+    if (!onDelta) {
+      const payload: any = await response.json().catch(() => ({}));
+      const content = relayContentText(payload?.choices?.[0]?.message?.content).trim();
+      if (!content) throw new Error('The new mobile AI relay returned an empty response.');
+      return { content, provider: 'IsaiahCode Relay', model: String(payload?.model || model) };
+    }
+    if (!response.body) throw new Error('The new mobile AI relay did not open a response stream.');
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let answer = '';
+    const consume = (raw: string) => {
+      for (const line of raw.split(/\r?\n/)) {
+        if (!line.startsWith('data:')) continue;
+        const data = line.slice(5).trim();
+        if (!data || data === '[DONE]') continue;
+        let event: any;
+        try { event = JSON.parse(data); } catch { continue; }
+        const delta = relayContentText(event?.choices?.[0]?.delta?.content);
+        if (delta) {
+          answer += delta;
+          onDelta(delta);
+        }
+      }
+    };
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      buffer += decoder.decode(part.value, { stream: true });
+      let boundary: number;
+      while ((boundary = buffer.search(/\r?\n\r?\n/)) >= 0) {
+        const frame = buffer.slice(0, boundary);
+        const separator = buffer.slice(boundary).match(/^\r?\n\r?\n/)?.[0] || '\n\n';
+        consume(frame);
+        buffer = buffer.slice(boundary + separator.length);
+      }
+    }
+    buffer += decoder.decode();
+    if (buffer.trim()) consume(buffer);
+    if (!answer.trim()) throw new Error('The new mobile AI relay finished without returning any text.');
+    return { content: answer.trim(), provider: 'IsaiahCode Relay', model };
+  }
+  throw lastError || new Error('The new mobile AI relay could not find an available model.');
+}
+
 export 
 function streamSseEvent(controller: ReadableStreamDefaultController<Uint8Array>, encoder: TextEncoder, event: string, payload: AnyRecord) {
   controller.enqueue(encoder.encode("event: " + event + "\ndata: " + JSON.stringify(payload) + "\n\n"));
@@ -792,6 +947,25 @@ async function handleChatStream(body: AnyRecord): Promise<Response> {
         let answer = '';
         try {
           streamSseEvent(controller, encoder, 'status', { status: 'thinking' });
+          if (body.mobileProvider === true) {
+            const activeSystem = String(body.systemInstruction || personaFor(body, activeModel)) +
+              '\n\nRESPONSE QUALITY: Be accurate, useful, and appropriately detailed. Never invent facts, sources, or completed actions. Do not reveal hidden chain-of-thought.';
+            let sources: any[] = [];
+            if (body.disableWebSearch !== true && body.searchWebEnabled !== false) {
+              const web = await searchWeb(String(body.message || ''), { minimum: 8 }).catch(() => null);
+              sources = Array.isArray(web?.results) ? web.results.slice(0, 12).map((item: SearchResult) => ({ title: item.title, uri: item.url })) : [];
+            }
+            const sourceContext = sources.length
+              ? '\n\nLive web findings follow. Use them as evidence and cite useful URLs in Markdown:\n' + sources.map(item => '- ' + item.title + ' (' + item.uri + ')').join('\n')
+              : '';
+            const result = await callIsaiahCodeRelay(body, activeSystem + sourceContext, delta => {
+              streamSseEvent(controller, encoder, 'status', { status: 'writing' });
+              streamSseEvent(controller, encoder, 'delta', { text: delta });
+              answer += delta;
+            });
+            answer = String(result.content || answer).trim();
+            streamSseEvent(controller, encoder, 'done', { content: answer, provider: 'IsaiahCode Relay', sources });
+          } else {
           const primaryGeminiModels = ['isaiahai_7_5_sparkle', 'isaiahai_7_super', 'isaiah_max_6_0', 'maw_ai_2_0', 'breakaway_1_0', 'isaiah_codepro'];
           if (primaryGeminiModels.includes(activeModel) && env('GEMINI_API_KEY') && body.disableWebSearch === true) {
             const ai = new GoogleGenAI({ apiKey: env('GEMINI_API_KEY') });
@@ -851,8 +1025,11 @@ async function handleChatStream(body: AnyRecord): Promise<Response> {
             }
             streamSseEvent(controller, encoder, 'done', { ...result, content: answer });
           }
+          }
         } catch (error: any) {
-          if (!answer) {
+          if (body.mobileProvider === true) {
+            streamSseEvent(controller, encoder, 'error', { message: String(error?.message || 'The mobile AI relay could not complete the response.') });
+          } else if (!answer) {
             try {
               const fallback = await handleChat({ ...body, stream: false }) as AnyRecord;
               answer = String(fallback?.content || fallback?.trainedText || '').trim();
@@ -913,6 +1090,17 @@ export async function handleChat(body: AnyRecord) {
   const systemInstruction = personaFor(body, activeModel);
   const query = String(body.message || '').trim();
   if (!query) throw new Error('Type a message to start chatting.');
+  if (body.mobileProvider === true) {
+    const relaySystem = String(body.systemInstruction || systemInstruction) + '\n\nRESPONSE QUALITY: Be accurate, useful, and appropriately detailed. Never invent facts, sources, or completed actions. Do not reveal hidden chain-of-thought.';
+    let sources: any[] = [];
+    if (body.disableWebSearch !== true && body.searchWebEnabled !== false) {
+      const web = await searchWeb(query, { minimum: 8 }).catch(() => null);
+      sources = Array.isArray(web?.results) ? web.results.slice(0, 12).map((item: SearchResult) => ({ title: item.title, uri: item.url })) : [];
+    }
+    const sourceContext = sources.length ? '\n\nLive web findings follow. Use them as evidence and cite useful URLs in Markdown:\n' + sources.map(item => '- ' + item.title + ' (' + item.uri + ')').join('\n') : '';
+    const result = await callIsaiahCodeRelay(body, relaySystem + sourceContext);
+    return { ...result, sources };
+  }
   let webSearch: any = null;
   if (body.disableWebSearch !== true && body.searchWebEnabled !== false && query) webSearch = await searchWeb(query, { minimum: 8 }).catch(() => null);
   let system = systemInstruction + `
@@ -1288,6 +1476,22 @@ async function handleIsaiahWideSearch(query: string) {
 async function generateImage(body: AnyRecord) {
   const prompt = String(body.prompt || '').trim();
   if (!prompt) throw new Error('Prompt is required.');
+  if (body.mobileProvider === true) {
+    const images = await wikiImages(prompt);
+    if (images[0]?.imageUrl) return {
+      imageUrl: images[0].imageUrl,
+      fallbackUrls: images.slice(0, 4).map((item: any) => item.imageUrl),
+      trainedText: 'I found related reference imagery for “' + prompt + '”. The new mobile chat relay can understand images, but it does not generate image files.',
+      isFallback: true,
+    };
+    return {
+      imageUrl: '',
+      fallbackUrls: [],
+      trainedText: 'Image creation is not available through the new mobile AI relay yet. It supports chat and image understanding, not image generation.',
+      isFallback: true,
+      error: 'Image generation is not supported by the mobile relay.',
+    };
+  }
   if (env('GEMINI_API_KEY')) {
     try {
       const ai = new GoogleGenAI({ apiKey: env('GEMINI_API_KEY') });
@@ -1484,7 +1688,7 @@ export default async function handler(request: Request) {
         service: 'IsaiahAI',
         aiConfigured,
         models,
-        providers: { gemini: geminiConfigured, openRouter: openRouterConfigured },
+        providers: { gemini: geminiConfigured, openRouter: openRouterConfigured, mobileIsaiahCodeRelay: Boolean(env('ISAIAHCODE_RELAY_BASE_URL') && env('ISAIAHCODE_RELAY_HEADER_VALUE')) },
         routing: {
           newModels: 'Gemini primary, 7.0 SUPER OpenRouter fallback',
           isaiahai_7_super: 'Gemini primary, OpenRouter fallback',
@@ -1497,6 +1701,7 @@ export default async function handler(request: Request) {
       return new Response(xml, { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/opensearchdescription+xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
     }
     if (path === '/chat' && request.method === 'POST') {
+      if (body.mobileProvider === true) await authenticateMobileChatRequest(request);
       if (body.stream === true) return handleChatStream(body);
       const result = await handleChat(body);
       return json(result);
@@ -1566,7 +1771,10 @@ export default async function handler(request: Request) {
       if (!query) return json({ error: 'Query is required.' }, 400);
       return json(await handleWiki(query));
     }
-    if (path === '/generate-image' && request.method === 'POST') return json(await generateImage(body));
+    if (path === '/generate-image' && request.method === 'POST') {
+      if (body.mobileProvider === true) await authenticateMobileChatRequest(request);
+      return json(await generateImage(body));
+    }
     if (path === '/moderate-chat' && request.method === 'POST') {
       const text = String(body.text || '');
       if (!text.trim()) return json({ text: '', edited: false });
@@ -1599,7 +1807,7 @@ export default async function handler(request: Request) {
   } catch (error: any) {
     const internalMessage = String(error?.message || 'Unexpected API error');
     console.error(`[IsaiahAI API] ${path}:`, internalMessage.slice(0, 400));
-    const status = Number((error as any)?.status) || (/not configured|quota|rate limit|429|503|temporarily unable/i.test(internalMessage) ? 503 : 502);
+    const status = Number((error as any)?.status) || (/sign in|session|token|jwt/i.test(internalMessage) ? 401 : /not configured|quota|rate limit|429|503|temporarily unable/i.test(internalMessage) ? 503 : 502);
     const publicMessage = /OPENROUTER|GEMINI_API_KEY|api key|unauthorized|forbidden|upstream|timeout|timed out|quota|rate limit|fetch failed|provider/i.test(internalMessage)
       ? 'IsaiahAI is temporarily unable to complete that request. Please try again in a moment.'
       : internalMessage;
