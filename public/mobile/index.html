@@ -226,7 +226,9 @@ const workspaceProvider=new GoogleAuthProvider();
 ["https://www.googleapis.com/auth/gmail.readonly","https://www.googleapis.com/auth/gmail.send","https://www.googleapis.com/auth/gmail.modify","https://www.googleapis.com/auth/calendar","https://www.googleapis.com/auth/calendar.events","https://www.googleapis.com/auth/calendar.readonly","https://www.googleapis.com/auth/documents","https://www.googleapis.com/auth/presentations","https://www.googleapis.com/auth/drive.file","https://www.googleapis.com/auth/drive.readonly","https://www.googleapis.com/auth/spreadsheets","https://www.googleapis.com/auth/tasks","https://www.googleapis.com/auth/contacts.readonly"].forEach(scope=>workspaceProvider.addScope(scope));
 workspaceProvider.setCustomParameters({prompt:"consent",include_granted_scopes:"true"});
 const API_BASE_URL=String(window.ISAIAHCLOUD_API_BASE_URL||"https://isaiahcloud.stamour-electronics.workers.dev").trim().replace(/\/+$/,"");
-const ISAIAHCODE_SANDBOX_URL=String(window.ISAIAHCODE_SANDBOX_URL||"https://isaiahcode-sandbox.stamour-electronics.workers.dev").trim().replace(/\/+$/,"");
+// IsaiahCode runs commands in a free Linux VM inside this browser (isaiahcode/linux/vm-worker.js).
+// Set window.ISAIAHCODE_SANDBOX_URL to use the optional cloud sandbox Worker instead.
+const ISAIAHCODE_SANDBOX_URL=String(window.ISAIAHCODE_SANDBOX_URL||"").trim().replace(/\/+$/,"");
 let githubAccessToken=sessionStorage.getItem("isaiah_github_token")||"";
 if(location.hash.includes("github_token=")){
  const params=new URLSearchParams(location.hash.slice(1));
@@ -604,10 +606,29 @@ function send(t,images=[],files=[]){if(app.dataset.m==="home"||!cur){cur={id:Str
   catch{throw new Error("Could not reach the IsaiahCode Linux environment. Check your connection.")}
   const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||"The Linux environment returned HTTP "+res.status+".");return data;
  }
+ /* Free in-browser Linux VM (v86 + Alpine) in a Web Worker */
+ let vmWorker=null,vmReady=null,vmSeq=0;const vmWaits=new Map();
+ function startVM(){
+  if(vmReady)return vmReady;
+  vmWorker=new Worker("/isaiahcode/linux/vm-worker.js");
+  vmReady=new Promise((resolve,reject)=>{
+   vmWorker.onmessage=e=>{const m=e.data||{};
+    if(m.type==="status")setStatus(m.text);
+    else if(m.type==="ready"){setStatus("Linux is ready · "+icCwd);resolve()}
+    else if(m.id&&vmWaits.has(m.id)){const w=vmWaits.get(m.id);vmWaits.delete(m.id);m.type==="error"?w.reject(new Error(m.message)):w.resolve(m)}
+    else if(m.type==="error")reject(new Error(m.message))};
+   vmWorker.onerror=e=>reject(new Error("Linux could not start on this device: "+(e.message||"worker error")));
+   vmWorker.postMessage({type:"boot"});
+  });
+  vmReady.catch(()=>{vmReady=null;vmWorker?.terminate();vmWorker=null});
+  return vmReady;
+ }
+ async function localExec(command,cwd){await startVM();return new Promise((resolve,reject)=>{const id=++vmSeq;vmWaits.set(id,{resolve,reject});vmWorker.postMessage({type:"exec",id,command,cwd,timeoutMs:120000})})}
+ function resetVM(){vmWorker?.terminate();vmWorker=null;vmReady=null;for(const w of vmWaits.values())w.reject(new Error("Linux was reset."));vmWaits.clear()}
  async function runCommand(cmd){
-  add("ic-cmd",icCwd.replace(/^\/workspace/,"~")+" $ "+cmd);setStatus("Running in isolated Linux…");
+  add("ic-cmd",icCwd.replace(/^\/workspace/,"~")+" $ "+cmd);setStatus(ISAIAHCODE_SANDBOX_URL?"Running in isolated Linux…":(vmReady?"Running…":"Starting Linux on this device…"));
   const wrapped=cmd+"\n__s=$?; printf '\\n"+CWD_MARK+"%s' \"$PWD\"; exit $__s";
-  const r=await sandbox("/exec",{command:wrapped,cwd:icCwd});
+  const r=ISAIAHCODE_SANDBOX_URL?await sandbox("/exec",{command:wrapped,cwd:icCwd}):await localExec(wrapped,icCwd);
   let out=String(r.stdout||"");const i=out.lastIndexOf(CWD_MARK);
   if(i>=0){const next=out.slice(i+CWD_MARK.length).trim();if(next.startsWith("/"))icCwd=next;out=out.slice(0,i).replace(/\n$/,"")}
   if(out)add(r.exitCode===0?"ic-out":"ic-err",out);
@@ -616,7 +637,7 @@ function send(t,images=[],files=[]){if(app.dataset.m==="home"||!cur){cur={id:Str
   setStatus("Isolated Linux workspace · "+icCwd);
   return {output:out,exitCode:r.exitCode};
  }
- const AGENT_PROMPT=`ISAIAHCODE MOBILE AGENT: You are IsaiahCode, the coding agent of IsaiahAI by St.Amour Electronics, working for the user from their phone. You control an isolated Debian Linux workspace (folder /workspace, user "isaiah", bash, git, curl, python3, pip, node, npm, build-essential, internet access). It is a sandbox in the cloud, not the user's device.
+ const AGENT_PROMPT=`ISAIAHCODE MOBILE AGENT: You are IsaiahCode, the coding agent of IsaiahAI by St.Amour Electronics, working for the user from their phone. You control an isolated Alpine Linux virtual machine (32-bit, folder /workspace, user "agent") with bash, git, python3 (standard library only), ripgrep and busybox tools (sed, awk, grep, find, tar, vi). It has NO internet access, no pip/npm installs, no node and no compiler, so write code that runs with what is there (Python and shell are best). It runs in a sandbox inside the user's browser and cannot touch their device files. Files are lost when the app is closed.
 To run commands, put bash in one or more fenced blocks that start with \`\`\`run and end with \`\`\`. The app runs them in order and sends you the combined output. Keep each step small, check results, and fix errors you see. Write files with heredocs (cat > file <<'EOF' ... EOF).
 When the task is finished, reply with a short summary of what you did and the result, with no run block. Never claim a command ran or a test passed unless you saw its output. Ask before anything destructive outside /workspace.`;
  const runBlocks=t=>[...String(t).matchAll(/```(?:run|bash|sh|shell)\s*\n([\s\S]*?)```/g)].map(m=>m[1].trim()).filter(Boolean);
@@ -645,11 +666,11 @@ When the task is finished, reply with a short summary of what you did and the re
   setStatus("Isolated Linux workspace · "+icCwd);
  }
  function setMode(m){icMode=m;$("#icTabAgent").classList.toggle("sel",m==="agent");$("#icTabTerm").classList.toggle("sel",m==="terminal");$("#icTabAgent").setAttribute("aria-selected",String(m==="agent"));$("#icTabTerm").setAttribute("aria-selected",String(m==="terminal"));form.classList.toggle("term",m==="terminal");input.placeholder=m==="agent"?"Ask IsaiahCode to build, fix or run something…":"Type a Linux command, e.g. ls -la";goBtn.textContent=icBusy?"Stop":(m==="agent"?"Send":"Run");input.focus()}
- function openCode(){menu(false);panel.classList.add("on");if(!log.childElementCount){add("ic-note","IsaiahCode runs every command in your own isolated Linux container in the cloud. It can't touch this phone. Your files live in /workspace until you press Reset or the workspace is idle for a while.");if(!firebaseUser||auth.currentUser?.isAnonymous)add("ic-err","Sign in with Google from the menu to use IsaiahCode.")}setTimeout(()=>input.focus(),60)}
- const btn=$("#codeBtn");btn.innerHTML=I.spark+'<span>IsaiahCode<small>Coding agent · isolated Linux</small></span>';btn.onclick=openCode;
+ function openCode(){menu(false);panel.classList.add("on");if(!log.childElementCount){add("ic-note",ISAIAHCODE_SANDBOX_URL?"IsaiahCode runs every command in your own isolated Linux container in the cloud. It can't touch this phone.":"IsaiahCode runs a real Linux computer inside this app (Alpine Linux with bash, git and Python). It's free, it's sealed off from your phone's files, and it has no internet. The first start downloads about 35 MB. Files in /workspace are cleared when you close the app or press Reset.");if(!firebaseUser||auth.currentUser?.isAnonymous)add("ic-note","Sign in with Google from the menu to use the Agent tab. The Terminal tab works without signing in.")}if(!ISAIAHCODE_SANDBOX_URL)startVM().catch(e=>add("ic-err",e.message));setTimeout(()=>input.focus(),60)}
+ const btn=$("#codeBtn");btn.innerHTML=I.spark+'<span>IsaiahCode<small>Coding agent · free isolated Linux</small></span>';btn.onclick=openCode;
  $("#icClose").onclick=()=>panel.classList.remove("on");
  $("#icTabAgent").onclick=()=>setMode("agent");$("#icTabTerm").onclick=()=>setMode("terminal");
- $("#icReset").onclick=async()=>{if(icBusy)return;if(!confirm("Reset IsaiahCode? This deletes everything in your Linux workspace."))return;try{setStatus("Resetting…");await sandbox("/reset");icCwd="/workspace";icHistory=[];log.innerHTML="";add("ic-note","Workspace reset. You have a fresh Linux environment.");setStatus("Isolated Linux workspace")}catch(e){add("ic-err",e.message)}};
+ $("#icReset").onclick=async()=>{if(icBusy)return;if(!confirm("Reset IsaiahCode? This deletes everything in your Linux workspace."))return;try{setStatus("Resetting…");if(ISAIAHCODE_SANDBOX_URL)await sandbox("/reset");else{resetVM();startVM().catch(e=>add("ic-err",e.message))}icCwd="/workspace";icHistory=[];log.innerHTML="";add("ic-note","Workspace reset. You have a fresh Linux environment.");setStatus("Isolated Linux workspace")}catch(e){add("ic-err",e.message)}};
  form.onsubmit=async e=>{e.preventDefault();if(icBusy){icStop=true;return}const t=input.value.trim();if(!t)return;input.value="";icStop=false;setBusy(true);
   try{if(icMode==="terminal"){if(t==="clear"){log.innerHTML=""}else await runCommand(t)}else await agentTurn(t)}
   catch(err){add("ic-err",String(err?.message||err));setStatus("Isolated Linux workspace")}
