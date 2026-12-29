@@ -267,7 +267,9 @@ async function apiStreamRequest(body,onDelta,onPhase,signal){
  const taskText=String(body?.message||"");
  const taskModel=String(body?.model||body?.selectedModel||"");
  const connectorRequest=/@(?:gmail|calendar|drive|tasks|contacts|github)\b|\b(?:gmail|google workspace|recent emails|my inbox|my calendar|google drive|my contacts)\b/i.test(taskText);
- const shouldBackground=!connectorRequest&&["maw_ai_2_0","isaiahai_7_5_sparkle","isaiah_codepro","isaiahai_7_super","isaiah_max_6_0","open_isaiah"].includes(taskModel);
+ // IsaiahCloud on Cloudflare streams every model, so the answer starts appearing at once instead of
+ // waiting for the whole reply through the background task route (which made simple questions take 30+ seconds).
+ const shouldBackground=false&&!connectorRequest&&taskModel;
  if(shouldBackground&&!(Array.isArray(body?.images)&&body.images.length)){
   const start=await fetch(API_BASE_URL+"/.netlify/functions/tasks",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},body:JSON.stringify({...body,backgroundMode:taskModel==="maw_ai_2_0"?"coding":"single",timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone||"America/Toronto"}),signal});
   if(start.status===202){
