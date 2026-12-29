@@ -1,19 +1,738 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#070d1c">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="IsaiahAI">
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-  <link rel="manifest" href="/mobile/manifest.webmanifest">
-  <title>IsaiahAI</title>
+<meta charset="utf-8">
+<title>IsaiahAI</title>
+<meta name="claude:search" content="A dark, glass-style AI chat app with a glowing blue orb home screen, a slide-out menu of recent chats and a Google sign-in button. Type “test all gen ui” to preview the thinking, web search and response-generating states. Styled like an iOS assistant with Liquid Glass controls.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="/mobile/manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="/isaiahai-app-icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="/isaiahai-home-icon-180.png">
+<meta name="apple-mobile-web-app-title" content="IsaiahAI">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#eef3ff;--mute:#8b94a8;--line:rgba(255,255,255,.15);--f:Inter,-apple-system,"SF Pro Display",system-ui,sans-serif;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{height:100%;background:#000;color:var(--ink);font-family:var(--f);overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid #6ea8ff;outline-offset:2px}
+#app{position:relative;height:100%;max-width:480px;margin:0 auto;overflow:hidden;background:#000}
+@media(min-width:520px){#app{border-inline:1px solid #111}}
+.glow{position:absolute;inset:0;top:auto;height:100%;background:linear-gradient(to top,#9cc2ff 0,#1b6bea 9%,#0a3a9a 22%,#03163f 36%,transparent 53%);transition:height 1s cubic-bezier(.2,.7,.2,1)}
+[data-m=chat] .glow{height:190px}
+header{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:10px 16px;z-index:5}
+.g{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;border:1px solid var(--line);background:linear-gradient(145deg,rgba(255,255,255,.28),rgba(255,255,255,.09) 38%,rgba(255,255,255,.035));-webkit-backdrop-filter:blur(26px) saturate(1.9);backdrop-filter:blur(26px) saturate(1.9);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.48),inset 0 -1px 0 rgba(255,255,255,.12),0 8px 26px rgba(0,0,0,.42)}
+.g svg{width:21px;height:21px}
+.oc{width:min(46%,230px);aspect-ratio:1;display:block}
+.ttl{display:flex;align-items:center;gap:7px;height:46px;padding:0 18px;border-radius:23px;font-weight:600;font-size:16px;color:#fff;border:1px solid var(--line);background:linear-gradient(145deg,rgba(255,255,255,.28),rgba(255,255,255,.09) 38%,rgba(255,255,255,.035));-webkit-backdrop-filter:blur(26px) saturate(1.9);backdrop-filter:blur(26px) saturate(1.9);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.48),inset 0 -1px 0 rgba(255,255,255,.12),0 8px 26px rgba(0,0,0,.42)}
+.ttl svg{width:15px;height:15px;transition:transform .3s}
+.ttl[aria-expanded=true] svg{transform:rotate(180deg)}
+#mm{position:absolute;z-index:6;top:66px;left:50%;width:min(310px,90%);padding:8px;border-radius:28px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(60,90,160,.42),rgba(10,16,34,.72));-webkit-backdrop-filter:blur(34px) saturate(2);backdrop-filter:blur(34px) saturate(2);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 24px 60px rgba(0,0,0,.6);transform-origin:50% 0;transform:translateX(-50%) scale(.82);opacity:0;visibility:hidden;transition:transform .4s cubic-bezier(.2,.9,.3,1.15),opacity .25s,visibility .25s}
+#mm.on{transform:translateX(-50%) scale(1);opacity:1;visibility:visible}
+.mi{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:20px;text-align:left}
+.mi:hover,.mi.sel{background:rgba(255,255,255,.12)}
+.mi b{display:block;font-size:16px;font-weight:600}
+.mi small{color:var(--mute);font-size:13px}
+.mi svg{width:19px;height:19px;margin-left:auto;opacity:0;color:#7db1ff}
+.mi.sel svg{opacity:1}
+#voice{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 44%,#0a2a6a,#02060f 64%);opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}
+#voice.on{opacity:1;visibility:visible}
+#vc{width:min(96%,460px);aspect-ratio:1}
+#vs{color:#a9b2c4;font-size:19px;margin:6px 24px 30px;text-align:center}
+#vx{width:64px;height:64px;margin-bottom:34px}
+#home{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:clamp(64px,11vh,130px);transition:opacity .5s,transform .6s}
+[data-m=chat] #home{opacity:0;pointer-events:none;transform:scale(.94) translateY(-24px)}
+.orb{position:relative;width:34%;max-width:170px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 62% 38%,rgba(70,150,255,.22),rgba(2,8,30,.92) 70%);box-shadow:0 0 90px 14px rgba(30,100,255,.38),inset 0 0 26px rgba(90,170,255,.5),inset -12px -10px 30px rgba(130,205,255,.38);animation:br 6s ease-in-out infinite}
+.orb i{position:absolute;inset:0;border-radius:50%}
+.orb i:nth-child(1){background:conic-gradient(from 0deg,transparent,rgba(120,200,255,.95) 12%,transparent 30%,rgba(50,110,255,.8) 55%,transparent 76%);-webkit-mask:radial-gradient(farthest-side,transparent 76%,#000 80%,#000 91%,transparent 100%);mask:radial-gradient(farthest-side,transparent 76%,#000 80%,#000 91%,transparent 100%);filter:blur(1.4px);animation:sp 9s linear infinite}
+.orb i:nth-child(2){inset:10%;background:conic-gradient(from 90deg,transparent,rgba(70,140,255,.75),transparent 40%,rgba(150,215,255,.6) 70%,transparent);filter:blur(11px);animation:sp 14s linear infinite reverse}
+.orb i:nth-child(3){box-shadow:inset 9px 7px 14px -5px rgba(255,255,255,.6),inset -3px -3px 10px rgba(120,190,255,.5)}
+@keyframes sp{to{transform:rotate(360deg)}}
+@keyframes br{50%{transform:scale(1.035)}}
+.hi{margin-top:clamp(14px,3vh,44px);color:#a9b2c4;font-size:19px;font-weight:400}
+h1{margin-top:16px;font-size:clamp(34px,10.4vw,48px);line-height:1.1;font-weight:600;letter-spacing:-.04em;color:#ececec}
+#chat{position:absolute;inset:0;overflow-y:auto;padding:78px 18px 160px;opacity:0;pointer-events:none;transition:opacity .5s;-webkit-mask-image:linear-gradient(transparent 56px,#000 96px);mask-image:linear-gradient(transparent 56px,#000 96px)}
+[data-m=chat] #chat{opacity:1;pointer-events:auto}
+.u{width:fit-content;max-width:90%;padding:13px 17px;border-radius:20px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.08);font-size:16px;line-height:1.4;margin-top:6px}
+.acts{display:flex;justify-content:flex-end;gap:16px;color:var(--mute);margin:12px 4px 14px}
+.acts svg{width:18px;height:18px}
+.st{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute);min-height:30px}
+.st b{color:#e9edf7;font-weight:600}
+.st .ic{width:18px;height:18px;display:grid;place-items:center}
+.st .ic svg{width:17px;height:17px}
+.cv svg{width:15px;height:15px;transition:transform .3s}
+.shut .cv svg{transform:rotate(-90deg)}
+.af{margin-left:auto;font-size:13px;color:#aab3c6}
+.shim b{background:linear-gradient(90deg,#8b94a8 30%,#fff 50%,#8b94a8 70%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sh 1.6s linear infinite}
+@keyframes sh{to{background-position:-150% 0}}
+.det{margin:8px 0 6px 11px;padding-left:16px;border-left:1px solid rgba(255,255,255,.12);display:grid;gap:10px;font-size:13px;color:#a2abbd;line-height:1.4}
+.shut .det{display:none}
+.det p{animation:in .5s both}
+.src{display:flex;align-items:center;gap:10px;color:#cfd6e6}
+.src i{width:16px;height:16px;border-radius:5px;display:grid;place-items:center;font:600 9px var(--f);color:#fff;font-style:normal}
+@keyframes in{from{opacity:0;transform:translateY(4px)}}
+.dots{display:flex;gap:3px}
+.dots i{width:4px;height:4px;border-radius:50%;background:#cfd6e6;animation:db 1s ease-in-out infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes db{50%{opacity:.25;transform:translateY(-2px)}}
+.md{margin-top:12px;font-size:16.5px;line-height:1.55;color:#e4e8f2}
+.md h2{font-size:27px;line-height:1.15;font-weight:600;letter-spacing:-.025em;margin:6px 0 14px;color:#fff}
+.md p,.md li{margin-bottom:12px}
+.md ul{padding-left:20px}
+.md b{color:#fff;font-weight:600}
+.fin{display:flex;gap:20px;color:var(--mute);margin:6px 2px 18px;animation:in .5s both}
+.fin svg{width:19px;height:19px}.fin .dn svg{transform:rotate(180deg)}
+.comp{position:absolute;left:18px;right:18px;bottom:20px;height:68px;border-radius:40px;display:flex;align-items:center;gap:8px;padding:0 12px 0 26px;overflow:hidden;z-index:4;border:1px solid rgba(255,255,255,.3);background:linear-gradient(180deg,rgba(70,120,210,.2) 0,rgba(130,185,255,.5) 55%,rgba(175,212,255,.85) 100%);-webkit-backdrop-filter:blur(26px) saturate(1.9);backdrop-filter:blur(26px) saturate(1.9);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -12px 22px rgba(255,255,255,.2),0 12px 40px rgba(20,80,255,.35)}
+.comp::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.2),transparent 42%);pointer-events:none}
+.comp input{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font:400 19px var(--f);letter-spacing:-.01em}
+.comp input::placeholder{color:rgba(255,255,255,.78)}
+#go{position:relative;z-index:1;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;transition:.3s}
+#go svg{width:26px;height:26px}
+#go.on{background:#fff;color:#0b3d9c}#go.on svg{width:22px;height:22px}
+.scrim{position:absolute;inset:0;z-index:15;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .4s}
+.open .scrim{opacity:1;pointer-events:auto}
+#side{position:absolute;top:0;bottom:0;left:0;z-index:20;width:min(86%,330px);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 16px) 14px 18px;transform:translateX(-104%);transition:transform .5s cubic-bezier(.2,.8,.2,1);background:linear-gradient(180deg,rgba(20,32,64,.8),rgba(6,10,22,.88));-webkit-backdrop-filter:blur(36px) saturate(1.8);backdrop-filter:blur(36px) saturate(1.8);border-right:1px solid var(--line);box-shadow:inset -1px 0 0 rgba(255,255,255,.08),24px 0 60px rgba(0,0,0,.6)}
+.open #side{transform:none}
+.br{display:flex;align-items:center;gap:10px;font-weight:600;font-size:18px;letter-spacing:-.02em;padding:2px 6px 16px}
+.br i{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 62% 38%,#8fd0ff,#1b5be0 55%,#06143a);box-shadow:0 0 14px rgba(50,130,255,.7)}
+.nw{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.2);font-weight:500;font-size:15px}
+.nw svg{width:18px;height:18px}
+.lb{margin:22px 8px 8px;font-size:13px;color:var(--mute)}
+#list{flex:1;overflow-y:auto;display:grid;gap:2px;align-content:start}
+.chat-item{display:flex;align-items:center;gap:5px;border-radius:13px;padding:2px 4px}.chat-item:hover,.chat-item.on{background:rgba(255,255,255,.1)}.ci{flex:1;min-width:0;padding:9px 7px;text-align:left;font-size:14px;color:#dbe3f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chat-del{width:34px;height:34px;flex:0 0 34px;border-radius:10px;color:#aebbd2;display:grid;place-items:center}.chat-del:hover{background:rgba(255,90,90,.18);color:#ffaaaa}.chat-del svg{width:17px;height:17px}
+.ci:hover,.ci.on{background:rgba(255,255,255,.1)}
+.gl{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;height:50px;border-radius:25px;background:#fff;color:#1f1f1f;font-weight:500;font-size:15px;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+.gl svg{width:20px;height:20px}
+.me{display:flex;align-items:center;gap:12px;padding:6px}
+.me i{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#3b82f6,#1d4ed8);font:600 17px var(--f);font-style:normal}
+.me small{display:block;color:var(--mute);font-size:12px}
+.me button{margin-left:auto;color:#9db8ff;font-size:13px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+ .md pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:13px;border-radius:14px;background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.1);font:13px ui-monospace,monospace;margin:12px 0}.md h3{font-size:19px;margin:14px 0 8px;color:#fff}.md img{object-fit:contain}
+.install-btn{margin-top:22px;padding:10px 16px;border:1px solid rgba(255,255,255,.2);border-radius:24px;background:rgba(255,255,255,.08);color:#dce8ff;font-size:13px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(14px)}
+#connectorMenu{position:absolute;z-index:12;left:14px;right:14px;bottom:98px;padding:12px;border:1px solid rgba(255,255,255,.26);border-radius:26px;background:linear-gradient(145deg,rgba(95,125,185,.38),rgba(13,20,39,.78) 52%,rgba(8,13,27,.86));-webkit-backdrop-filter:blur(34px) saturate(1.9);backdrop-filter:blur(34px) saturate(1.9);box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 22px 60px #0009;display:none;max-height:min(62vh,470px);overflow:auto}
+#connectorMenu.on{display:grid;grid-template-columns:1fr 1fr;gap:7px;animation:glassIn .22s ease-out}
+@keyframes glassIn{from{opacity:0;transform:translateY(9px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+#connectorMenu button{min-width:0;display:flex;align-items:center;gap:9px;padding:10px 8px;border-radius:17px;text-align:left;color:#f3f6ff;font-size:13px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.045)}
+#connectorMenu button:hover{background:rgba(255,255,255,.13)}
+#connectorMenu .connector-logo{width:34px;height:34px;flex:0 0 34px;border-radius:11px;display:grid;place-items:center;background:rgba(255,255,255,.12)}
+#connectorMenu .connector-logo svg{width:23px;height:23px}
+#connectorMenu .connector-copy{min-width:0;display:block;flex:1}
+#connectorMenu b{display:block;font-size:13px;font-weight:650;white-space:nowrap}
+#connectorMenu small{display:block;color:#aebbd2;font-size:10px;margin-top:3px}
+#connectorMenu .connector-state{display:block;color:#a8d2ff;font-size:9px;margin-top:4px}
+.connector-head{grid-column:1/-1;padding:3px 5px 7px;color:#aab8d1;font-size:10px;font-weight:700;letter-spacing:.13em}
+.connector-note{grid-column:1/-1;padding:6px 5px 2px;color:#9aa8bf;font-size:10px;line-height:1.4}
+#imageBtn{position:relative;z-index:13;width:42px;height:42px;flex:0 0 42px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.22);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);transition:transform .18s,background .18s}#imageBtn:active{transform:scale(.92)}#imageBtn svg{width:23px;height:23px}#imageInput,#fileInput{display:none}
+#connectorMenu .connector-action{grid-column:span 1;display:flex;align-items:center;gap:9px;padding:11px 9px;border:1px solid rgba(255,255,255,.14);border-radius:16px;background:rgba(255,255,255,.09);color:#f5f8ff;text-align:left;font-size:12px}#connectorMenu .connector-action svg{width:22px;height:22px;flex:0 0 22px;color:#c7dcff}#connectorMenu .connector-divider{grid-column:1/-1;height:1px;background:rgba(255,255,255,.12);margin:4px 0}
+#attachmentPreview{position:absolute;z-index:8;left:20px;bottom:98px;display:none;gap:7px;max-width:calc(100% - 40px);padding:7px;border:1px solid rgba(255,255,255,.2);border-radius:16px;background:rgba(12,22,44,.82);backdrop-filter:blur(24px)}
+#attachmentPreview.on{display:flex;flex-wrap:wrap}#attachmentPreview img{width:48px;height:48px;object-fit:cover;border-radius:10px}#attachmentPreview button{font-size:11px;color:#dce8ff;padding:0 7px}#attachmentPreview .attachment-chip,#attachmentPreview .attachment-file{display:flex;align-items:center;gap:5px;padding:3px 6px;border-radius:10px;background:rgba(255,255,255,.08)}#attachmentPreview .attachment-file{max-width:180px;color:#e8f0ff}#attachmentPreview .attachment-file small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:125px;font-size:11px}
+#voice video{width:min(82%,320px);max-height:30vh;object-fit:cover;border-radius:22px;border:1px solid rgba(255,255,255,.24);margin:0 0 12px}
+.voice-tools{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0 18px 20px}
+.voice-tools button{padding:11px 16px;border-radius:22px;border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.12);backdrop-filter:blur(22px);font-size:13px}
+.voice-tools button:disabled{opacity:.45}.install-btn[hidden]{display:none}
+.source-list{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1)}
+.source-list-label{width:100%;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9baac4;font-weight:700}
+.source-chip{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:7px 10px 7px 7px;border:1px solid rgba(255,255,255,.14);border-radius:18px;background:rgba(255,255,255,.075);color:#e7efff;text-decoration:none;font-size:12px;line-height:1.2}
+.source-chip:hover{background:rgba(255,255,255,.15);border-color:rgba(160,195,255,.45)}
+.source-chip img,.source-chip .source-fallback{width:20px;height:20px;flex:0 0 20px;border-radius:6px;object-fit:contain;background:rgba(255,255,255,.12)}
+.source-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
+.source-detail{display:flex;align-items:center;gap:8px;color:#cfd6e6;text-decoration:none;padding:3px 0}
+.source-detail img{width:16px;height:16px;border-radius:4px}
+.artifact-card{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0;padding:13px;border:1px solid rgba(255,255,255,.16);border-radius:18px;background:linear-gradient(145deg,rgba(110,145,205,.18),rgba(255,255,255,.055));box-shadow:inset 0 1px 0 rgba(255,255,255,.12);text-align:left}.artifact-icon{width:42px;height:42px;flex:0 0 42px;border-radius:13px;display:grid;place-items:center;background:rgba(120,165,255,.17);color:#bcd7ff}.artifact-icon svg{width:23px;height:23px}.artifact-copy{min-width:0;flex:1}.artifact-copy b{display:block;font-size:14px;color:#f5f8ff}.artifact-copy small{display:block;margin-top:4px;color:#9eabc3;font-size:11px}.artifact-arrow{color:#aebbd2;font-size:20px}#artifactViewer{position:absolute;inset:0;z-index:40;display:none;flex-direction:column;background:#080d19;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px calc(env(safe-area-inset-bottom,0px) + 12px)}#artifactViewer.on{display:flex}.artifact-top{display:flex;align-items:center;gap:10px;padding:4px 2px 12px}.artifact-top strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}.artifact-top button{padding:9px 12px;border:1px solid rgba(255,255,255,.16);border-radius:18px;background:rgba(255,255,255,.08);font-size:12px}#artifactContent{flex:1;min-height:0;overflow:auto;border:1px solid rgba(255,255,255,.12);border-radius:18px;background:#0d1422}#artifactContent iframe{width:100%;height:100%;min-height:65vh;border:0;background:white}#artifactContent pre{margin:0;padding:16px;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.55 ui-monospace,monospace;color:#dce7fb}
+
+/* IsaiahCode: coding agent + isolated Linux terminal */
+.code-nw{margin-top:8px;background:linear-gradient(135deg,rgba(80,140,255,.28),rgba(40,220,180,.14));border-color:rgba(140,190,255,.35)}
+.code-nw span{text-align:left;flex:1}
+.code-nw small{display:block;font-size:11px;color:#a9c4ef;font-weight:400;margin-top:2px}
+#icode{position:absolute;inset:0;z-index:40;display:none;flex-direction:column;background:linear-gradient(180deg,#050a16,#02040a);padding:calc(env(safe-area-inset-top,0px) + 10px) 12px calc(env(safe-area-inset-bottom,0px) + 10px)}
+#icode.on{display:flex;animation:in .25s both}
+#icode .ic-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+#icode .ic-top b{flex:1;font-size:17px;font-weight:650}
+#icode .ic-top b small{display:block;font-size:11px;font-weight:400;color:var(--mute)}
+#icode .ic-btn{height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:#fff;font:500 13px var(--f)}
+#icode .ic-tabs{display:flex;gap:6px;margin-bottom:10px}
+#icode .ic-tabs button{flex:1;height:36px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#cdd6ea;font:500 14px var(--f)}
+#icode .ic-tabs button.sel{background:rgba(90,150,255,.25);border-color:rgba(140,190,255,.5);color:#fff}
+#icLog{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:16px;background:#000;padding:10px;font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#d7e2f5}
+#icLog .ic-cmd{color:#7ee0b5;white-space:pre-wrap;word-break:break-word;margin-top:8px}
+#icLog .ic-out{white-space:pre-wrap;word-break:break-word;color:#d7e2f5}
+#icLog .ic-err{color:#ff9b9b;white-space:pre-wrap}
+#icLog .ic-ai{font-family:var(--f);font-size:14px;line-height:1.5;color:#eef3ff;background:rgba(90,150,255,.1);border:1px solid rgba(140,190,255,.2);border-radius:12px;padding:9px 11px;margin:8px 0;white-space:pre-wrap;word-break:break-word}
+#icLog .ic-me{font-family:var(--f);font-size:14px;color:#fff;text-align:right;margin:10px 0 4px}
+#icLog .ic-note{color:var(--mute);font-family:var(--f);font-size:12px;margin:6px 0}
+#icForm{display:flex;gap:8px;margin-top:10px}
+#icInput{flex:1;min-width:0;height:46px;border-radius:23px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:#fff;padding:0 16px;font:15px var(--f);outline:0}
+#icForm.term #icInput{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#icGo{height:46px;padding:0 18px;border-radius:23px;border:0;background:linear-gradient(135deg,#3b82f6,#14b8a6);color:#fff;font:600 14px var(--f)}
+#icGo[disabled]{opacity:.5}
+</style>
 </head>
 <body>
-  <p style="font:16px system-ui;color:#eef3ff;background:#070d1c;padding:24px">Opening IsaiahAI…</p>
-  <script>
-    location.replace("/dev/isaiahai-mobile.html" + location.search + location.hash);
-  </script>
+<div id="app" data-m="home">
+  <div class="glow"></div>
+  <header>
+    <button class="g" id="menuBtn" aria-label="Open menu"></button>
+    <button class="ttl" id="mb" aria-haspopup="menu" aria-expanded="false"><span id="ml"></span></button>
+    <button class="g" id="newBtn" aria-label="New chat"></button>
+  </header>
+  <div id="mm" role="menu"></div><div id="connectorMenu" role="menu" aria-label="Available connectors"></div>
+  <main id="home">
+    <canvas class="oc" id="hc" aria-hidden="true"></canvas>
+    <p class="hi" id="hi"></p>
+    <h1>How can I help<br>you today?</h1>
+    <button class="install-btn" id="installBtn" type="button" hidden>Add IsaiahAI to Home Screen</button>
+  </main>
+  <section id="chat" aria-live="polite"></section>
+  <div id="attachmentPreview" aria-live="polite"></div>
+  <form class="comp" id="f" autocomplete="off">
+    <input id="imageInput" type="file" accept="image/*" multiple>
+    <input id="fileInput" type="file" accept=".pdf,.txt,.md,.markdown,.json,.csv,.xml,.html,.htm,.css,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.h,.sql,.yaml,.yml,.toml,.sh,.log,application/pdf,text/plain,text/markdown,application/json,text/csv" multiple>
+    <button id="imageBtn" type="button" aria-label="Open add menu" aria-haspopup="menu" aria-expanded="false"></button>
+    <input id="q" placeholder="Ask anything…" aria-label="Message">
+    <button id="go" type="submit" aria-label="Send"></button>
+  </form>
+  <div id="artifactViewer" role="dialog" aria-modal="true" aria-label="Artifact preview"><div class="artifact-top"><button id="artifactClose" type="button">Close</button><strong id="artifactTitle">Artifact</strong><button id="artifactDownload" type="button">Download</button></div><div id="artifactContent"></div></div>
+  <div id="voice" role="dialog" aria-label="Voice mode"><canvas id="vc" aria-hidden="true"></canvas><video id="voiceCameraPreview" autoplay muted playsinline hidden></video><p id="vs">Listening…</p><div class="voice-tools"><button id="cameraToggle" type="button">Turn camera on</button><button id="cameraCapture" type="button" disabled>Share a camera frame</button></div><button class="g" id="vx" aria-label="End voice mode"></button></div>
+  <div id="icode" role="dialog" aria-modal="true" aria-label="IsaiahCode">
+    <div class="ic-top"><button class="ic-btn" id="icClose" type="button">Close</button><b>IsaiahCode<small id="icStatus">Isolated Linux workspace</small></b><button class="ic-btn" id="icReset" type="button">Reset</button></div>
+    <div class="ic-tabs" role="tablist"><button type="button" id="icTabAgent" class="sel" role="tab" aria-selected="true">Agent</button><button type="button" id="icTabTerm" role="tab" aria-selected="false">Terminal</button></div>
+    <div id="icLog" aria-live="polite"></div>
+    <form id="icForm" autocomplete="off"><input id="icInput" aria-label="IsaiahCode input" placeholder="Ask IsaiahCode to build, fix or run something…" autocapitalize="off" autocorrect="off" spellcheck="false"><button id="icGo" type="submit">Send</button></form>
+  </div>
+  <div class="scrim" id="scrim"></div>
+  <aside id="side" aria-label="Menu">
+    <div class="br"><i></i>IsaiahAI</div>
+    <button class="nw" id="nw"></button>
+    <button class="nw code-nw" id="codeBtn" type="button" aria-label="Open IsaiahCode"></button>
+    <p class="lb">Recent chats</p>
+    <div id="list"></div>
+    <div id="acct"></div>
+  </aside>
+</div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
+import { getFirestore, collection, doc, setDoc, deleteDoc, query as firestoreQuery, where, onSnapshot } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js";
+const FIREBASE_CONFIG = { "apiKey":"AIzaSyCF51HZqBXNnflJsbw8XDqYEH9f7276eLA", "authDomain":"isaiahsi.firebaseapp.com", "projectId":"isaiahsi", "storageBucket":"isaiahsi.firebasestorage.app", "messagingSenderId":"791614054722", "appId":"1:791614054722:web:feabd277ccdd97516a28db", "measurementId":"G-XC2C9C1NM3" };
+const firebaseApp=initializeApp(FIREBASE_CONFIG),auth=getAuth(firebaseApp),db=getFirestore(firebaseApp),googleProvider=new GoogleAuthProvider();
+googleProvider.setCustomParameters({prompt:"select_account"});
+const workspaceProvider=new GoogleAuthProvider();
+["https://www.googleapis.com/auth/gmail.readonly","https://www.googleapis.com/auth/gmail.send","https://www.googleapis.com/auth/gmail.modify","https://www.googleapis.com/auth/calendar","https://www.googleapis.com/auth/calendar.events","https://www.googleapis.com/auth/calendar.readonly","https://www.googleapis.com/auth/documents","https://www.googleapis.com/auth/presentations","https://www.googleapis.com/auth/drive.file","https://www.googleapis.com/auth/drive.readonly","https://www.googleapis.com/auth/spreadsheets","https://www.googleapis.com/auth/tasks","https://www.googleapis.com/auth/contacts.readonly"].forEach(scope=>workspaceProvider.addScope(scope));
+workspaceProvider.setCustomParameters({prompt:"consent",include_granted_scopes:"true"});
+const API_BASE_URL=String(window.ISAIAHCLOUD_API_BASE_URL||"https://isaiahcloud.stamour-electronics.workers.dev").trim().replace(/\/+$/,"");
+const ISAIAHCODE_SANDBOX_URL=String(window.ISAIAHCODE_SANDBOX_URL||"https://isaiahcode-sandbox.stamour-electronics.workers.dev").trim().replace(/\/+$/,"");
+let githubAccessToken=sessionStorage.getItem("isaiah_github_token")||"";
+if(location.hash.includes("github_token=")){
+ const params=new URLSearchParams(location.hash.slice(1));
+ const returnedToken=params.get("github_token")||"";
+ if(returnedToken){githubAccessToken=returnedToken;sessionStorage.setItem("isaiah_github_token",returnedToken)}
+ history.replaceState(null,"",location.pathname+location.search);
+}
+async function apiRequest(path,body){
+ if(!API_BASE_URL)throw new Error("IsaiahAI Sparkle gateway is not connected to a live server yet.");
+ let account=auth.currentUser;
+ if(!account)account=(await signInAnonymously(auth)).user;
+ const idToken=await account.getIdToken();
+ const endpoint=path==="/generate-image"?"/api/generate-image":"/api/chat";
+ let response;
+ try{
+  response=await fetch(API_BASE_URL+endpoint,{
+   method:"POST",
+   headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},
+   body:JSON.stringify(body)
+  });
+ }catch(error){
+  throw new Error("Could not reach IsaiahCloud. Check your internet connection and try again.");
+ }
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||"IsaiahCloud returned HTTP "+response.status+".");
+ return data;
+}
+
+const GOOGLE_AGENT_SYSTEM_INSTRUCTION=`GOOGLE ACCOUNT AGENT:
+When the user uses @Gmail, @Calendar, @Drive, @Tasks or @Contacts, treat that as an explicit request to use that connector. When the user asks you to access their connected Google account, Gmail, Calendar, Drive, Tasks or Contacts, return exactly one \`\`\`google_action block with valid JSON: { "action": "gmail.list", "args": { "query": "..." } }. Supported actions: gmail.list, gmail.get, gmail.send, gmail.modify, gmail.trash, gmail.delete, calendar.list, calendar.create, calendar.update, calendar.delete, drive.list, tasks.list, contacts.list. Never invent account data. Read actions may run after Google Workspace access is granted. Sending email, changing/deleting email, or creating/updating/deleting calendar events requires explicit user confirmation. Never claim an action succeeded until Google confirms it.
+GITHUB CONNECTOR: When the user uses @GitHub or asks to inspect their connected GitHub account, repositories, issues, pull requests, workflows, or repository files, emit exactly one github_action JSON block. Supported actions: github.repos with args {}; github.issues with args {owner,repo,state?}; github.pull_requests with args {owner,repo,state?}; github.workflows with args {owner,repo}; github.get_file with args {owner,repo,path}; github.create_issue with args {owner,repo,title,body?,labels?}. For repository-specific actions, first identify the owner and repository from the user or by listing their repositories. Creating an issue requires explicit confirmation. Never claim a GitHub action succeeded until its result confirms it.`;
+async function apiStreamRequest(body,onDelta,onPhase,signal){
+ if(!API_BASE_URL)throw new Error("IsaiahAI Sparkle gateway is not connected to a live server yet.");
+ let account=auth.currentUser;if(!account)account=(await signInAnonymously(auth)).user;
+ const idToken=await account.getIdToken();
+ const taskText=String(body?.message||"");
+ const taskModel=String(body?.model||body?.selectedModel||"");
+ const connectorRequest=/@(?:gmail|calendar|drive|tasks|contacts|github)\b|\b(?:gmail|google workspace|recent emails|my inbox|my calendar|google drive|my contacts)\b/i.test(taskText);
+ const shouldBackground=!connectorRequest&&["maw_ai_2_0","isaiahai_7_5_sparkle","isaiah_codepro","isaiahai_7_super","isaiah_max_6_0","open_isaiah"].includes(taskModel);
+ if(shouldBackground&&!(Array.isArray(body?.images)&&body.images.length)){
+  const start=await fetch(API_BASE_URL+"/.netlify/functions/tasks",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},body:JSON.stringify({...body,backgroundMode:taskModel==="maw_ai_2_0"?"coding":"single",timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone||"America/Toronto"}),signal});
+  if(start.status===202){
+   const queued=await start.json(),jobId=String(queued.jobId||"");
+   if(!jobId)throw new Error("The background task did not return a task ID.");
+   body.onBackgroundTaskStarted?.(jobId);
+   const deadline=Date.now()+18*60*1000;
+   while(Date.now()<deadline){
+    await new Promise((resolve,reject)=>{const timer=setTimeout(resolve,1600);if(signal){if(signal.aborted){clearTimeout(timer);reject(new DOMException("Aborted","AbortError"));return;}signal.addEventListener("abort",()=>{clearTimeout(timer);reject(new DOMException("Aborted","AbortError"));},{once:true});}});
+    const check=await fetch(API_BASE_URL+"/.netlify/functions/tasks?id="+encodeURIComponent(jobId),{headers:{"Authorization":"Bearer "+idToken},cache:"no-store",signal});
+    const state=await check.json().catch(()=>({}));
+    if(!check.ok)throw new Error(state.error||"Could not check background task progress.");
+    if(state.status==="completed"&&state.result){const result=state.result;const finalText=String(result.content||result.answer||"").trim();if(finalText)onDelta?.(finalText);return {...result,content:finalText||result.content};}
+    if(state.status==="failed")throw new Error(state.error||"The background task failed.");
+    onPhase?.(state.progress||"Working on your task");
+   }
+   throw new Error("This task is still running in the background. Please reopen this conversation shortly.");
+  }
+  if(start.ok){const result=await start.json().catch(()=>({}));const finalText=String(result.content||result.answer||"").trim();if(finalText){onDelta?.(finalText);return {...result,content:finalText};}}
+  else if(![400,413].includes(start.status)){const failure=await start.json().catch(()=>({}));throw new Error(failure.error||"IsaiahCloud returned HTTP "+start.status+".");}
+ }
+ let response;
+ try{response=await fetch(API_BASE_URL+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},body:JSON.stringify({...body,stream:true,showThinking:false}),signal})}
+ catch(error){if(error?.name==="AbortError")throw error;throw new Error("Could not reach IsaiahCloud. Check your internet connection and try again.")}
+ if(!response.ok){const err=await response.json().catch(()=>({}));throw new Error(err.error||"IsaiahCloud returned HTTP "+response.status+".")}
+ if(!response.headers.get("content-type")?.includes("text/event-stream"))return await response.json();
+ const reader=response.body.getReader(),decoder=new TextDecoder();let buffer="",answer="",completed={},doneReceived=false;
+ const frame=raw=>{const lines=raw.split(/\r?\n/),event=lines.find(x=>x.startsWith("event:"))?.slice(6).trim()||"",data=lines.filter(x=>x.startsWith("data:")).map(x=>x.slice(5).trim()).join("\n");if(!data)return;let payload;try{payload=JSON.parse(data)}catch{return}
+  if(event==="status")onPhase?.(payload.message||payload.status||"thinking");else if(event==="delta"){answer+=String(payload.text||"");onDelta?.(answer)}else if(event==="done"){completed={...completed,...payload};doneReceived=true;}else if(event==="error")throw new Error(payload.message||"The response stream failed.");
+ };
+ while(true){let idleTimer;let part;try{part=await Promise.race([reader.read(),new Promise((_,reject)=>{idleTimer=setTimeout(()=>reject(new Error("IsaiahAI stopped receiving response data. Please try again.")),60000)})]).finally(()=>clearTimeout(idleTimer))}catch(error){reader.cancel().catch(()=>{});throw error}if(part.done)break;buffer+=decoder.decode(part.value,{stream:true});let match;while((match=/\r?\n\r?\n/.exec(buffer))){frame(buffer.slice(0,match.index));buffer=buffer.slice(match.index+match[0].length)}if(doneReceived){reader.cancel().catch(()=>{});break}}
+ buffer+=decoder.decode();if(buffer.trim())frame(buffer);
+ const finalText=String(completed.content||answer).trim();if(!finalText)throw new Error("The selected model returned an empty response.");return {...completed,content:finalText};
+}
+async function connectGoogleWorkspace(){
+ if(!auth.currentUser||auth.currentUser.isAnonymous)throw new Error("Sign in to IsaiahAI with Google first, then connect this service.");
+ if(googleAccessToken&&sessionStorage.getItem("google_access_token_uid")===auth.currentUser.uid)return googleAccessToken;
+ try{
+  const result=await signInWithPopup(auth,workspaceProvider),credential=GoogleAuthProvider.credentialFromResult(result),token=credential?.accessToken||"";
+  if(!token)throw new Error("Google sign-in completed, but Workspace did not return an access token. Reconnect and approve the permissions.");
+  if(result.user.uid!==auth.currentUser.uid)throw new Error("The Workspace account must match the Google account signed in to IsaiahAI.");
+  googleAccessToken=token;sessionStorage.setItem("google_access_token",token);sessionStorage.setItem("google_access_token_uid",result.user.uid);drawConnectorMenu();return token;
+ }catch(error){
+  if(["auth/popup-blocked","auth/operation-not-supported-in-this-environment","auth/web-storage-unsupported"].includes(error?.code)){
+   await signInWithRedirect(auth,workspaceProvider);
+   throw new Error("Google is reopening to approve connector access. When you return, try your request again.");
+  }throw error;
+ }
+}
+async function googleFetch(path,token,init={}){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),18000);let response;
+ try{response=await fetch("https://www.googleapis.com"+path,{...init,signal:controller.signal,headers:{Accept:"application/json",...(init.body?{"Content-Type":"application/json"}:{}),...(init.headers||{}),Authorization:"Bearer "+token}})}catch(error){if(error?.name==="AbortError")throw new Error("Google took too long to respond. Please try again.");throw error}finally{clearTimeout(timer)}
+ const raw=await response.text();let data={};try{data=raw?JSON.parse(raw):{}}catch{data={raw}}
+ if(!response.ok)throw new Error(data?.error?.message||"Google API request failed ("+response.status+").");return data;
+}
+function base64Url(value){const bytes=new TextEncoder().encode(value);let binary="";bytes.forEach(v=>binary+=String.fromCharCode(v));return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"")}
+async function runGoogleAgentAction(token,action,args={}){
+ switch(action){
+  case "gmail.list":{const p=new URLSearchParams({maxResults:String(Math.min(Math.max(Number(args.maxResults)||10,1),20)),q:String(args.query||"in:anywhere")});const l=await googleFetch("/gmail/v1/users/me/messages?"+p,token);return await Promise.all((l.messages||[]).slice(0,8).map(async x=>{const m=await googleFetch("/gmail/v1/users/me/messages/"+encodeURIComponent(x.id)+"?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date",token);const h=Object.fromEntries((m.payload?.headers||[]).map(v=>[String(v.name).toLowerCase(),v.value]));return{id:m.id,from:h.from||"",subject:h.subject||"(no subject)",date:h.date||"",snippet:m.snippet||""}}))}
+  case "gmail.get":return googleFetch("/gmail/v1/users/me/messages/"+encodeURIComponent(args.id||"")+"?format=full",token);
+  case "gmail.send":{const raw=["To: "+String(args.to||"").replace(/[\r\n]+/g," ").trim(),"Subject: "+String(args.subject||"").replace(/[\r\n]+/g," ").trim(),'Content-Type: text/plain; charset="UTF-8"',"MIME-Version: 1.0","",String(args.body||"")].join("\r\n");return googleFetch("/gmail/v1/users/me/messages/send",token,{method:"POST",body:JSON.stringify({raw:base64Url(raw)})})}
+  case "gmail.modify":return googleFetch("/gmail/v1/users/me/messages/"+encodeURIComponent(args.id||"")+"/modify",token,{method:"POST",body:JSON.stringify({addLabelIds:args.addLabelIds||[],removeLabelIds:args.removeLabelIds||[]})});
+  case "gmail.trash":return googleFetch("/gmail/v1/users/me/messages/"+encodeURIComponent(args.id||"")+"/trash",token,{method:"POST"});
+  case "gmail.delete":return googleFetch("/gmail/v1/users/me/messages/"+encodeURIComponent(args.id||""),token,{method:"DELETE"});
+  case "calendar.list":{const p=new URLSearchParams({timeMin:args.timeMin||new Date().toISOString(),singleEvents:"true",orderBy:"startTime",maxResults:String(Math.min(Number(args.maxResults)||10,25))});const d=await googleFetch("/calendar/v3/calendars/primary/events?"+p,token);return(d.items||[]).map(e=>({id:e.id,summary:e.summary||"(No title)",start:e.start?.dateTime||e.start?.date||"",end:e.end?.dateTime||e.end?.date||"",htmlLink:e.htmlLink||""}))}
+  case "calendar.create":return googleFetch("/calendar/v3/calendars/primary/events?sendUpdates=all",token,{method:"POST",body:JSON.stringify({summary:args.summary,description:args.description||"",start:{dateTime:args.start,timeZone:args.timeZone||Intl.DateTimeFormat().resolvedOptions().timeZone},end:{dateTime:args.end,timeZone:args.timeZone||Intl.DateTimeFormat().resolvedOptions().timeZone},...(args.attendees?.length?{attendees:args.attendees.map(email=>({email}))}:{})})});
+  case "calendar.update":return googleFetch("/calendar/v3/calendars/primary/events/"+encodeURIComponent(args.id||""),token,{method:"PATCH",body:JSON.stringify(args.event||args)});
+  case "calendar.delete":return googleFetch("/calendar/v3/calendars/primary/events/"+encodeURIComponent(args.id||""),token,{method:"DELETE"});
+  case "drive.list":{const p=new URLSearchParams({q:args.query||"trashed = false",pageSize:String(Math.min(Number(args.pageSize)||20,50)),orderBy:"modifiedTime desc",fields:"files(id,name,mimeType,modifiedTime,webViewLink)"});return googleFetch("/drive/v3/files?"+p,token)}
+  case "tasks.list":{const lists=await googleFetch("/tasks/v1/users/@me/lists?maxResults=20",token),primary=lists.items?.[0];if(!primary)return[];const d=await googleFetch("/tasks/v1/lists/"+encodeURIComponent(primary.id)+"/tasks?showCompleted=false&maxResults=50",token);return(d.items||[]).map(t=>({id:t.id,title:t.title||"",notes:t.notes||"",due:t.due||""}))}
+  case "contacts.list":{const p=new URLSearchParams({pageSize:"50",personFields:"names,emailAddresses"});const d=await googleFetch("/people/v1/people/me/connections?"+p,token);return(d.connections||[]).map(x=>({name:x.names?.[0]?.displayName||"",emails:(x.emailAddresses||[]).map(y=>y.value)}))}
+  default:throw new Error("Unsupported Google connector action: "+action);
+ }
+}
+function formatGoogleResult(action,result){
+ if(result?.error)return "**Google connector error:** "+esc(result.error);
+ if(result?.cancelled)return "The Google action was cancelled. Nothing was changed.";
+ if(action==="gmail.get")return "### Email\n**Subject:** "+esc(result.subject||"(no subject)")+"\n**From:** "+esc(result.from||"")+"\n**Date:** "+esc(result.date||"")+"\n\n"+esc(result.body||result.snippet||"No readable email body was returned.");
+ if(action==="gmail.list")return "### Gmail\n"+(result.length?result.map(m=>"- **"+esc(m.subject)+"** — "+esc(m.from)+"\n  "+esc(m.snippet)).join("\n"):"No matching email was found.");
+ if(action==="calendar.list")return "### Google Calendar\n"+(result.length?result.map(e=>"- **"+esc(e.summary)+"** — "+esc(e.start)).join("\n"):"No upcoming events were found.");
+ if(action==="drive.list")return "### Google Drive\n"+((result.files||[]).length?result.files.map(f=>"- **"+esc(f.name)+"** — "+esc(f.mimeType)).join("\n"):"No matching files were found.");
+ if(action==="tasks.list")return "### Google Tasks\n"+(result.length?result.map(t=>"- **"+esc(t.title)+"**"+(t.due?" — due "+esc(t.due):"")).join("\n"):"No open tasks were found.");
+ if(action==="contacts.list")return "### Google Contacts\n"+(result.length?result.map(c=>"- **"+esc(c.name)+"** — "+esc((c.emails||[]).join(", "))).join("\n"):"No contacts were found.");
+ return "Google confirmed that **"+action+"** completed successfully.";
+}
+function decodeGoogleBase64Url(value){
+ try{const normalized=String(value||"").replace(/-/g,"+").replace(/_/g,"/"),padded=normalized+"=".repeat((4-normalized.length%4)%4),binary=atob(padded),bytes=Uint8Array.from(binary,ch=>ch.charCodeAt(0));return new TextDecoder().decode(bytes)}catch{return""}
+}
+function prepareGoogleToolResult(action,result){
+ if(action==="gmail.get"){
+  const headers=Object.fromEntries((result?.payload?.headers||[]).map(item=>[String(item.name||"").toLowerCase(),String(item.value||"")]));
+  const bodies=[];
+  const walk=part=>{if(!part)return;if(part.mimeType==="text/plain"&&part.body?.data)bodies.push(decodeGoogleBase64Url(part.body.data));if(Array.isArray(part.parts))part.parts.forEach(walk)};
+  walk(result?.payload);
+  return{id:result?.id,from:headers.from||"",to:headers.to||"",subject:headers.subject||"",date:headers.date||"",snippet:result?.snippet||"",body:bodies.join("\n\n").slice(0,16000)};
+ }
+ return result;
+}
+function extractGoogleAction(value){const m=String(value||"").match(/```google_action\s*\n([\s\S]*?)\n```/i);if(!m)return null;try{const v=JSON.parse(m[1]);return v&&typeof v.action==="string"?{action:v.action,args:v.args||{}}:null}catch{return null}}
+function stripGoogleAction(value){return String(value||"").replace(/\x60\x60\x60google_action\s*\n[\s\S]*?\n\x60\x60\x60/gi,"").trim()}
+function extractGithubAction(value){const m=String(value||"").match(/\x60\x60\x60github_action\s*\n([\s\S]*?)\n\x60\x60\x60/i);if(!m)return null;try{const v=JSON.parse(m[1]);return v&&typeof v.action==="string"?{action:v.action,args:v.args||{}}:null}catch{return null}}
+function stripGithubAction(value){return String(value||"").replace(/\x60\x60\x60github_action\s*\n[\s\S]*?\n\x60\x60\x60/gi,"").trim()}
+
+
+const NAME="Isaiah";
+const S=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const I={
+chat:S('<path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.2A8 8 0 1 1 21 12z"/>'),
+plus:S('<path d="M12 5v14M5 12h14"/>'),
+copy:S('<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/>'),
+edit:S('<path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/>'),
+globe:S('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>'),
+spark:S('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>'),
+share:S('<path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/>'),
+up:S('<path d="M7 11v9H4v-9zM7 11l4-8c2 0 2.5 1.5 2 3.5L12.5 10H19a2 2 0 0 1 2 2.3l-1 6a2 2 0 0 1-2 1.7H7"/>'),
+chev:S('<path d="M6 9l6 6 6-6"/>'),
+check:S('<path d="M5 12l5 5 9-10"/>'),
+x:S('<path d="M6 6l12 12M18 6L6 18"/>'),
+wave:S('<path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4" stroke-width="2"/>'),
+arrow:S('<path d="M12 19V5M6 11l6-6 6 6" stroke-width="2.2"/>'),
+dots:'<span class="dots"><i></i><i></i><i></i></span>',
+G:'<svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>'};
+const $=s=>document.querySelector(s),app=$("#app"),chat=$("#chat"),q=$("#q"),go=$("#go"),list=$("#list");
+const h=s=>{const d=document.createElement("div");d.innerHTML=s.trim();return d.firstChild};
+const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+$("#menuBtn").innerHTML=I.chat;$("#newBtn").innerHTML=I.plus;$("#nw").innerHTML=I.plus+"New chat";
+$("#hi").textContent="Hello "+NAME;go.innerHTML=I.wave;
+
+/* chats + menu */
+let chats=[];
+let cur=null,user=null,firebaseUser=null,activeAccountUid=null,cloudUnsubscribe=null,cloudLoaded=false,isGenerating=false,googleAccessToken=sessionStorage.getItem("google_access_token")||"";
+const CHAT_STORAGE_PREFIX="isaiahai_mobile_chats_v1:";let CHAT_STORAGE_KEY="";
+function loadLocalChats(key){try{const stored=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(stored)?stored.filter(c=>c&&c.id&&typeof c.t==="string").slice(0,100):[]}catch{return[]}}
+function loadAccountChats(uid){
+ const accountKey=CHAT_STORAGE_PREFIX+uid,accountChats=loadLocalChats(accountKey);if(accountChats.length)return accountChats;
+ const legacy=loadLocalChats("isaiahai_mobile_chats_v1"),legacyOwner=localStorage.getItem("isaiahai_mobile_chats_owner_uid");
+ if(legacy.length&&(!legacyOwner||legacyOwner===uid)){
+  if(legacyOwner===uid||confirm("This phone has older IsaiahAI conversations saved locally. Import them into the Google account you just signed into? Only choose Import if these conversations belong to this account.")){
+   localStorage.setItem("isaiahai_mobile_chats_owner_uid",uid);return legacy.map(chat=>({...chat,ownerId:uid}));
+  }
+ }
+ return[];
+}
+function clearWorkspaceToken(){googleAccessToken="";sessionStorage.removeItem("google_access_token");sessionStorage.removeItem("google_access_token_uid")}
+function toCloudMessages(history){return(history||[]).slice(-150).map((m,i)=>{const copy={...m,id:m.id||"mobile-"+i+"-"+Date.now(),role:m.role==="assistant"?"assistant":"user",content:String(m.content||""),timestamp:m.timestamp||new Date().toISOString(),model:m.model||"isaiahai_7_5_sparkle",modelDisplayName:m.modelDisplayName||"IsaiahAI Mobile"};if(Array.isArray(m.images)){const urls=m.images.filter(x=>typeof x==="string"&&/^https?:\/\//i.test(x));if(urls.length)copy.images=urls;else delete copy.images}if(!Array.isArray(m.attachments))delete copy.attachments;return copy})}
+function fromCloudChat(data,docId){const history=(Array.isArray(data.messages)?data.messages:[]).map(m=>({...m,role:m.role==="assistant"?"assistant":"user",content:String(m.content||""),model:m.model||"isaiahai_7_5_sparkle"}));const html=history.map(m=>m.role==="user"?'<div class="u">'+esc(m.content)+'</div>':'<div><div class="md">'+buildRichAnswerMarkup(m.content)+'</div></div>').join("");return{id:String(data.id||""),docId:String(docId||data.id||""),ownerId:String(data.userId||""),pendingTaskId:String(data.pendingTaskId||""),t:String(data.title||"Conversation"),html,history,updatedAt:data.updatedAt||new Date().toISOString()}}
+function syncOneChat(c){if(!firebaseUser||!c?.id||c.ownerId!==firebaseUser.uid)return;setDoc(doc(db,"user_chats",c.docId||c.id),{userId:firebaseUser.uid,id:c.id,title:String(c.t||"Conversation").slice(0,128),messages:toCloudMessages(c.history||[]),pendingTaskId:c.pendingTaskId||"",updatedAt:new Date().toISOString()}).catch(error=>console.warn("[IsaiahAI] Cloud chat sync failed:",error))}
+function startCloudSync(account){if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null}cloudLoaded=false;const qref=firestoreQuery(collection(db,"user_chats"),where("userId","==",account.uid));cloudUnsubscribe=onSnapshot(qref,snapshot=>{const remote=snapshot.docs.map(item=>fromCloudChat(item.data(),item.id)).filter(c=>c.id);const remoteIds=new Set(remote.map(c=>c.id));const localOnly=chats.filter(c=>!remoteIds.has(c.id));chats=[...remote,...localOnly].sort((a,b)=>new Date(b.updatedAt||0)-new Date(a.updatedAt||0)).slice(0,100);if(cur){const active=chats.find(c=>c.id===cur.id);if(active)cur=active}localOnly.forEach(syncOneChat);cloudLoaded=true;persistChats(false);renderList();if(cur&&!isGenerating){const active=chats.find(c=>c.id===cur.id);if(active)chat.innerHTML=active.html||""}},error=>console.warn("[IsaiahAI] Cross-device chat listener failed:",error))}
+const menu=o=>app.classList.toggle("open",o);
+function persistChats(sync=true){try{if(CHAT_STORAGE_KEY)localStorage.setItem(CHAT_STORAGE_KEY,JSON.stringify(chats.slice(0,100)))}catch(error){console.warn("[IsaiahAI] Could not save local chat history:",error)}if(sync&&firebaseUser&&cloudLoaded&&cur)syncOneChat(cur)}
+function renderList(){list.innerHTML="";if(!chats.length){const empty=h('<p style="padding:12px;color:var(--mute);font-size:13px">Your conversations will appear here.</p>');list.append(empty);return}chats.forEach(c=>{const row=h(`<div class="chat-item${c.id===cur?.id?" on":""}"><button class="ci" type="button">${esc(c.t)}</button><button class="chat-del" type="button" aria-label="Delete chat" title="Delete chat">${S('<path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/>')}</button></div>`);row.querySelector(".ci").onclick=()=>{save();cur=c;chat.innerHTML=c.html||"";app.dataset.m="chat";renderList();menu(false);down();resumeBackgroundTask(c)};row.querySelector(".chat-del").onclick=()=>deleteChat(c);list.append(row)})}
+ async function deleteChat(c){if(!c||!confirm("Delete this conversation? This cannot be undone."))return;chats=chats.filter(x=>x.id!==c.id);if(cur?.id===c.id){cur=null;chat.innerHTML="";app.dataset.m="home"}try{if(firebaseUser&&c.ownerId===firebaseUser.uid)await deleteDoc(doc(db,"user_chats",c.docId||c.id))}catch(error){console.warn("[IsaiahAI] Cloud chat deletion failed:",error);alert("The chat was removed on this device, but cloud deletion failed. Please check your connection and try again.")}persistChats(false);renderList()}
+function save(){if(cur){cur.html=chat.innerHTML;cur.updatedAt=new Date().toISOString();persistChats()}}
+function fresh(){save();cur=null;chat.innerHTML="";app.dataset.m="home";renderList();menu(false);connectorMenu.classList.remove("on");q.focus()}
+async function startGoogleLogin(){try{await signInWithPopup(auth,googleProvider)}catch(error){if(["auth/popup-blocked","auth/popup-closed-by-user","auth/cancelled-popup-request"].includes(error?.code)){await signInWithRedirect(auth,googleProvider);return}alert("Google sign-in failed: "+(error?.message||"Please try again."))}}
+function acct(){const a=$("#acct");a.innerHTML=firebaseUser?'<div class="me"><i>'+esc((firebaseUser.displayName||firebaseUser.email||"I").slice(0,1).toUpperCase())+'</i><div>'+esc(firebaseUser.displayName||firebaseUser.email||"Signed in")+'<small>'+esc(firebaseUser.email||"Google account")+'</small></div><button id="so">Sign out</button></div>':'<button class="gl" id="gl">'+I.G+'Continue with Google</button>';const action=firebaseUser?$("#so"):$("#gl");if(action)action.onclick=async()=>{if(firebaseUser){try{await signOut(auth)}catch(error){alert(error.message)}}else await startGoogleLogin()}}
+getRedirectResult(auth).then(result=>{
+ if(!result)return;
+ const credential=GoogleAuthProvider.credentialFromResult(result),token=credential?.accessToken||"";
+ if(token){googleAccessToken=token;sessionStorage.setItem("google_access_token",token);sessionStorage.setItem("google_access_token_uid",result.user.uid);drawConnectorMenu()}
+}).catch(error=>console.warn("[IsaiahAI] Google redirect sign-in:",error));
+onAuthStateChanged(auth,account=>{
+ const nextUser=account&&!account.isAnonymous?account:null,nextUid=nextUser?.uid||null;
+ firebaseUser=nextUser;user=firebaseUser?.displayName||firebaseUser?.email||null;
+ if(nextUid===activeAccountUid){acct();return}
+ activeAccountUid=nextUid;
+ if(firebaseUser){
+  if(sessionStorage.getItem("google_access_token_uid")!==firebaseUser.uid)clearWorkspaceToken();
+  CHAT_STORAGE_KEY=CHAT_STORAGE_PREFIX+firebaseUser.uid;chats=loadAccountChats(firebaseUser.uid);cur=null;chat.innerHTML="";app.dataset.m="home";startCloudSync(firebaseUser);
+ }else{
+  if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null}cloudLoaded=false;clearWorkspaceToken();CHAT_STORAGE_KEY="";chats=[];cur=null;chat.innerHTML="";app.dataset.m="home";renderList();
+ }
+ acct();
+});
+$("#menuBtn").onclick=()=>menu(true);$("#scrim").onclick=()=>menu(false);$("#nw").onclick=fresh;$("#newBtn").onclick=fresh;
+addEventListener("keydown",e=>{if(e.key==="Escape")menu(false)});
+
+/* composer */
+const connectorMenu=$("#connectorMenu"),connectorItems=[["Gmail","Email · read and send","gmail"],["Calendar","Events and schedules","calendar"],["Drive","Files and documents","drive"],["Tasks","To-do lists","tasks"],["Contacts","People and addresses","contacts"],["GitHub","Repositories and issues","github"]];
+const connectorLogo={gmail:'<svg viewBox="0 0 24 24"><path fill="#EA4335" d="M2 6 12 14 22 6v12H2z"/><path fill="#fff" d="M2 6 4 4l8 6 8-6 2 2-10 8z"/></svg>',calendar:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3" fill="#4285F4"/><path d="M3 9h18M7 2v5M17 2v5" stroke="#fff" stroke-width="2"/><text x="12" y="17" fill="#fff" text-anchor="middle" font-size="8">31</text></svg>',drive:'<svg viewBox="0 0 24 24"><path fill="#00875A" d="M8 3h6l8 14h-6z"/><path fill="#4285F4" d="M2 17h20l-3 5H5z"/><path fill="#FFBA00" d="M8 3 2 17l3 5 7-13z"/></svg>',tasks:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="#4285F4"/><path d="m7 12 3 3 7-7" fill="none" stroke="#fff" stroke-width="2"/></svg>',contacts:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="#16A5A0"/><circle cx="12" cy="9" r="3" fill="#fff"/><path d="M6 18c1-6 11-6 12 0" fill="#fff"/></svg>',github:'<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 .9a11.1 11.1 0 0 0-3.5 21.6v-3c-3.1.7-3.8-1.3-3.8-1.3-.5-1.3-1.2-1.6-1.2-1.6-1-.7.1-.7.1-.7 1.1.1 1.7 1.2 1.7 1.2 1 .1.8 2.5 4.1 1.8.1-.7.4-1.2.7-1.5-2.5-.3-5.1-1.3-5.1-5.5 0-1.2.4-2.2 1.1-3-.1-.3-.5-1.5.1-3 0 0 .9-.3 3.1 1.2a10.7 10.7 0 0 1 5.7 0c2.2-1.5 3.1-1.2 3.1-1.2.6 1.5.2 2.7.1 3 .7.8 1.1 1.8 1.1 3 0 4.2-2.6 5.2-5.1 5.5v3A11.1 11.1 0 0 0 12 .9z"/></svg>'};
+function googleWorkspaceReady(){return !!(googleAccessToken&&sessionStorage.getItem("google_access_token_uid")===auth.currentUser?.uid)}
+function drawConnectorMenu(){const connected=googleWorkspaceReady();connectorMenu.innerHTML='<div class="connector-head">ADD TO YOUR MESSAGE</div>';const actions=[["Photos","Attach images",I.spark,()=>imageInput.click()],["Files","Add documents and code",S('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8"/>'),()=>fileInput.click()],["Generate image","Create an image",I.spark,()=>generateImageFromPrompt()]];actions.forEach(([name,desc,icon,action])=>{const b=h('<button class="connector-action" type="button"><span class="connector-logo">'+icon+'</span><span class="connector-copy"><b>'+name+'</b><small>'+desc+'</small></span></button>');b.onclick=()=>{connectorMenu.classList.remove("on");imageBtn.setAttribute("aria-expanded","false");action()};connectorMenu.append(b)});connectorMenu.append(h('<div class="connector-divider"></div><div class="connector-head">CONNECT AN APP</div>'));connectorItems.forEach(([name,desc,key])=>{const b=h('<button type="button"><span class="connector-logo">'+connectorLogo[key]+'</span><span class="connector-copy"><b>'+name+'</b><small>'+desc+'</small><span class="connector-state">'+(key==="github"?(githubAccessToken?"GitHub session available":"Connect GitHub"):(connected?"Google session connected":"Connect Google"))+'</span></span></button>');b.onclick=async()=>{connectorMenu.classList.remove("on");if(key==="github"){location.href=API_BASE_URL+"/api/github/connect?returnTo="+encodeURIComponent(location.origin+location.pathname);return}if(!firebaseUser){menu(true);alert("Sign in to IsaiahAI with Google first, then select "+name+" again.");return}b.querySelector(".connector-state").textContent="Opening Google permissions…";b.disabled=true;try{await connectGoogleWorkspace();q.value=q.value.replace(/@[^\s]*$/,"")+"@"+name+" ";q.focus();q.oninput()}catch(error){alert(error?.message||"Could not connect Google Workspace.")}finally{b.disabled=false;drawConnectorMenu()}};connectorMenu.append(b)});connectorMenu.append(h('<div class="connector-note">Google asks permission before IsaiahAI starts working. Revoke access any time in your Google Account settings.</div>'))}
+function generateImageFromPrompt(){const promptText=window.prompt("Describe the image IsaiahAI should create:");if(promptText&&promptText.trim()){q.value="Create an image: "+promptText.trim();q.focus();q.form.requestSubmit()}}
+drawConnectorMenu();
+const imageInput=$("#imageInput"),fileInput=$("#fileInput"),imageBtn=$("#imageBtn"),attachmentPreview=$("#attachmentPreview");let pendingImages=[],pendingFiles=[];
+imageBtn.innerHTML=I.plus;
+function drawAttachmentPreview(){attachmentPreview.innerHTML="";attachmentPreview.classList.toggle("on",pendingImages.length>0||pendingFiles.length>0);pendingImages.forEach((img,index)=>{const el=h('<div class="attachment-chip"><img alt="Image attachment"><button type="button" aria-label="Remove image">×</button></div>');el.querySelector("img").src=img.data;el.querySelector("button").onclick=()=>{pendingImages.splice(index,1);drawAttachmentPreview()};attachmentPreview.append(el)});pendingFiles.forEach((file,index)=>{const el=h('<div class="attachment-file"><span>▤</span><small></small><button type="button" aria-label="Remove file">×</button></div>');el.querySelector("small").textContent=file.name;el.querySelector("button").onclick=()=>{pendingFiles.splice(index,1);drawAttachmentPreview()};attachmentPreview.append(el)})}
+imageBtn.onclick=e=>{e.preventDefault();e.stopPropagation();const open=connectorMenu.classList.toggle("on");imageBtn.setAttribute("aria-expanded",String(open));if(open)drawConnectorMenu()};
+fileInput.onchange=async()=>{const selectedFiles=Array.from(fileInput.files||[]).slice(0,6-pendingFiles.length);for(const file of selectedFiles){if(file.size>10*1024*1024){alert(file.name+" is larger than 10 MB. Please choose a smaller file.");continue}try{if(file.type==="application/pdf"||file.name.toLowerCase().endsWith(".pdf")){const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=reject;reader.readAsDataURL(file)});pendingFiles.push({name:file.name,kind:"pdf",data})}else if(file.type.startsWith("text/")||/\.(txt|md|markdown|json|csv|xml|html?|css|js|jsx|ts|tsx|py|java|c|cpp|h|sql|ya?ml|toml|sh|log)$/i.test(file.name)){const content=await file.text();if(!content.trim())throw new Error("This file is empty.");pendingFiles.push({name:file.name,kind:"text",text:content.slice(0,220000)})}else{alert(file.name+" isn't supported yet. Choose a PDF or text/code file.");}}catch(error){alert("Could not read "+file.name+": "+(error?.message||"unknown error"))}}fileInput.value="";drawAttachmentPreview()};
+imageInput.onchange=async()=>{const files=Array.from(imageInput.files||[]).slice(0,4-pendingImages.length);for(const file of files){if(!file.type.startsWith("image/"))continue;if(file.size>12*1024*1024){alert("Choose an image smaller than 12 MB.");continue}try{const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=reject;r.readAsDataURL(file)});const img=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=data});const scale=Math.min(1,1600/Math.max(img.width,img.height)),canvas=document.createElement("canvas");canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);pendingImages.push({data:canvas.toDataURL("image/jpeg",.82),mimeType:"image/jpeg"})}catch{alert("Could not read that image. Please try another.")}}imageInput.value="";drawAttachmentPreview()};
+q.oninput=()=>{const on=!!q.value.trim();go.classList.toggle("on",on);go.innerHTML=on?I.arrow:I.wave;const tail=q.value.split(/\s/).pop()||"";connectorMenu.classList.toggle("on",tail.startsWith("@"));if(tail.startsWith("@"))drawConnectorMenu()};
+$("#f").onsubmit=async e=>{e.preventDefault();const t=q.value.trim();if(!t&&!pendingImages.length&&!pendingFiles.length)return;if(!firebaseUser){menu(true);alert("Please sign in with Google from the menu before sending messages. Your message is still in the box.");return}const images=pendingImages.slice();if(/@(Gmail|Calendar|Drive|Tasks|Contacts)\b/i.test(t)&&!googleWorkspaceReady()){try{await connectGoogleWorkspace()}catch(error){alert(error?.message||"Google Workspace authorization is required.");return}}q.value="";pendingImages=[];const files=pendingFiles.slice();pendingFiles=[];drawAttachmentPreview();q.oninput();send(t||(images.length?"Please describe these images.":"Please review the attached files."),images,files)};
+
+/* generating-response UI */
+let fast=false;const sleep=ms=>new Promise(r=>setTimeout(r,fast?30:ms));
+const down=()=>chat.scrollTo({top:chat.scrollHeight,behavior:"smooth"});
+function status(label,icon,onFast){
+ const el=h(`<div><div class="st shim"><span class="ic">${icon}</span><b>${label}</b><span class="tm"></span><button class="cv" aria-label="Toggle details">${I.chev}</button><button class="af">Answer Faster</button></div><div class="det"></div></div>`);
+ const row=el.firstChild,t0=Date.now(),tm=row.querySelector(".tm"),b=row.querySelector("b"),ic=row.querySelector(".ic");
+ const iv=setInterval(()=>tm.textContent=Math.floor((Date.now()-t0)/1000)+"s",500);
+ row.querySelector(".cv").onclick=()=>el.classList.toggle("shut");
+ row.querySelector(".af").onclick=()=>{if(onFast)onFast();else fast=true;row.querySelector(".af").textContent="Switching to faster mode…";row.querySelector(".af").disabled=true};
+ return{el,det:el.lastChild,
+  set(l,i,shim){b.textContent=l;ic.innerHTML=i;row.classList.toggle("shim",!!shim)},
+  done(l){clearInterval(iv);this.set(l,I.check);row.querySelector(".af").remove();el.classList.add("shut")}}}
+const SRC=[["nist.gov","#3b6fd8"],["arxiv.org","#b5312b"],["pme.uchicago.edu","#7a3fb0"],["hamamatsu.com","#d1342f"],["ece.illinois.edu","#e0702a"]];
+const FULL=[["h2","Quantum computing: the short version"],["p","A quantum computer doesn’t try every answer at once. It manipulates **probability amplitudes** that can reinforce or cancel, so useful outcomes become more likely."],["ul",["**Qubits** hold a blend of 0 and 1 until they’re measured.","**Entanglement** links qubits so their results are correlated.","**Error correction** spreads one logical qubit across many physical ones."]],["p","Today’s machines are small and noisy, so the practical wins are still narrow. **This is a demo answer;** the AI isn’t connected yet."]];
+const STUB=[["p","The AI isn’t connected yet. Type **test all gen ui** to preview every generating state."]];
+async function typeInto(el,text){
+ for(const part of text.split(/(\*\*.+?\*\*)/)){if(!part)continue;
+  const bold=part.startsWith("**"),n=bold?el.appendChild(document.createElement("b")):el.appendChild(document.createTextNode(""));
+  const w=(bold?part.slice(2,-2):part).split(/(?<= )/);let s="";
+  for(const x of w){s+=x;(bold?n:n).textContent=s;await new Promise(r=>setTimeout(r,26));down()}}}
+function answerHtml(value){let s=esc(String(value||""));s=s.replace(/^### (.+)$/gm,"<h3>$1</h3>").replace(/^## (.+)$/gm,"<h2>$1</h2>");s=s.replace(/^[-*] (.+)$/gm,"<li>$1</li>").replace(/(?:<li>[\s\S]*?<\/li>\n?)+/g,m=>"<ul>"+m+"</ul>");s=s.replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\*(.+?)\*/g,"<em>$1</em>");return s.split(/\n{2,}/).map(part=>part.startsWith("<h")||part.startsWith("<ul")?part:"<p>"+part.replace(/\n/g,"<br>")+"</p>").join("")}
+function appendImage(container,url,alt){if(!/^data:image\/(png|jpeg|webp|gif);base64,/i.test(url)&&!/^https:\/\//i.test(url))return;const img=document.createElement("img");img.src=url;img.alt=alt||"Generated by IsaiahAI";img.loading="lazy";img.style.cssText="display:block;width:100%;max-width:100%;border-radius:18px;margin-top:14px;border:1px solid rgba(255,255,255,.15);box-shadow:0 12px 34px rgba(0,0,0,.35)";container.append(img)}
+function sourceHost(uri){try{const u=new URL(uri);return /^https?:$/.test(u.protocol)?u.hostname.replace(/^www\./i,""):""}catch{return""}}
+function renderSources(container,sources,{sample=false}={}){
+ const clean=(Array.isArray(sources)?sources:[]).filter(x=>x&&sourceHost(x.uri)).slice(0,10);if(!container||!clean.length)return;
+ const wrap=document.createElement("section");wrap.className="source-list";
+ const label=document.createElement("div");label.className="source-list-label";label.textContent=sample?"Example source cards":"Sources searched";wrap.append(label);
+ for(const item of clean){const host=sourceHost(item.uri),a=document.createElement("a");a.className="source-chip";a.href=item.uri;a.target="_blank";a.rel="noopener noreferrer";a.title=item.title||host;
+  const img=document.createElement("img");img.loading="lazy";img.alt="";img.src="https://www.google.com/s2/favicons?domain="+encodeURIComponent(host)+"&sz=64";img.onerror=()=>{img.replaceWith(Object.assign(document.createElement("span"),{className:"source-fallback",textContent:host.slice(0,1).toUpperCase()}))};
+  const name=document.createElement("span");name.textContent=host;a.append(img,name);wrap.append(a)}
+ container.append(wrap);
+}
+function renderSourceDetails(container,sources){
+ const clean=(Array.isArray(sources)?sources:[]).filter(x=>x&&sourceHost(x.uri)).slice(0,10);if(!container||!clean.length)return;
+ const heading=document.createElement("p");heading.textContent="Websites actually searched:";container.append(heading);
+ for(const item of clean){const host=sourceHost(item.uri),a=document.createElement("a");a.className="source-detail";a.href=item.uri;a.target="_blank";a.rel="noopener noreferrer";
+  const img=document.createElement("img");img.loading="lazy";img.alt="";img.src="https://www.google.com/s2/favicons?domain="+encodeURIComponent(host)+"&sz=32";
+  const label=document.createElement("span");label.textContent=host;a.append(img,label);container.append(a)}
+}
+
+function renderRichAnswer(raw){
+ const source=String(raw||"");const blocks=[];const re=/\`\`\`([a-zA-Z0-9_+.-]*)\n([\s\S]*?)\`\`\`/g;let m,plain=source;
+ while((m=re.exec(source))){const lang=(m[1]||"text").toLowerCase(),code=String(m[2]||"").replace(/\s+$/,"");if(code.split("\n").length>=5||/^(html|htm|jsx|tsx|svg|css|javascript|js|typescript|ts|json|python|py|xml|md|markdown)$/i.test(lang))blocks.push({lang,code});}
+ plain=source.replace(re,(whole,lang,code)=>{const name=(lang||"text").toLowerCase(),body=String(code||"").replace(/\\s+$/,"");return body.split("\\n").length>=5||/^(html|htm|jsx|tsx|svg|css|javascript|js|typescript|ts|json|python|py|xml|md|markdown)$/i.test(name)?"":whole}).trim();return answerHtml(plain);
+}
+function buildRichAnswerMarkup(raw){const holder=document.createElement("div");holder.innerHTML=renderRichAnswer(raw);renderArtifactCards(holder,raw);return holder.innerHTML}
+function renderArtifactCards(container,raw){
+ const re=/\`\`\`([a-zA-Z0-9_+.-]*)\n([\s\S]*?)\`\`\`/g;let m;while((m=re.exec(String(raw||"")))){const lang=(m[1]||"text").toLowerCase(),code=String(m[2]||"").replace(/\s+$/,"");if(code.split("\n").length<5&&!/^(html|htm|jsx|tsx|svg|css|javascript|js|typescript|ts|json|python|py|xml|md|markdown)$/i.test(lang))continue;const ext=({javascript:"js",typescript:"ts",python:"py",markdown:"md",htm:"html"})[lang]||lang||"txt";const label=({html:"HTML file",htm:"HTML file",jsx:"React component",tsx:"React component",js:"JavaScript file",javascript:"JavaScript file",css:"CSS file",json:"JSON file",py:"Python file",python:"Python file",svg:"SVG graphic",md:"Markdown document",markdown:"Markdown document",ts:"TypeScript file",typescript:"TypeScript file"})[lang]||"Generated file";const b=document.createElement("button");b.type="button";b.className="artifact-card";b.dataset.artifactCode=btoa(unescape(encodeURIComponent(code)));b.dataset.artifactLang=lang;b.dataset.artifactName=label+"."+(ext==="text"?"txt":ext);b.innerHTML='<span class="artifact-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 3h8l4 4v14H6zM14 3v5h5M9 13h6M9 17h6"/></svg></span><span class="artifact-copy"><b>'+label+'</b><small>'+(lang==="html"||lang==="htm"?"Tap to preview · Download file":"Tap to view · Download file")+'</small></span><span class="artifact-arrow">›</span>';container.append(b);}
+}
+const artifactViewer=$("#artifactViewer"),artifactContent=$("#artifactContent"),artifactTitle=$("#artifactTitle");
+function openArtifact(button){const lang=button.dataset.artifactLang||"text",name=button.dataset.artifactName||"Generated file";let code="";try{code=decodeURIComponent(escape(atob(button.dataset.artifactCode||"")))}catch{code="Could not decode this generated file."}artifactTitle.textContent=name;artifactContent.innerHTML="";if(lang==="html"||lang==="htm"){const frame=document.createElement("iframe");frame.setAttribute("sandbox","allow-scripts");frame.title=name+" preview";frame.srcdoc=code;artifactContent.append(frame)}else{const pre=document.createElement("pre");pre.textContent=code;artifactContent.append(pre)}$("#artifactDownload").onclick=()=>{const blob=new Blob([code],{type:lang==="html"||lang==="htm"?"text/html;charset=utf-8":"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1200)};artifactViewer.classList.add("on")}
+$("#artifactClose").onclick=()=>artifactViewer.classList.remove("on");
+chat.addEventListener("click",event=>{const button=event.target.closest(".artifact-card");if(button)openArtifact(button)});
+function resumeBackgroundTask(conversation){if(!conversation?.pendingTaskId||conversation.resumeRunning)return;conversation.resumeRunning=true;(async()=>{try{const account=auth.currentUser;if(!account)throw new Error("Sign in to resume this task.");const idToken=await account.getIdToken(),id=conversation.pendingTaskId;let state;for(let i=0;i<540;i++){const response=await fetch(API_BASE_URL+"/.netlify/functions/tasks?id="+encodeURIComponent(id),{headers:{Authorization:"Bearer "+idToken},cache:"no-store"});state=await response.json().catch(()=>({}));if(!response.ok)throw new Error(state.error||"Could not restore the background task.");if(state.status==="completed"&&state.result)break;if(state.status==="failed")throw new Error(state.error||"The background task failed.");await new Promise(resolve=>setTimeout(resolve,2000))}if(state?.status!=="completed"||!state.result)throw new Error("This task is still running. Reopen this conversation shortly.");const answer=String(state.result.content||state.result.answer||"").trim();if(!answer)throw new Error("The background task finished without a response.");conversation.history=conversation.history||[];if(!conversation.history.some(m=>m.role==="assistant"&&m.taskId===id))conversation.history.push({role:"assistant",content:answer,model:"maw_ai_2_0",timestamp:new Date().toISOString(),taskId:id});conversation.pendingTaskId="";const cleaned=document.createElement("div");cleaned.innerHTML=conversation.html||"";cleaned.querySelectorAll(".st").forEach(el=>{const parent=el.parentElement;if(parent?.querySelector(".det"))parent.remove()});conversation.html=cleaned.innerHTML;const temp=document.createElement("div");temp.innerHTML='<div class="md">'+answerHtml(answer)+'</div>';renderArtifactCards(temp,answer);conversation.html=(conversation.html||"")+'<div>'+temp.innerHTML+'</div>';conversation.updatedAt=new Date().toISOString();persistChats();renderList();if(cur?.id===conversation.id){chat.innerHTML=conversation.html;down()}}catch(error){console.warn("[IsaiahAI] Could not resume background task:",error);if(cur?.id===conversation.id){const notice=document.createElement("p");notice.className="md";notice.textContent=String(error?.message||"Background task is still running.");chat.append(notice)}}finally{conversation.resumeRunning=false}})()}
+
+async function reply(text,images=[],files=[]){
+ isGenerating=true;fast=false;let fastRequested=false,streamController=new AbortController();const full=/test all gen ui/i.test(text),blk=h('<div></div>');chat.append(blk);const s=status("Thinking",I.spark,()=>{fastRequested=true;streamController.abort()});s.set("Thinking",I.spark,true);blk.append(s.el);down();await sleep(full?900:180);
+ if(full){s.set("Searching the web",I.globe,true);s.det.append(h('<p>Checking sources and preparing the response interface.</p>'));await sleep(700);for(const[d,col]of SRC){s.det.append(h('<p class="src"><i style="background:'+col+'">'+d[0].toUpperCase()+'</i>'+d+'</p>'));down();await sleep(170)}s.set("Exploring and organizing information",I.spark,true);s.det.append(h("<p>Previewing the response interface.</p>"));down();await sleep(650);s.set("Generating response",I.dots,false);const preview=h('<div class="md"></div>');blk.append(preview);renderSources(preview,SRC.map(([host])=>({title:host,uri:"https://"+host})),{sample:true});for(const[tag,value]of FULL){const el=preview.appendChild(document.createElement(tag));if(tag==="ul")for(const li of value)await typeInto(el.appendChild(document.createElement("li")),li);else await typeInto(el,value)}s.done("UI preview complete");blk.append(h('<div class="fin">'+I.copy+I.share+'<span>'+I.up+'</span><span class="dn">'+I.up+'</span></div>'));down();isGenerating=false;save();return}
+ const selected=MODES[mi];if(!firebaseUser){s.done("Sign in required");blk.append(h('<div class="md"><p>Please sign in with Google from the menu before using IsaiahAI.</p></div>'));down();isGenerating=false;return}
+ const imageIntent=/\b(generate|create|draw|make|paint|illustrate|design)\b[\s\S]{0,100}\b(image|picture|illustration|artwork|logo|wallpaper)\b/i.test(text);
+ try{
+  if(imageIntent&&selected.id!=="isaiahai_7_5_sparkle")throw new Error("Image generation is available in IsaiahAI 7.5 Sparkle. Switch to Sparkle in the model menu.");
+  let data,answer="",md=null,wantsWebSearch=false;
+  if(imageIntent){s.set("Creating image",I.spark,true);s.det.append(h("<p>Preparing your image and rendering it.</p>"));down();data=await apiRequest("/generate-image",{prompt:text,aspectRatio:"1:1",imageSize:"1K"});answer=String(data.content||data.trainedText||"")}
+  else{
+   if(selected.id==="maw_ai_2_0"){s.set("Planning the implementation",I.spark,true);s.det.append(h("<p>Checking technical constraints and edge cases.</p>"));down()}
+   s.set("Generating response",I.dots,false);md=h('<div class="md"></div>');blk.append(md);
+   wantsWebSearch=/\b(search|look\s*up|find\s+(?:online|on\s+the\s+web|sources)|web\s*search|research|latest|current|today|tonight|this\s+week|recent|news|updates?|price|pricing|reviews?|compare|comparison|where\s+can\s+i\s+buy|official\s+site|website|source|citation|fact[- ]check|verify|what\s+is\s+happening|who\s+is\s+currently)\b/i.test(text);
+   if(wantsWebSearch){s.set("Searching the web",I.globe,true);s.det.append(h("<p>Looking for current pages and checking their sources.</p>"));down()}
+   const requestBody={model:selected.id,selectedModel:selected.id,message:text,images,files,history:(cur?.history||[]).slice(0,-1).slice(-18),searchWebEnabled:wantsWebSearch,disableWebSearch:!wantsWebSearch,fastResponse:fastRequested,showThinking:false,reasoningEffort:fastRequested?"low":(/\b(debug|code|program|calculate|math|proof|compare|comparison|analy[sz]e|analysis|plan|architecture|step[- ]by[- ]step|deep dive|comprehensive|research|complex|why does|how does .* work)\b/i.test(text)?"medium":"low"),onBackgroundTaskStarted:jobId=>{if(cur){cur.pendingTaskId=jobId;save()}},systemInstruction:GOOGLE_AGENT_SYSTEM_INSTRUCTION+"\\n\\n"+(selected.id==="maw_ai_2_0"?"You are MawAI 2.0 by St.Anour Electronics, an expert coding agent. For EVERY user request, including short or vague prompts, first infer the real goal and privately expand it into a precise implementation specification. Identify expected behavior, assumptions, constraints, edge cases, security, accessibility, and verification steps. Then actually complete the requested coding or engineering work; do not merely rewrite the prompt or stop at a plan. Keep refinement proportionate for simple tasks, ask one concise clarification only if blocked, provide complete usable code, and when creating a file or app put each complete file in a clearly labeled fenced code block so it becomes an artifact preview. Never claim files changed or tests passed unless confirmed.":selected.id==="isaiahai_7_super"?"You are IsaiahAI 7.0 SUPER by St.Anour Electronics, an advanced reasoning and engineering assistant. Understand the user's real goal, reason through constraints and edge cases, and deliver complete practical solutions. When asked to create a file or app, provide the complete file contents in a clearly labeled fenced code block so IsaiahAI can show it as an artifact preview. Be accurate and honest about what was actually executed.":"You are IsaiahAI 7.5 Sparkle by St.Anour Electronics, a highly capable all-purpose assistant. Understand the user’s real goal and answer it directly. Be accurate, thoughtful, resourceful, and naturally conversational. Give substantial, well-developed answers rather than rushed summaries. For questions that benefit from explanation, provide a clear overview, important details, step-by-step summaries, examples, practical implications, and edge cases. Use helpful headings and structured lists. Explain why recommendations make sense and distinguish verified facts from estimates. Do not pad answers with repetition, but do not omit useful detail merely to be brief. For simple factual questions, answer directly; for complex questions, deliver a thorough response with enough context that the user can act confidently. Never fabricate sources, citations, account information, tool results, or completed actions. Keep a warm, confident, respectful voice. When a Google action is needed, emit exactly one supported google_action JSON block. When a GitHub action is needed, emit exactly one supported github_action JSON block with action and args. Wait for the client to execute actions; never claim success before confirmation.")};
+   const onDelta=partial=>{answer=partial;if(partial)s.set("Writing response",I.dots,false);md.innerHTML=answerHtml(partial);down()},onPhase=phase=>{const state=String(phase||"").toLowerCase();if(/think|reason|plan/.test(state))s.set("Thinking",I.spark,true);else if(/write|generat|stream/.test(state))s.set("Generating response",I.dots,false)};
+   try{data=await apiStreamRequest(requestBody,onDelta,onPhase,streamController.signal)}
+   catch(error){if(!fastRequested||error?.name!=="AbortError")throw error;requestBody.fastResponse=true;requestBody.reasoningEffort="low";s.set("Switching to faster response",I.dots,false);streamController=new AbortController();data=await apiStreamRequest(requestBody,onDelta,onPhase,streamController.signal)}
+   answer=String(data.content||answer||"");
+  }
+  let action=extractGoogleAction(answer);
+  if(action){
+   const actionInstruction=answer;let toolResult;
+   answer=stripGoogleAction(answer);md.innerHTML=answerHtml(answer);
+   try{
+    let token=googleAccessToken||sessionStorage.getItem("google_access_token")||"";
+    if(!token)token=await connectGoogleWorkspace();
+    const writes=["gmail.send","gmail.modify","gmail.trash","gmail.delete","calendar.create","calendar.update","calendar.delete"];
+    if(writes.includes(action.action)&&!confirm("IsaiahAI wants to perform "+action.action+".\n\nRequested details:\n"+JSON.stringify(action.args,null,2)+"\n\nAllow this action?")){
+     toolResult={cancelled:true,message:"The user declined this action. Nothing was changed."};
+    }else{
+     let result;
+     try{result=await runGoogleAgentAction(token,action.action,action.args)}
+     catch(error){if(String(error?.message||"").includes("(401)")||String(error?.message||"").includes("401")){token=await connectGoogleWorkspace();googleAccessToken=token;result=await runGoogleAgentAction(token,action.action,action.args)}else throw error}
+     toolResult=prepareGoogleToolResult(action.action,result);
+    }
+   }catch(error){toolResult={error:String(error?.message||error)}}
+   s.set("Using Google results",I.spark,false);down();
+   const toolHistory=[...(cur?.history||[]).slice(0,-1).slice(-18),{role:"user",content:text},{role:"assistant",content:actionInstruction}];
+   try{
+    const follow=await apiStreamRequest({model:selected.id,selectedModel:selected.id,message:"Google connector result for "+action.action+":\n"+JSON.stringify(toolResult).slice(0,18000)+"\n\nNow answer the user's original request using this result. Do not request or perform another Google action. If the result reports an error or cancellation, explain that clearly. Do not claim an action succeeded unless the result confirms it.",history:toolHistory,searchWebEnabled:false,disableWebSearch:true,fastResponse:false,showThinking:false,reasoningEffort:"medium",systemInstruction:GOOGLE_AGENT_SYSTEM_INSTRUCTION+"\n\nTOOL RESULT MODE: A Google action has already been executed for this turn. Do not emit another google_action block and do not ask the client to run another action. Use only the returned tool result to provide the final answer."},partial=>{answer=partial;md.innerHTML=answerHtml(partial);down()},phase=>{if(phase==="writing")s.set("Writing response",I.dots,false)});
+    answer=String(follow.content||answer||"");
+    if(extractGoogleAction(answer))answer="The Google action ran, but the final response requested another tool call. Please ask a follow-up question.";
+   }catch(error){answer=(answer?answer+"\n\n":"")+"The Google request returned, but I could not prepare its final summary: "+String(error?.message||error)+"\n\n"+formatGoogleResult(action.action,toolResult)}
+  }
+
+  let githubAction=extractGithubAction(answer);
+  if(githubAction){
+   const actionInstruction=answer;answer=stripGithubAction(answer);md.innerHTML=answerHtml(answer);let toolResult;
+   try{
+    if(githubAction.action==="github.create_issue"&&!confirm("IsaiahAI wants to create a GitHub issue.\\n\\n"+JSON.stringify(githubAction.args,null,2)+"\\n\\nAllow this action?"))toolResult={cancelled:true,message:"The user declined. No issue was created."};
+    else{
+     const response=await fetch(API_BASE_URL+"/api/github/action",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json",...(githubAccessToken?{Authorization:"Bearer "+githubAccessToken}:{})},body:JSON.stringify(githubAction)});
+     const payload=await response.json().catch(()=>({}));
+     if(!response.ok)throw new Error(payload.error||"GitHub connector request failed ("+response.status+").");
+     toolResult=payload.result;
+    }
+   }catch(error){toolResult={error:String(error?.message||error)}}
+   s.set("Using GitHub results",I.spark,false);down();
+   try{
+    const follow=await apiStreamRequest({model:selected.id,selectedModel:selected.id,message:"GitHub connector result for "+githubAction.action+":\\n"+JSON.stringify(toolResult).slice(0,18000)+"\\n\\nNow answer the user's original request using this result. Do not request or perform another GitHub action. Explain errors or cancellations clearly and never claim an action succeeded unless confirmed.",history:[...(cur?.history||[]).slice(0,-1).slice(-18),{role:"user",content:text},{role:"assistant",content:actionInstruction}],searchWebEnabled:false,disableWebSearch:true,fastResponse:false,showThinking:false,reasoningEffort:"medium",systemInstruction:GOOGLE_AGENT_SYSTEM_INSTRUCTION+"\\n\\nTOOL RESULT MODE: A GitHub action has already been executed. Do not emit another github_action block. Use only the returned tool result."},partial=>{answer=partial;md.innerHTML=answerHtml(partial);down()},phase=>{if(phase==="writing")s.set("Writing response",I.dots,false)});
+    answer=String(follow.content||answer||"");
+    if(extractGithubAction(answer))answer="The GitHub action ran, but the final response requested another tool call. Please ask a follow-up question.";
+   }catch(error){answer=(answer?"\\n\\n":"")+"The GitHub request returned, but I could not prepare its final summary: "+String(error?.message||error)}
+  }
+  if(action&&!answer.trim())answer=toolResult?.error?("**Google connector error:** "+toolResult.error):formatGoogleResult(action.action,toolResult);if(md){md.innerHTML=renderRichAnswer(answer||"I received an empty response. Please try again.");renderArtifactCards(md,answer)}
+  if(wantsWebSearch&&Array.isArray(data?.sources)&&data.sources.length){renderSources(md,data.sources);renderSourceDetails(s.det,data.sources)}
+  if(imageIntent&&data.imageUrl&&md)appendImage(md,data.imageUrl,text);
+  if(data?.isFallback&&md)md.insertAdjacentHTML("beforeend","<p><em>This is related reference imagery, not an AI-generated image.</em></p>");
+  if(cur){if(cur.pendingTaskId)cur.pendingTaskId="";cur.history=cur.history||[];cur.history.push({role:"assistant",content:answer||"Image generated.",model:selected.id,timestamp:new Date().toISOString()})}
+  s.done(imageIntent?(data.isFallback?"Reference image found":"Image created"):"Done");blk.append(h('<div class="fin">'+I.copy+I.share+'<span>'+I.up+'</span><span class="dn">'+I.up+'</span></div>'));down();isGenerating=false;save()
+ }catch(error){s.done("Could not complete");const failed=h('<div class="md"></div>');failed.innerHTML=answerHtml("**Request failed:** "+(error?.message||"Unknown error"));blk.append(failed);down();isGenerating=false;save()}
+}
+function send(t,images=[],files=[]){if(app.dataset.m==="home"||!cur){cur={id:String(Date.now()),ownerId:firebaseUser.uid,t:t.length>34?t.slice(0,34)+"…":t,html:"",history:[]};chats.unshift(cur);renderList();app.dataset.m="chat"}cur.history=cur.history||[];cur.history.push({role:"user",content:t,...(images.length?{images}: {}),...(files.length?{files:files.map(file=>({name:file.name,kind:file.kind||"text"}))}:{})});const userBlock=h('<div class="u">'+esc(t)+'</div>');images.forEach(img=>appendImage(userBlock,img.data,"Image attachment"));chat.append(userBlock,h('<div class="acts">'+I.copy+I.edit+'</div>'));save();down();reply(t,images,files)}
+/* IsaiahCode on mobile: an AI coding agent whose commands run in an isolated Linux container
+   (one per signed-in user, on the IsaiahCode sandbox Worker). Nothing runs on this device. */
+(()=>{
+ const panel=$("#icode"),log=$("#icLog"),form=$("#icForm"),input=$("#icInput"),goBtn=$("#icGo"),statusEl=$("#icStatus");
+ const IC_MAX_STEPS=8,CWD_MARK="__ISAIAHCODE_CWD__";
+ let icMode="agent",icCwd="/workspace",icBusy=false,icStop=false,icHistory=[];
+ const add=(cls,text)=>{const d=document.createElement("div");d.className=cls;d.textContent=text;log.append(d);log.scrollTop=log.scrollHeight;return d};
+ const setStatus=t=>{statusEl.textContent=t};
+ const setBusy=b=>{icBusy=b;goBtn.textContent=b?"Stop":(icMode==="agent"?"Send":"Run");input.disabled=b&&icMode==="terminal"};
+ async function icToken(){if(!firebaseUser||auth.currentUser?.isAnonymous)throw new Error("Sign in with Google from the menu to use IsaiahCode.");return auth.currentUser.getIdToken()}
+ async function sandbox(path,body){
+  const token=await icToken();let res;
+  try{res=await fetch(ISAIAHCODE_SANDBOX_URL+path,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify(body||{})})}
+  catch{throw new Error("Could not reach the IsaiahCode Linux environment. Check your connection.")}
+  const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||"The Linux environment returned HTTP "+res.status+".");return data;
+ }
+ async function runCommand(cmd){
+  add("ic-cmd",icCwd.replace(/^\/workspace/,"~")+" $ "+cmd);setStatus("Running in isolated Linux…");
+  const wrapped=cmd+"\n__s=$?; printf '\\n"+CWD_MARK+"%s' \"$PWD\"; exit $__s";
+  const r=await sandbox("/exec",{command:wrapped,cwd:icCwd});
+  let out=String(r.stdout||"");const i=out.lastIndexOf(CWD_MARK);
+  if(i>=0){const next=out.slice(i+CWD_MARK.length).trim();if(next.startsWith("/"))icCwd=next;out=out.slice(0,i).replace(/\n$/,"")}
+  if(out)add(r.exitCode===0?"ic-out":"ic-err",out);
+  if(r.truncated)add("ic-note","(Output was long, so only the end is shown.)");
+  if(r.exitCode!==0)add("ic-note","exit code "+r.exitCode+(r.timedOut?" (timed out)":""));
+  setStatus("Isolated Linux workspace · "+icCwd);
+  return {output:out,exitCode:r.exitCode};
+ }
+ const AGENT_PROMPT=`ISAIAHCODE MOBILE AGENT: You are IsaiahCode, the coding agent of IsaiahAI by St.Amour Electronics, working for the user from their phone. You control an isolated Debian Linux workspace (folder /workspace, user "isaiah", bash, git, curl, python3, pip, node, npm, build-essential, internet access). It is a sandbox in the cloud, not the user's device.
+To run commands, put bash in one or more fenced blocks that start with \`\`\`run and end with \`\`\`. The app runs them in order and sends you the combined output. Keep each step small, check results, and fix errors you see. Write files with heredocs (cat > file <<'EOF' ... EOF).
+When the task is finished, reply with a short summary of what you did and the result, with no run block. Never claim a command ran or a test passed unless you saw its output. Ask before anything destructive outside /workspace.`;
+ const runBlocks=t=>[...String(t).matchAll(/```(?:run|bash|sh|shell)\s*\n([\s\S]*?)```/g)].map(m=>m[1].trim()).filter(Boolean);
+ async function agentTurn(task){
+  await icToken();
+  add("ic-me",task);icHistory.push({role:"user",content:task});
+  let message=task;
+  for(let step=0;step<IC_MAX_STEPS&&!icStop;step++){
+   setStatus("IsaiahCode is thinking…");const thinking=add("ic-note","Thinking…");
+   let reply;
+   try{reply=await apiRequest("/chat",{model:"isaiah_codepro",selectedModel:"isaiah_codepro",chatMode:"code",message,history:icHistory.slice(0,-1).slice(-16),systemInstruction:AGENT_PROMPT,disableWebSearch:true})}
+   finally{thinking.remove()}
+   const text=String(reply.content||"").trim();
+   icHistory.push({role:"assistant",content:text});
+   const visible=text.replace(/```(?:run|bash|sh|shell)\s*\n[\s\S]*?```/g,"").trim();
+   if(visible)add("ic-ai",visible);
+   if(reply.isFallback)add("ic-note","Answered by backup model "+(reply.model||"")+" because the main model was busy.");
+   const cmds=runBlocks(text);
+   if(!cmds.length){setStatus("Done · "+icCwd);return}
+   const results=[];
+   for(const c of cmds){if(icStop)break;const r=await runCommand(c);results.push("$ "+c+"\n"+(r.output||"(no output)")+"\n[exit "+r.exitCode+"]")}
+   message="Command output from the isolated Linux workspace (cwd "+icCwd+"):\n"+results.join("\n\n").slice(-14000)+"\n\nContinue the task. If it is finished, give the final summary with no run block.";
+   icHistory.push({role:"user",content:message});
+  }
+  if(icStop)add("ic-note","Stopped.");else add("ic-note","Paused after "+IC_MAX_STEPS+" steps. Send \"continue\" to keep going.");
+  setStatus("Isolated Linux workspace · "+icCwd);
+ }
+ function setMode(m){icMode=m;$("#icTabAgent").classList.toggle("sel",m==="agent");$("#icTabTerm").classList.toggle("sel",m==="terminal");$("#icTabAgent").setAttribute("aria-selected",String(m==="agent"));$("#icTabTerm").setAttribute("aria-selected",String(m==="terminal"));form.classList.toggle("term",m==="terminal");input.placeholder=m==="agent"?"Ask IsaiahCode to build, fix or run something…":"Type a Linux command, e.g. ls -la";goBtn.textContent=icBusy?"Stop":(m==="agent"?"Send":"Run");input.focus()}
+ function openCode(){menu(false);panel.classList.add("on");if(!log.childElementCount){add("ic-note","IsaiahCode runs every command in your own isolated Linux container in the cloud. It can't touch this phone. Your files live in /workspace until you press Reset or the workspace is idle for a while.");if(!firebaseUser||auth.currentUser?.isAnonymous)add("ic-err","Sign in with Google from the menu to use IsaiahCode.")}setTimeout(()=>input.focus(),60)}
+ const btn=$("#codeBtn");btn.innerHTML=I.spark+'<span>IsaiahCode<small>Coding agent · isolated Linux</small></span>';btn.onclick=openCode;
+ $("#icClose").onclick=()=>panel.classList.remove("on");
+ $("#icTabAgent").onclick=()=>setMode("agent");$("#icTabTerm").onclick=()=>setMode("terminal");
+ $("#icReset").onclick=async()=>{if(icBusy)return;if(!confirm("Reset IsaiahCode? This deletes everything in your Linux workspace."))return;try{setStatus("Resetting…");await sandbox("/reset");icCwd="/workspace";icHistory=[];log.innerHTML="";add("ic-note","Workspace reset. You have a fresh Linux environment.");setStatus("Isolated Linux workspace")}catch(e){add("ic-err",e.message)}};
+ form.onsubmit=async e=>{e.preventDefault();if(icBusy){icStop=true;return}const t=input.value.trim();if(!t)return;input.value="";icStop=false;setBusy(true);
+  try{if(icMode==="terminal"){if(t==="clear"){log.innerHTML=""}else await runCommand(t)}else await agentTurn(t)}
+  catch(err){add("ic-err",String(err?.message||err));setStatus("Isolated Linux workspace")}
+  finally{setBusy(false);if(icMode==="terminal")input.focus()}};
+ addEventListener("keydown",e=>{if(e.key==="Escape"&&panel.classList.contains("on"))panel.classList.remove("on")});
+})();
+/* model picker *//* model picker */
+const MODES=[{id:"isaiahai_7_5_sparkle",name:"IsaiahAI 7.5 Sparkle",desc:"All-purpose · creative · text & images"},{id:"isaiahai_7_super",name:"IsaiahAI 7.0 Super",desc:"Advanced reasoning · coding · problem solving"},{id:"maw_ai_2_0",name:"MawAI 2.0",desc:"Mobile coding · debugging · engineering"}],mm=$("#mm"),mb=$("#mb");
+let mi=Math.max(0,MODES.findIndex(m=>m.id===localStorage.getItem("isaiahai_mobile_model")));
+const setMM=o=>{mm.classList.toggle("on",o);mb.setAttribute("aria-expanded",o)};
+function drawMM(){mm.innerHTML="";MODES.forEach((m,i)=>{const b=h('<button class="mi'+(i===mi?' sel':'')+'" role="menuitem"><span><b>'+m.name+'</b><small>'+m.desc+'</small></span>'+I.check+'</button>');b.onclick=()=>{mi=i;localStorage.setItem("isaiahai_mobile_model",m.id);$("#ml").textContent=m.name;drawMM();setMM(false)};mm.append(b)})}
+mb.onclick=e=>{e.stopPropagation();setMM(!mm.classList.contains("on"))};document.addEventListener("click",e=>{if(!e.target.closest("#mm"))setMM(false)});
+$("#ml").textContent=MODES[mi].name;mb.insertAdjacentHTML("beforeend",I.chev);drawMM();
+
+/* keyboard:/* keyboard: keep the layout fixed, never zoom */
+const vv=window.visualViewport;
+if(vv){const fit=()=>{app.style.height=vv.height<innerHeight-120?`calc(${vv.height}px - env(safe-area-inset-top,0px))`:"";scrollTo(0,0)};vv.onresize=vv.onscroll=fit}
+
+/* orb renderer, shared by home and voice */
+function orb(cv,en,on){
+ const x=cv.getContext("2d"),D=Math.min(devicePixelRatio||1,2);let W,t=0;
+ const sz=()=>{W=cv.clientWidth||300;cv.width=cv.height=W*D;x.setTransform(D,0,0,D,0,0)};sz();addEventListener("resize",sz);
+ const RB=[[.1,.5,1,.9,0],[-.2,.42,1.4,-1.1,2.1],[.35,.38,.8,1.3,4],[-.4,.3,1.8,-.7,1]];
+ const P=[[26,.05,"50,120,255"],[12,.1,"60,150,255"],[4.5,.3,"130,200,255"],[1.4,.9,"225,245,255"]];
+ (function f(){requestAnimationFrame(f);if(!on())return;
+  const e=en(),k=W/340,c=W/2,R=W*.36;t+=.016*(1+e*1.6);
+  x.clearRect(0,0,W,W);
+  let g=x.createRadialGradient(c,c,R*.7,c,c,W*.5);g.addColorStop(0,`rgba(30,110,255,${.4+e*.4})`);g.addColorStop(1,"rgba(0,30,160,0)");x.fillStyle=g;x.fillRect(0,0,W,W);
+  x.save();x.beginPath();x.arc(c,c,R*(1+e*.05),0,7);x.clip();
+  g=x.createRadialGradient(c+R*.35,c+R*.25,0,c,c,R);g.addColorStop(0,"rgba(25,70,170,.7)");g.addColorStop(.65,"rgba(3,10,42,.95)");g.addColorStop(1,"rgba(8,34,110,.95)");x.fillStyle=g;x.fillRect(0,0,W,W);
+  x.globalCompositeOperation="lighter";x.translate(c,c);x.rotate(t*.2);x.lineCap=x.lineJoin="round";
+  for(const[o,a,fr,s,p]of RB)for(const[w,al,col]of P){x.beginPath();
+   for(let i=0;i<=36;i++){const u=i/36,px=(u*2-1)*R*1.15,py=R*(o+a*Math.sin(u*Math.PI*fr*1.7+p+t*s*(1+e))*(.55+.45*Math.sin(u*Math.PI))+e*.1*Math.sin(u*11+t*7));i?x.lineTo(px,py):x.moveTo(px,py)}
+   x.lineWidth=w*k*(1+e*.5);x.strokeStyle=`rgba(${col},${al*(.8+e*.6)})`;x.stroke()}
+  x.restore();
+  g=x.createRadialGradient(c,c,R*.72,c,c,R);g.addColorStop(0,"rgba(30,100,255,0)");g.addColorStop(1,`rgba(70,160,255,${.45+e*.3})`);x.fillStyle=g;x.beginPath();x.arc(c,c,R,0,7);x.fill();
+  x.save();x.translate(c,c);x.rotate(-.5+Math.sin(t*.4)*.35);x.lineCap="round";x.shadowColor="#6ab4ff";x.shadowBlur=14*k;
+  x.strokeStyle="rgba(90,170,255,.5)";x.lineWidth=7*k;x.beginPath();x.arc(0,0,R*.97,-.7,.4);x.stroke();
+  x.strokeStyle="rgba(215,240,255,.95)";x.lineWidth=2.6*k;x.beginPath();x.arc(0,0,R*.985,-1,.7);x.stroke();
+  x.restore();
+  x.strokeStyle="rgba(110,180,255,.35)";x.lineWidth=1;x.beginPath();x.arc(c,c,R,0,7);x.stroke()})()}
+
+/* voice mode */
+const voice=$("#voice"),vs=$("#vs"),cameraPreview=$("#voiceCameraPreview"),cameraToggle=$("#cameraToggle"),cameraCapture=$("#cameraCapture");let lvl=0,an,buf,stream,ac,cameraStream=null;
+$("#vx").innerHTML=I.x;
+async function voiceOn(){voice.classList.add("on");vs.textContent="Listening…";try{stream=await navigator.mediaDevices.getUserMedia({audio:true});ac=new AudioContext();const s=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=256;s.connect(an);buf=new Uint8Array(an.frequencyBinCount)}catch(e){an=null;vs.textContent="Microphone unavailable. Camera can still be enabled separately."}}
+async function toggleVoiceCamera(){if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;cameraPreview.srcObject=null;cameraPreview.hidden=true;cameraToggle.textContent="Turn camera on";cameraCapture.disabled=true;vs.textContent="Camera off. Microphone remains active.";return}if(!navigator.mediaDevices?.getUserMedia){vs.textContent="Camera access is not supported in this browser.";return}try{cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false});cameraPreview.srcObject=cameraStream;cameraPreview.hidden=false;cameraToggle.textContent="Turn camera off";cameraCapture.disabled=false;vs.textContent="Camera is on. IsaiahAI only receives a frame when you tap Share a camera frame."}catch(error){vs.textContent=error?.name==="NotAllowedError"?"Camera permission was denied. Enable it in browser settings if you want to use it.":"Camera unavailable: "+String(error?.message||error)}}
+cameraToggle.onclick=toggleVoiceCamera;
+cameraCapture.onclick=()=>{if(!cameraStream||!cameraPreview.videoWidth)return;const canvas=document.createElement("canvas"),scale=Math.min(1,1600/cameraPreview.videoWidth);canvas.width=Math.round(cameraPreview.videoWidth*scale);canvas.height=Math.round(cameraPreview.videoHeight*scale);canvas.getContext("2d").drawImage(cameraPreview,0,0,canvas.width,canvas.height);pendingImages=[{data:canvas.toDataURL("image/jpeg",.84),mimeType:"image/jpeg"}];drawAttachmentPreview();voiceOff();q.placeholder="Ask IsaiahAI about this camera view…";q.focus()};
+function voiceOff(){voice.classList.remove("on");stream&&stream.getTracks().forEach(t=>t.stop());cameraStream&&cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;cameraPreview.srcObject=null;cameraPreview.hidden=true;cameraToggle.textContent="Turn camera on";cameraCapture.disabled=true;ac&&ac.close();stream=ac=an=null}
+const level=()=>{if(an){an.getByteFrequencyData(buf);let s=0;for(const v of buf)s+=v;return Math.min(1,s/buf.length/70)}const n=Date.now();return .3+.25*Math.sin(n/330)*Math.sin(n/870)};
+$("#vx").onclick=voiceOff;
+go.onclick=e=>{if(!q.value.trim()){e.preventDefault();voiceOn()}};
+orb($("#hc"),()=>0,()=>app.dataset.m==="home"&&!voice.classList.contains("on"));
+orb($("#vc"),()=>(lvl+=(level()-lvl)*.15),()=>voice.classList.contains("on"));
+renderList();acct();
+
+/* Install prompt for supported mobile browsers. iOS Safari uses the Share menu. */
+const installButton=$("#installBtn");
+let deferredInstallPrompt=null;
+const installedApp=window.matchMedia?.("(display-mode: standalone)").matches||navigator.standalone===true;
+const mobileDevice=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+if(installButton&&mobileDevice&&!installedApp)installButton.hidden=false;
+window.addEventListener("beforeinstallprompt",event=>{
+ event.preventDefault();
+ deferredInstallPrompt=event;
+ if(installButton&&mobileDevice&&!installedApp)installButton.hidden=false;
+});
+installButton?.addEventListener("click",async()=>{
+ if(deferredInstallPrompt){
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt=null;
+ }else if(/iPhone|iPad|iPod/i.test(navigator.userAgent)){
+  alert("To add IsaiahAI to your Home Screen, open this page in Safari, tap Share, then choose Add to Home Screen.");
+ }else{
+  alert("Open your browser menu and choose Install app or Add to Home Screen.");
+ }
+});
+window.addEventListener("appinstalled",()=>{if(installButton)installButton.hidden=true;});
+if("serviceWorker" in navigator){
+ navigator.serviceWorker.register("/mobile/sw.js",{scope:"/mobile/"}).catch(error=>console.warn("[IsaiahAI] Mobile service worker registration failed:",error));
+}
+</script>
 </body>
 </html>

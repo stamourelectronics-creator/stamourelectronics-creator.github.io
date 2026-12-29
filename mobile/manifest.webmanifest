@@ -2,19 +2,28 @@
   "id": "/mobile/",
   "name": "IsaiahAI",
   "short_name": "IsaiahAI",
-  "description": "Your personal IsaiahAI assistant.",
+  "description": "IsaiahAI mobile chat assistant",
   "start_url": "/mobile/",
-  "scope": "/",
+  "scope": "/mobile/",
   "display": "standalone",
+  "display_override": [
+    "standalone"
+  ],
   "orientation": "portrait",
-  "background_color": "#070d1c",
-  "theme_color": "#070d1c",
+  "background_color": "#087d63",
+  "theme_color": "#087d63",
   "icons": [
     {
-      "src": "/apple-touch-icon.png",
+      "src": "/isaiahai-home-icon-180.png",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/isaiahai-app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ]
 }
