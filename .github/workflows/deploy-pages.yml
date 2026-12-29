@@ -89,6 +89,13 @@ jobs:
           mkdir -p dist/mobile
           cp -R public/mobile/. dist/mobile/
 
+      - name: Include IsaiahCode in-browser Linux
+        run: |
+          rm -rf dist/isaiahcode
+          mkdir -p dist/isaiahcode
+          cp -R isaiahcode/. dist/isaiahcode/
+          test -s dist/isaiahcode/linux/initrd.img
+          test -s dist/isaiahcode/linux/vm-worker.js
       - name: Include IsaiahAI mobile preview
         run: |
           mkdir -p dist/dev
