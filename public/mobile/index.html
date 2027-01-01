@@ -6,6 +6,8 @@
 <meta name="claude:search" content="A dark, glass-style AI chat app with a glowing blue orb home screen, a slide-out menu of recent chats and a Google sign-in button. Type “test all gen ui” to preview the thinking, web search and response-generating states. Styled like an iOS assistant with Liquid Glass controls.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="/mobile/manifest.webmanifest">
@@ -168,19 +170,87 @@ h1{margin-top:16px;font-size:clamp(34px,10.4vw,48px);line-height:1.1;font-weight
 .slides-card .slides-meta{display:flex;align-items:center;gap:11px;padding:12px 13px}
 .slides-card .slides-meta svg{width:24px;height:30px;flex:0 0 24px}
 .slides-card b{display:block;font-size:14px;color:#fff}.slides-card small{display:block;margin-top:3px;font-size:11px;color:#9eabc3}
-#ghSheet{position:absolute;inset:0;z-index:45;display:none;align-items:flex-end;background:rgba(0,0,0,.55)}
-#ghSheet.on{display:flex}
-#ghSheet .sheet{width:100%;max-height:88%;overflow:auto;padding:20px 18px calc(env(safe-area-inset-bottom,0px) + 18px);border-radius:26px 26px 0 0;border:1px solid var(--line);background:linear-gradient(180deg,#121a2e,#070b16);box-shadow:0 -20px 60px rgba(0,0,0,.6);animation:glassIn .25s ease-out}
 #ghSheet h2{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:650;margin-bottom:6px}
 #ghSheet h2 span{width:32px;height:32px;border-radius:9px;background:#fff;display:flex;align-items:center;justify-content:center}#ghSheet h2 svg{width:21px;height:21px}
 #ghSheet p,#ghSheet li{color:#aab6ca;font-size:13px;line-height:1.5}
 #ghSheet ol{padding-left:20px;margin:10px 0}
 #ghSheet a{color:#8cc4ff}
-#ghSheet input{width:100%;height:46px;margin:6px 0 10px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:#fff;font:14px ui-monospace,monospace;outline:0}
-#ghSheet .row{display:flex;gap:8px;margin-top:6px}
-#ghSheet .btn{flex:1;height:46px;border-radius:23px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:#fff;font:600 14px var(--f)}
-#ghSheet .btn.pri{background:#fff;color:#0d1117;border:0}
+#ghSheet input{width:100%;height:48px;margin:6px 0 10px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:#fff;font:16px ui-monospace,monospace;outline:0}
 #ghSheet .gh-msg{min-height:18px;font-size:12px;color:#ff9b9b;margin-top:6px}#ghSheet .gh-msg.ok{color:#8fe3b0}
+
+/* ───── Liquid Glass, iOS-style motion and layout (overrides) ───── */
+:root{padding:0!important}body{padding-top:env(safe-area-inset-top,0px)}
+[data-kb] .comp{bottom:10px}[data-kb] #connectorMenu{bottom:82px}[data-kb] #chat{padding-bottom:96px}
+:root{--spring:cubic-bezier(.32,.72,0,1);--pop:cubic-bezier(.2,.9,.25,1.12);--glass:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.055));--glass-edge:rgba(255,255,255,.2);--glass-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(255,255,255,.1),inset 0 0 0 .5px rgba(255,255,255,.06),0 12px 34px rgba(0,0,0,.4)}
+html,body{position:fixed;inset:0;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.md,.u,.tool-body,#artifactContent,input,textarea{-webkit-user-select:text;user-select:text}
+#app{height:100%;transition:height .25s var(--spring)}
+input,textarea,select{font-size:16px!important}
+.g,.ttl,#imageBtn,#go,.nw,.fin button,.acts button,.mi,.chat-item,.connector-action,#connectorMenu button{transition:transform .35s var(--pop),background .25s,opacity .25s}
+.g:active,.ttl:active,#imageBtn:active,#go:active,.nw:active,.fin button:active,.acts button:active,#connectorMenu button:active{transform:scale(.9)}
+.g,.ttl{position:relative;background:var(--glass);border:1px solid var(--glass-edge);-webkit-backdrop-filter:blur(22px) saturate(1.9);backdrop-filter:blur(22px) saturate(1.9);box-shadow:var(--glass-shadow)}
+.g::before,.ttl::before,.comp::before,#mm::before,#connectorMenu::before,.sheet::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(135deg,rgba(255,255,255,.7),rgba(255,255,255,.05) 35%,rgba(255,255,255,0) 60%,rgba(255,255,255,.35));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+#mm{background:linear-gradient(160deg,rgba(70,100,170,.32),rgba(12,18,36,.62));-webkit-backdrop-filter:blur(40px) saturate(2);backdrop-filter:blur(40px) saturate(2);transition:transform .5s var(--spring),opacity .3s,visibility .3s}
+/* composer: a lens of glass sitting in the blue glow */
+.comp{height:62px;bottom:calc(14px + env(safe-area-inset-bottom,0px));border-radius:31px;padding:0 8px 0 8px;border:1px solid rgba(255,255,255,.28);background:linear-gradient(180deg,rgba(120,170,255,.16),rgba(150,195,255,.3) 60%,rgba(190,220,255,.42));-webkit-backdrop-filter:blur(28px) saturate(2);backdrop-filter:blur(28px) saturate(2);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),inset 0 -10px 20px rgba(255,255,255,.12),0 14px 40px rgba(15,70,220,.38);transition:box-shadow .3s,transform .4s var(--spring)}
+.comp:focus-within{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.7),inset 0 -10px 20px rgba(255,255,255,.16),0 0 0 4px rgba(120,175,255,.18),0 14px 44px rgba(15,70,220,.5)}
+.comp input{font:400 17px var(--f)!important;padding-left:4px}
+#imageBtn{width:44px;height:44px;flex:0 0 44px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3)}
+#go{width:44px;height:44px}
+[data-m=chat] .glow{height:150px}
+#chat{padding:82px 16px calc(120px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch;scroll-behavior:smooth}
+/* menus and sheets open and close with a spring, never a hard cut */
+#connectorMenu{display:grid!important;grid-template-columns:1fr 1fr;gap:7px;bottom:calc(86px + env(safe-area-inset-bottom,0px));background:linear-gradient(160deg,rgba(90,120,185,.3),rgba(12,18,36,.7) 55%,rgba(8,12,26,.8));-webkit-backdrop-filter:blur(40px) saturate(2);backdrop-filter:blur(40px) saturate(2);transform-origin:20px 100%;transform:translateY(14px) scale(.9);opacity:0;visibility:hidden;pointer-events:none;transition:transform .5s var(--spring),opacity .28s,visibility .28s}
+#connectorMenu.on{transform:none;opacity:1;visibility:visible;pointer-events:auto;animation:none}
+#connectorMenu.on>*{animation:itemIn .45s var(--spring) both}
+#connectorMenu.on>*:nth-child(2){animation-delay:.02s}#connectorMenu.on>*:nth-child(3){animation-delay:.04s}#connectorMenu.on>*:nth-child(n+4){animation-delay:.06s}
+@keyframes itemIn{from{opacity:0;transform:translateY(8px) scale(.97)}}
+.sheet-wrap{position:absolute;inset:0;z-index:45;display:flex;align-items:flex-end;background:rgba(0,0,0,0);visibility:hidden;pointer-events:none;transition:background .35s,visibility .45s}
+.sheet-wrap.on{background:rgba(0,0,0,.5);visibility:visible;pointer-events:auto}
+.sheet-wrap .sheet{position:relative;width:100%;max-height:88%;overflow:auto;padding:22px 18px calc(env(safe-area-inset-bottom,0px) + 18px);border-radius:30px 30px 0 0;border:1px solid var(--glass-edge);border-bottom:0;background:linear-gradient(180deg,rgba(40,56,96,.72),rgba(8,12,24,.92));-webkit-backdrop-filter:blur(40px) saturate(1.8);backdrop-filter:blur(40px) saturate(1.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 -20px 60px rgba(0,0,0,.55);transform:translateY(105%);transition:transform .5s var(--spring);animation:none}
+.sheet-wrap.on .sheet{transform:none}
+.sheet .grab{width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.3);margin:-10px auto 14px}
+#artifactViewer{display:flex!important;transform:translateY(100%);opacity:.6;visibility:hidden;transition:transform .5s var(--spring),opacity .3s,visibility .5s}
+#artifactViewer.on{transform:none;opacity:1;visibility:visible}
+.scrim{transition:opacity .45s var(--spring)}
+#side{transition:transform .55s var(--spring);background:linear-gradient(180deg,rgba(26,40,78,.62),rgba(6,10,22,.86));-webkit-backdrop-filter:blur(40px) saturate(1.9);backdrop-filter:blur(40px) saturate(1.9)}
+#voice{transition:opacity .45s var(--spring),visibility .45s;background:radial-gradient(120% 80% at 50% 40%,#0b2c72,#030814 62%,#000)}
+#voice #vc{transform:scale(.86);transition:transform .7s var(--spring)}
+#voice.on #vc{transform:none}
+/* chat bubbles: the user's on the right, like Messages */
+.u{margin:14px 0 0 auto;max-width:82%;padding:11px 16px;border-radius:22px 22px 7px 22px;background:linear-gradient(180deg,rgba(74,140,255,.92),rgba(35,98,235,.92));border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(20,80,230,.28);color:#fff;font-size:16.5px;line-height:1.42;overflow-wrap:anywhere;white-space:pre-wrap;animation:bubbleIn .45s var(--spring) both;transform-origin:100% 100%}
+.u img{border-radius:14px!important;margin-top:8px!important}
+@keyframes bubbleIn{from{opacity:0;transform:translateY(10px) scale(.92)}}
+.acts{gap:4px;margin:6px 0 10px}
+.acts button,.fin button{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:#9aa6bd}
+@media(hover:hover){.acts button:hover,.fin button:hover{background:rgba(255,255,255,.08);color:#e6ecf8}}.acts button:active,.fin button:active{background:rgba(255,255,255,.12)}
+.fin{gap:2px;margin:4px -6px 18px}
+.fin svg,.acts svg{width:18px;height:18px}
+.fin button.on{color:#7fb6ff}.fin button.dn.on{color:#ff9b9b}
+.fin .dn svg{transform:rotate(180deg)}
+.md{animation:in .4s both}
+#toast{position:absolute;left:50%;top:72px;z-index:60;max-width:calc(100% - 40px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:11px 18px;border-radius:22px;font-size:14px;font-weight:500;color:#fff;background:linear-gradient(180deg,rgba(60,78,120,.82),rgba(22,30,52,.88));border:1px solid var(--glass-edge);-webkit-backdrop-filter:blur(30px) saturate(2);backdrop-filter:blur(30px) saturate(2);box-shadow:var(--glass-shadow);transform:translate(-50%,-12px) scale(.9);opacity:0;pointer-events:none;transition:transform .45s var(--spring),opacity .3s}
+#toast.on{transform:translate(-50%,0) scale(1);opacity:1}
+/* personalization */
+.pref label{display:block;margin:14px 2px 6px;font-size:13px;font-weight:600;color:#dfe7f7}
+.pref input,.pref textarea{width:100%;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:#fff;font:16px var(--f);outline:0;resize:none}
+.pref input:focus,.pref textarea:focus{border-color:rgba(130,180,255,.6);background:rgba(255,255,255,.1)}
+.pref .chips{display:flex;flex-wrap:wrap;gap:7px}
+.pref .chip{padding:9px 13px;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-size:14px;color:#dfe7f7}
+.pref .chip.on{background:#fff;color:#0c1a36;border-color:#fff}
+.pref .mem{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,.06);margin-top:6px;font-size:14px;color:#dfe7f7;-webkit-user-select:text;user-select:text}
+.pref .mem span{flex:1;min-width:0}.pref .mem button{color:#ffb1b1;font-size:13px}
+.pref .hint{font-size:12px;color:#9aa8bf;margin-top:6px;line-height:1.4}
+.sheet h2{font-size:21px;font-weight:650;letter-spacing:-.02em;margin-bottom:4px}
+.sheet .row{display:flex;gap:8px;margin-top:18px}
+.sheet .btn{flex:1;height:48px;border-radius:24px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:#fff;font:600 15px var(--f)}
+.sheet .btn.pri{background:#fff;color:#0d1117;border:0}
+.side-btn{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;margin-bottom:8px;border-radius:14px;color:#dbe3f5;font-size:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+.side-btn svg{width:18px;height:18px}
+/* voice */
+#vs{min-height:56px;max-width:330px;font-size:18px;line-height:1.35;color:#cdd7ea;transition:opacity .3s}
+#vt{min-height:20px;max-width:330px;margin:-18px 24px 22px;color:#8d9ab3;font-size:14px;text-align:center;line-height:1.35}
+#vc{cursor:pointer}
 </style>
 </head>
 <body>
@@ -208,21 +278,24 @@ h1{margin-top:16px;font-size:clamp(34px,10.4vw,48px);line-height:1.1;font-weight
     <button id="go" type="submit" aria-label="Send"></button>
   </form>
   <div id="artifactViewer" role="dialog" aria-modal="true" aria-label="Artifact preview"><div class="artifact-top"><button id="artifactClose" type="button">Close</button><strong id="artifactTitle">Artifact</strong><button id="artifactDrive" type="button">Save to Drive</button><button id="artifactDownload" type="button">Download</button></div><div id="artifactContent"></div></div>
-  <div id="voice" role="dialog" aria-label="Voice mode"><canvas id="vc" aria-hidden="true"></canvas><video id="voiceCameraPreview" autoplay muted playsinline hidden></video><p id="vs">Listening…</p><div class="voice-tools"><button id="cameraToggle" type="button">Turn camera on</button><button id="cameraCapture" type="button" disabled>Share a camera frame</button></div><button class="g" id="vx" aria-label="End voice mode"></button></div>
-  <div id="ghSheet" role="dialog" aria-modal="true" aria-labelledby="ghTitle"><div class="sheet" id="ghBody"></div></div>
+  <div id="voice" role="dialog" aria-label="Voice mode"><canvas id="vc" aria-hidden="true"></canvas><video id="voiceCameraPreview" autoplay muted playsinline hidden></video><p id="vs">Listening…</p><p id="vt"></p><div class="voice-tools"><button id="cameraToggle" type="button">Turn camera on</button><button id="cameraCapture" type="button" disabled>Share a camera frame</button></div><button class="g" id="vx" aria-label="End voice mode"></button></div>
+  <div id="ghSheet" class="sheet-wrap" role="dialog" aria-modal="true" aria-labelledby="ghTitle"><div class="sheet" id="ghBody"></div></div>
+  <div id="prefSheet" class="sheet-wrap" role="dialog" aria-modal="true" aria-labelledby="prefTitle"><div class="sheet pref" id="prefBody"></div></div>
+  <div id="toast" role="status" aria-live="polite"></div>
   <div class="scrim" id="scrim"></div>
   <aside id="side" aria-label="Menu">
     <div class="br"><i></i>IsaiahAI</div>
     <button class="nw" id="nw"></button>
     <p class="lb">Recent chats</p>
     <div id="list"></div>
+    <button class="side-btn" id="prefBtn" type="button"></button>
     <div id="acct"></div>
   </aside>
 </div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
-import { getFirestore, collection, doc, setDoc, deleteDoc, query as firestoreQuery, where, onSnapshot } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js";
+import { getFirestore, collection, doc, setDoc, getDoc, deleteDoc, query as firestoreQuery, where, onSnapshot } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js";
 const FIREBASE_CONFIG = { "apiKey":"AIzaSyCF51HZqBXNnflJsbw8XDqYEH9f7276eLA", "authDomain":"isaiahsi.firebaseapp.com", "projectId":"isaiahsi", "storageBucket":"isaiahsi.firebasestorage.app", "messagingSenderId":"791614054722", "appId":"1:791614054722:web:feabd277ccdd97516a28db", "measurementId":"G-XC2C9C1NM3" };
 const firebaseApp=initializeApp(FIREBASE_CONFIG),auth=getAuth(firebaseApp),db=getFirestore(firebaseApp),googleProvider=new GoogleAuthProvider();
 googleProvider.setCustomParameters({prompt:"select_account"});
@@ -252,7 +325,7 @@ async function apiRequest(path,body){
  let account=auth.currentUser;
  if(!account)account=(await signInAnonymously(auth)).user;
  const idToken=await account.getIdToken();
- const endpoint=path==="/generate-image"?"/api/generate-image":"/api/chat";
+ const endpoint=path==="/generate-image"?"/api/generate-image":path.startsWith("/api/")?path:"/api/chat";
  let response;
  try{
   response=await fetch(API_BASE_URL+endpoint,{
@@ -438,7 +511,9 @@ function prepareGoogleToolResult(action,result){
 
 
 
-const NAME="Isaiah";
+// The greeting and the AI use the signed-in person's own name (or the one they chose in Personalize).
+function firstName(){const chosen=String(Profile.data.name||"").trim();if(chosen)return chosen;const d=String(firebaseUser?.displayName||"").trim();return d?d.split(/\s+/)[0]:""}
+function updateGreeting(){const n=firstName();$("#hi").textContent=n?"Hello "+n:"Hello"}
 const S=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const I={
 chat:S('<path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.2A8 8 0 1 1 21 12z"/>'),
@@ -454,13 +529,49 @@ check:S('<path d="M5 12l5 5 9-10"/>'),
 x:S('<path d="M6 6l12 12M18 6L6 18"/>'),
 wave:S('<path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4" stroke-width="2"/>'),
 arrow:S('<path d="M12 19V5M6 11l6-6 6 6" stroke-width="2.2"/>'),
+down:S('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>'),
+person:S('<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-4 3.9-6 7.5-6s6.7 2 7.5 6"/>'),
+brain:S('<path d="M9 4.5a3 3 0 0 0-3 3 3 3 0 0 0-1.5 5.3A3.2 3.2 0 0 0 9 18.5V4.5zM15 4.5a3 3 0 0 1 3 3 3 3 0 0 1 1.5 5.3 3.2 3.2 0 0 1-4.5 5.7V4.5z"/>'),
 dots:'<span class="dots"><i></i><i></i><i></i></span>',
 G:'<svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>'};
 const $=s=>document.querySelector(s),app=$("#app"),chat=$("#chat"),q=$("#q"),go=$("#go"),list=$("#list");
 const h=s=>{const d=document.createElement("div");d.innerHTML=s.trim();return d.firstChild};
 const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+$("#prefBtn").innerHTML=I.person+"Personalize IsaiahAI";$("#prefBtn").onclick=()=>openPrefs();
 $("#menuBtn").innerHTML=I.chat;$("#newBtn").innerHTML=I.plus;$("#nw").innerHTML=I.plus+"New chat";
-$("#hi").textContent="Hello "+NAME;go.innerHTML=I.wave;
+go.innerHTML=I.wave;
+
+/* Personalization: each person's name, what they told IsaiahAI about themselves, their preferred
+   reply style and what it remembers. Saved on the device and in their account (user_settings). */
+const Profile={data:{name:"",about:"",style:"balanced",memories:[]},uid:null,
+ key(uid){return "isaiahai_profile:"+uid},
+ async load(uid){this.uid=uid;this.data={name:"",about:"",style:"balanced",memories:[]};if(!uid){updateGreeting();return}
+  try{Object.assign(this.data,JSON.parse(localStorage.getItem(this.key(uid))||"{}"))}catch{}updateGreeting();
+  try{const snap=await getDoc(doc(db,"user_settings",uid));const remote=snap.exists()?snap.data()?.settings?.profile:null;if(remote&&this.uid===uid&&(!this.data.updatedAt||String(remote.updatedAt||"")>String(this.data.updatedAt||""))){Object.assign(this.data,remote);localStorage.setItem(this.key(uid),JSON.stringify(this.data));updateGreeting()}}catch(error){console.warn("[IsaiahAI] Could not load personalization:",error)}},
+ save(){if(!this.uid)return;this.data.updatedAt=new Date().toISOString();this.data.memories=(this.data.memories||[]).slice(-60);localStorage.setItem(this.key(this.uid),JSON.stringify(this.data));updateGreeting();
+  setDoc(doc(db,"user_settings",this.uid),{userId:this.uid,settings:{profile:this.data},updatedAt:this.data.updatedAt},{merge:true}).catch(error=>console.warn("[IsaiahAI] Could not save personalization:",error))}};
+/* The AI saves lasting facts with \x60\x60\x60remember blocks; they go straight to the profile. */
+function saveMemories(answer,blk){
+ const facts=parseTools(answer).filter(t=>t.kind==="remember").map(t=>t.body.replace(/\s+/g," ").trim()).filter(Boolean).slice(0,5);if(!facts.length||!Profile.uid)return 0;
+ const mem=Profile.data.memories=Profile.data.memories||[];let n=0;
+ for(const f of facts){const forget=f.match(/^forget:\s*(.+)$/i);if(forget){const k=forget[1].toLowerCase();const before=mem.length;Profile.data.memories=mem.filter(m=>!m.toLowerCase().includes(k)&&!k.includes(m.toLowerCase()));n+=before-Profile.data.memories.length;continue}
+  if(!mem.some(m=>m.toLowerCase()===f.toLowerCase())){mem.push(f.slice(0,240));n++}}
+ if(n){Profile.save();const c=toolCard(I.brain,"Memory updated");c.detail(facts.join("\n"));c.done("Saved");blk.append(c.el)}
+ return n;
+}
+const prefSheet=$("#prefSheet"),prefBody=$("#prefBody");
+function openPrefs(){
+ if(!firebaseUser){menu(true);alert("Sign in with Google first, then personalize IsaiahAI.");return}
+ menu(false);const d=Profile.data;let style=d.style||"balanced";
+ prefBody.innerHTML='<div class="grab"></div><h2 id="prefTitle">Personalize IsaiahAI</h2><p class="hint">IsaiahAI uses this in every chat, on every device you sign in to.</p><label for="pName">What should IsaiahAI call you?</label><input id="pName" maxlength="40" autocomplete="given-name" placeholder="'+esc((firebaseUser.displayName||"").split(" ")[0]||"Your name")+'"><label for="pAbout">About you</label><textarea id="pAbout" rows="3" maxlength="1200" placeholder="Anything that helps: school or work, interests, goals, how you like things explained."></textarea><label>How should IsaiahAI reply?</label><div class="chips" id="pStyle"></div><label>Memory</label><div id="pMem"></div><p class="hint">IsaiahAI remembers useful things you tell it. Tell it “forget that…”, or remove them here.</p><div class="row"><button class="btn" id="pCancel" type="button">Cancel</button><button class="btn pri" id="pSave" type="button">Save</button></div>';
+ $("#pName").value=d.name||"";$("#pAbout").value=d.about||"";
+ const drawStyles=()=>{const box=$("#pStyle");box.innerHTML="";Object.entries(STYLES).forEach(([k,[label]])=>{const b=h('<button type="button" class="chip'+(k===style?" on":"")+'">'+label+'</button>');b.onclick=()=>{style=k;drawStyles()};box.append(b)})};drawStyles();
+ let mem=(d.memories||[]).slice();const drawMem=()=>{const box=$("#pMem");box.innerHTML=mem.length?"":'<p class="hint" style="margin-top:0">Nothing yet.</p>';mem.forEach((m,i)=>{const row=h('<div class="mem"><span></span><button type="button">Forget</button></div>');row.querySelector("span").textContent=m;row.querySelector("button").onclick=()=>{mem.splice(i,1);drawMem()};box.append(row)})};drawMem();
+ $("#pCancel").onclick=()=>prefSheet.classList.remove("on");
+ $("#pSave").onclick=()=>{Object.assign(Profile.data,{name:$("#pName").value.trim().slice(0,40),about:$("#pAbout").value.trim().slice(0,1200),style,memories:mem});Profile.save();prefSheet.classList.remove("on");toast("Saved. IsaiahAI is personalized for you")};
+ prefSheet.classList.add("on");
+}
+prefSheet.addEventListener("click",e=>{if(e.target===prefSheet)prefSheet.classList.remove("on")});
 
 /* chats + menu */
 let chats=[];
@@ -479,13 +590,52 @@ function loadAccountChats(uid){
 }
 function clearWorkspaceToken(){googleAccessToken="";sessionStorage.removeItem("google_access_token");sessionStorage.removeItem("google_access_token_uid");sessionStorage.removeItem("google_token_full")}
 function toCloudMessages(history){return(history||[]).slice(-150).map((m,i)=>{const copy={...m,id:m.id||"mobile-"+i+"-"+Date.now(),role:m.role==="assistant"?"assistant":"user",content:String(m.content||""),timestamp:m.timestamp||new Date().toISOString(),model:m.model||"isaiahai_7_5_sparkle",modelDisplayName:m.modelDisplayName||"IsaiahAI Mobile"};if(Array.isArray(m.images)){const urls=m.images.filter(x=>typeof x==="string"&&/^https?:\/\//i.test(x));if(urls.length)copy.images=urls;else delete copy.images}if(!Array.isArray(m.attachments))delete copy.attachments;return copy})}
-function fromCloudChat(data,docId){const history=(Array.isArray(data.messages)?data.messages:[]).map(m=>({...m,role:m.role==="assistant"?"assistant":"user",content:String(m.content||""),model:m.model||"isaiahai_7_5_sparkle"}));const html=history.map(m=>m.role==="user"?'<div class="u">'+esc(m.content)+'</div>':'<div><div class="md">'+buildRichAnswerMarkup(m.content)+'</div></div>').join("");return{id:String(data.id||""),docId:String(docId||data.id||""),ownerId:String(data.userId||""),pendingTaskId:String(data.pendingTaskId||""),t:String(data.title||"Conversation"),html,history,updatedAt:data.updatedAt||new Date().toISOString()}}
-function syncOneChat(c){if(!firebaseUser||!c?.id||c.ownerId!==firebaseUser.uid)return;setDoc(doc(db,"user_chats",c.docId||c.id),{userId:firebaseUser.uid,id:c.id,title:String(c.t||"Conversation").slice(0,128),messages:toCloudMessages(c.history||[]),pendingTaskId:c.pendingTaskId||"",updatedAt:c.updatedAt||new Date().toISOString()}).catch(error=>console.warn("[IsaiahAI] Cloud chat sync failed:",error))}
-function startCloudSync(account){if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null}cloudLoaded=false;const qref=firestoreQuery(collection(db,"user_chats"),where("userId","==",account.uid));cloudUnsubscribe=onSnapshot(qref,snapshot=>{const remote=snapshot.docs.map(item=>fromCloudChat(item.data(),item.id)).filter(c=>c.id);const localById=new Map(chats.map(c=>[c.id,c]));remote.forEach(r=>{const l=localById.get(r.id);if(l?.html&&new Date(l.updatedAt||0)>=new Date(r.updatedAt||0))r.html=l.html});const remoteIds=new Set(remote.map(c=>c.id));const localOnly=chats.filter(c=>!remoteIds.has(c.id));chats=[...remote,...localOnly].sort((a,b)=>new Date(b.updatedAt||0)-new Date(a.updatedAt||0)).slice(0,100);if(cur){const active=chats.find(c=>c.id===cur.id);if(active)cur=active}localOnly.forEach(syncOneChat);cloudLoaded=true;persistChats(false);renderList();if(cur&&!isGenerating){const active=chats.find(c=>c.id===cur.id);if(active)chat.innerHTML=active.html||""}},error=>console.warn("[IsaiahAI] Cross-device chat listener failed:",error))}
+function fromCloudChat(data,docId){const history=(Array.isArray(data.messages)?data.messages:[]).map(m=>({...m,role:m.role==="assistant"?"assistant":"user",content:String(m.content||""),model:m.model||"isaiahai_7_5_sparkle"}));const html=history.map(m=>m.role==="user"?'<div class="u">'+esc(m.content)+'</div>'+ACTS():'<div data-turn="'+esc(String(m.turnId||""))+'"><div class="md">'+buildRichAnswerMarkup(m.content)+'</div>'+FIN(m.feedback)+'</div>').join("");return{id:String(data.id||""),docId:String(docId||data.id||""),ownerId:String(data.userId||""),pendingTaskId:String(data.pendingTaskId||""),pendingReply:data.pendingReply&&typeof data.pendingReply==="object"?data.pendingReply:null,t:String(data.title||"Conversation"),html,history,updatedAt:data.updatedAt||new Date().toISOString()}}
+function syncOneChat(c){if(!firebaseUser||!c?.id||c.ownerId!==firebaseUser.uid)return;setDoc(doc(db,"user_chats",c.docId||c.id),{userId:firebaseUser.uid,id:c.id,title:String(c.t||"Conversation").slice(0,128),messages:toCloudMessages(c.history||[]),pendingTaskId:c.pendingTaskId||"",updatedAt:c.updatedAt||new Date().toISOString()},{merge:true}).catch(error=>console.warn("[IsaiahAI] Cloud chat sync failed:",error))}
+function startCloudSync(account){if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null}cloudLoaded=false;const qref=firestoreQuery(collection(db,"user_chats"),where("userId","==",account.uid));cloudUnsubscribe=onSnapshot(qref,snapshot=>{const remote=snapshot.docs.map(item=>fromCloudChat(item.data(),item.id)).filter(c=>c.id);const localById=new Map(chats.map(c=>[c.id,c]));remote.forEach(r=>{const l=localById.get(r.id);if(l?.html&&new Date(l.updatedAt||0)>=new Date(r.updatedAt||0))r.html=l.html});const remoteIds=new Set(remote.map(c=>c.id));const localOnly=chats.filter(c=>!remoteIds.has(c.id));chats=[...remote,...localOnly].sort((a,b)=>new Date(b.updatedAt||0)-new Date(a.updatedAt||0)).slice(0,100);if(cur){const active=chats.find(c=>c.id===cur.id);if(active)cur=active}localOnly.forEach(syncOneChat);cloudLoaded=true;integratePendingReplies();persistChats(false);renderList();updateGreeting();if(cur&&!isGenerating){const active=chats.find(c=>c.id===cur.id);if(active)setChatHtml(active.html||"")}},error=>console.warn("[IsaiahAI] Cross-device chat listener failed:",error))}
 const menu=o=>app.classList.toggle("open",o);
 function persistChats(sync=true){try{if(CHAT_STORAGE_KEY)localStorage.setItem(CHAT_STORAGE_KEY,JSON.stringify(chats.slice(0,100)))}catch(error){console.warn("[IsaiahAI] Could not save local chat history:",error)}if(sync&&firebaseUser&&cloudLoaded&&cur)syncOneChat(cur)}
-function renderList(){list.innerHTML="";if(!chats.length){const empty=h('<p style="padding:12px;color:var(--mute);font-size:13px">Your conversations will appear here.</p>');list.append(empty);return}chats.forEach(c=>{const row=h(`<div class="chat-item${c.id===cur?.id?" on":""}"><button class="ci" type="button">${esc(c.t)}</button><button class="chat-del" type="button" aria-label="Delete chat" title="Delete chat">${S('<path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/>')}</button></div>`);row.querySelector(".ci").onclick=()=>{save();cur=c;chat.innerHTML=c.html||"";app.dataset.m="chat";renderList();menu(false);down();resumeBackgroundTask(c)};row.querySelector(".chat-del").onclick=()=>deleteChat(c);list.append(row)})}
+function renderList(){list.innerHTML="";if(!chats.length){const empty=h('<p style="padding:12px;color:var(--mute);font-size:13px">Your conversations will appear here.</p>');list.append(empty);return}chats.forEach(c=>{const row=h(`<div class="chat-item${c.id===cur?.id?" on":""}"><button class="ci" type="button">${esc(c.t)}</button><button class="chat-del" type="button" aria-label="Delete chat" title="Delete chat">${S('<path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/>')}</button></div>`);row.querySelector(".ci").onclick=()=>{save();cur=c;setChatHtml(c.html||"");app.dataset.m="chat";renderList();menu(false);down();resumeBackgroundTask(c)};row.querySelector(".chat-del").onclick=()=>deleteChat(c);list.append(row)})}
  async function deleteChat(c){if(!c||!confirm("Delete this conversation? This cannot be undone."))return;chats=chats.filter(x=>x.id!==c.id);if(cur?.id===c.id){cur=null;chat.innerHTML="";app.dataset.m="home"}try{if(firebaseUser&&c.ownerId===firebaseUser.uid)await deleteDoc(doc(db,"user_chats",c.docId||c.id))}catch(error){console.warn("[IsaiahAI] Cloud chat deletion failed:",error);alert("The chat was removed on this device, but cloud deletion failed. Please check your connection and try again.")}persistChats(false);renderList()}
+/* Reply and message buttons. They are plain markup (data-a) so they keep working in saved chats. */
+const FIN=(fb)=>'<div class="fin"><button type="button" data-a="copy" aria-label="Copy">'+I.copy+'</button><button type="button" data-a="download" aria-label="Download">'+I.down+'</button><button type="button" data-a="share" aria-label="Share">'+I.share+'</button><button type="button" data-a="like" class="up'+(fb==="up"?" on":"")+'" aria-label="Good response" aria-pressed="'+(fb==="up")+'">'+I.up+'</button><button type="button" data-a="dislike" class="dn'+(fb==="down"?" on":"")+'" aria-label="Bad response" aria-pressed="'+(fb==="down")+'">'+I.up+'</button></div>';
+const ACTS=()=>'<div class="acts"><button type="button" data-a="ucopy" aria-label="Copy message">'+I.copy+'</button><button type="button" data-a="uedit" aria-label="Edit message">'+I.edit+'</button></div>';
+function normalizeChat(root){root.querySelectorAll(".fin").forEach(f=>{if(!f.querySelector("button[data-a]"))f.outerHTML=FIN()});root.querySelectorAll(".acts").forEach(a=>{if(!a.querySelector("button[data-a]"))a.outerHTML=ACTS()})}
+function setChatHtml(html){chat.innerHTML=html||"";normalizeChat(chat)}
+let toastTimer=0;function toast(text){const t=$("#toast");t.textContent=text;t.classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("on"),1800)}
+async function copyText(text){try{await navigator.clipboard.writeText(text);toast("Copied")}catch{const a=document.createElement("textarea");a.value=text;a.style.cssText="position:fixed;opacity:0";document.body.append(a);a.select();try{document.execCommand("copy");toast("Copied")}catch{toast("Couldn't copy")}a.remove()}}
+async function saveBlob(blob,name){const file=new File([blob],name,{type:blob.type});if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch(error){if(error?.name==="AbortError")return}}const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast("Downloaded")}
+const replyText=blk=>[...blk.querySelectorAll(".md")].map(e=>e.innerText.trim()).filter(Boolean).join("\n\n");
+chat.addEventListener("click",async e=>{
+ const b=e.target.closest(".fin button[data-a],.acts button[data-a]");if(!b)return;e.stopPropagation();
+ const a=b.dataset.a;
+ if(a==="ucopy"||a==="uedit"){const bubble=b.closest(".acts")?.previousElementSibling;const text=bubble?.classList.contains("u")?bubble.innerText.trim():"";if(!text)return;if(a==="ucopy")copyText(text);else{q.value=text;q.oninput();q.focus();q.setSelectionRange(text.length,text.length)}return}
+ const blk=b.closest(".fin").parentElement,text=replyText(blk);
+ if(a==="copy"){if(text)copyText(text);else toast("Nothing to copy")}
+ else if(a==="download"){const img=[...blk.querySelectorAll(".md img")].pop();if(img?.src){try{const blob=await (await fetch(img.src)).blob();await saveBlob(blob,"IsaiahAI image."+((blob.type.split("/")[1]||"png").replace("jpeg","jpg")))}catch{toast("Couldn't download the image")}}else if(text)await saveBlob(new Blob([text],{type:"text/markdown"}),"IsaiahAI reply.md");else toast("Nothing to download")}
+ else if(a==="share"){if(!text)return;if(navigator.share){try{await navigator.share({title:"IsaiahAI",text})}catch{}}else copyText(text)}
+ else if(a==="like"||a==="dislike"){const val=a==="like"?"up":"down",wasOn=b.classList.contains("on");blk.querySelectorAll(".fin .up,.fin .dn").forEach(x=>{x.classList.remove("on");x.setAttribute("aria-pressed","false")});if(!wasOn){b.classList.add("on");b.setAttribute("aria-pressed","true")}
+  const turn=blk.dataset.turn,msg=turn?(cur?.history||[]).find(m=>m.role==="assistant"&&m.turnId===turn):null;if(msg)msg.feedback=wasOn?null:val;
+  if(!wasOn)toast(val==="up"?"Thanks! Glad that helped":"Thanks, IsaiahAI will do better");save()}
+});
+/* A reply the server finished while the app was closed is saved in the chat (pendingReply). */
+let activeTurnId="";
+function integratePendingReplies(){
+ const changed=[];
+ for(const c of chats){const pr=c.pendingReply;if(!pr?.turnId||!pr.content)continue;c.history=c.history||[];
+  if(c.history.some(m=>m.role==="assistant"&&m.turnId===pr.turnId))continue;
+  if(isGenerating&&activeTurnId===pr.turnId)continue;
+  const ui=c.history.findIndex(m=>m.role==="user"&&m.turnId===pr.turnId);if(ui<0)continue;
+  const text=stripTools(pr.content);if(!text)continue;
+  c.history.splice(ui+1,0,{role:"assistant",content:text,model:pr.model||"isaiahai_7_5_sparkle",turnId:pr.turnId,timestamp:pr.at||new Date().toISOString()});
+  const box=document.createElement("div");box.innerHTML=c.html||"";const markup='<div class="md">'+buildRichAnswerMarkup(text)+'</div>'+FIN();
+  const blk=box.querySelector('[data-turn="'+CSS.escape(pr.turnId)+'"]');if(blk)blk.innerHTML=markup;else box.insertAdjacentHTML("beforeend",'<div data-turn="'+esc(pr.turnId)+'">'+markup+'</div>');
+  c.html=box.innerHTML;c.updatedAt=new Date().toISOString();changed.push(c)}
+ if(!changed.length)return;
+ if(cur&&changed.includes(cur)&&!isGenerating){setChatHtml(cur.html);down()}
+ changed.forEach(syncOneChat);
+}
+let lastHiddenAt=0;document.addEventListener("visibilitychange",()=>{if(document.hidden)lastHiddenAt=Date.now()});
 function save(){if(cur){cur.html=chat.innerHTML;cur.updatedAt=new Date().toISOString();persistChats()}}
 function fresh(){save();cur=null;chat.innerHTML="";app.dataset.m="home";renderList();menu(false);connectorMenu.classList.remove("on");q.focus()}
 async function startGoogleLogin(){try{const result=await signInWithPopup(auth,googleProvider);const token=GoogleAuthProvider.credentialFromResult(result)?.accessToken;if(token)storeGoogleToken("drive",token,result.user.uid)}catch(error){if(["auth/popup-blocked","auth/popup-closed-by-user","auth/cancelled-popup-request"].includes(error?.code)){sessionStorage.setItem("google_redirect_kind","drive");await signInWithRedirect(auth,googleProvider);return}alert("Google sign-in failed: "+(error?.message||"Please try again."))}}
@@ -503,14 +653,14 @@ onAuthStateChanged(auth,account=>{
  activeAccountUid=nextUid;Computer.reset();
  if(firebaseUser){
   if(sessionStorage.getItem("google_access_token_uid")!==firebaseUser.uid)clearWorkspaceToken();
-  CHAT_STORAGE_KEY=CHAT_STORAGE_PREFIX+firebaseUser.uid;chats=loadAccountChats(firebaseUser.uid);cur=null;chat.innerHTML="";app.dataset.m="home";startCloudSync(firebaseUser);
+  CHAT_STORAGE_KEY=CHAT_STORAGE_PREFIX+firebaseUser.uid;chats=loadAccountChats(firebaseUser.uid);cur=null;chat.innerHTML="";app.dataset.m="home";Profile.load(firebaseUser.uid);startCloudSync(firebaseUser);
  }else{
-  if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null}cloudLoaded=false;clearWorkspaceToken();CHAT_STORAGE_KEY="";chats=[];cur=null;chat.innerHTML="";app.dataset.m="home";renderList();
+  if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null}cloudLoaded=false;clearWorkspaceToken();CHAT_STORAGE_KEY="";chats=[];cur=null;chat.innerHTML="";app.dataset.m="home";Profile.load(null);renderList();
  }
  acct();
 });
 $("#menuBtn").onclick=()=>menu(true);$("#scrim").onclick=()=>menu(false);$("#nw").onclick=fresh;$("#newBtn").onclick=fresh;
-addEventListener("keydown",e=>{if(e.key==="Escape")menu(false)});
+addEventListener("keydown",e=>{if(e.key==="Escape"){menu(false);prefSheet.classList.remove("on");ghSheet?.classList.remove("on");connectorMenu?.classList.remove("on")}});
 
 /* composer */
 /* Official-style logos for the connectors (current Google Workspace icons and the GitHub mark). */
@@ -529,7 +679,7 @@ const connectorMenu=$("#connectorMenu"),connectorItems=[["Gmail","Read and send 
 function googleWorkspaceReady(){return !!googleTokenFor("full")}
 function drawConnectorMenu(){
  const connected=googleWorkspaceReady();connectorMenu.innerHTML='<div class="connector-head">ADD TO YOUR MESSAGE</div>';
- const actions=[["Photos","Attach images",BRAND.image,()=>imageInput.click()],["Files","Documents and code",BRAND.file,()=>fileInput.click()],["Create image","Describe it, IsaiahAI draws it",I.spark,()=>generateImageFromPrompt()]];
+ const actions=[["Photos","Attach images",BRAND.image,()=>imageInput.click()],["Files","Documents and code",BRAND.file,()=>fileInput.click()]];
  actions.forEach(([name,desc,icon,action])=>{const b=h('<button class="connector-action" type="button"><span class="connector-logo">'+icon+'</span><span class="connector-copy"><b>'+name+'</b><small>'+desc+'</small></span></button>');b.onclick=()=>{connectorMenu.classList.remove("on");imageBtn.setAttribute("aria-expanded","false");action()};connectorMenu.append(b)});
  connectorMenu.append(h('<div class="connector-divider"></div><div class="connector-head">CONNECT AN APP</div>'));
  connectorItems.forEach(([name,desc,key])=>{
@@ -542,7 +692,7 @@ function drawConnectorMenu(){
    b.querySelector(".connector-state").textContent="Opening Google permissions…";b.disabled=true;
    try{await connectGoogleWorkspace();q.value=q.value.replace(/@[^\s]*$/,"")+"@"+name+" ";q.focus();q.oninput()}catch(error){alert(error?.message||"Could not connect Google Workspace.")}finally{b.disabled=false;drawConnectorMenu()}};
   connectorMenu.append(b)});
- connectorMenu.append(h('<div class="connector-note">Google and GitHub ask your permission first. Files IsaiahAI makes are saved to an “IsaiahAI” folder in your Google Drive.</div>'))
+ connectorMenu.append(h('<div class="connector-note">To make a picture, just ask: “make me an image of…”. Google and GitHub ask your permission first. Files IsaiahAI makes are saved to an “IsaiahAI” folder in your Google Drive.</div>'))
 }
 
 /* GitHub connector */
@@ -603,7 +753,6 @@ async function openGithubSheet(){
  if(await checkGithubServer()){const box=$("#ghOauth");if(box){box.innerHTML='<div class="row" style="margin:4px 0 14px"><button class="btn pri" id="ghOauthBtn" type="button">Sign in with GitHub</button></div><p style="text-align:center">or</p>';$("#ghOauthBtn").onclick=()=>{location.href=API_BASE_URL+"/api/github/connect?returnTo="+encodeURIComponent(location.origin+location.pathname)}}}
 }
 ghSheet.addEventListener("click",e=>{if(e.target===ghSheet)ghSheet.classList.remove("on")});
-function generateImageFromPrompt(){const promptText=window.prompt("Describe the image IsaiahAI should create:");if(promptText&&promptText.trim()){q.value="Create an image: "+promptText.trim();q.focus();q.form.requestSubmit()}}
 drawConnectorMenu();
 const imageInput=$("#imageInput"),fileInput=$("#fileInput"),imageBtn=$("#imageBtn"),attachmentPreview=$("#attachmentPreview");let pendingImages=[],pendingFiles=[];
 imageBtn.innerHTML=I.plus;
@@ -704,14 +853,16 @@ function openArtifact(button){
 }
 $("#artifactClose").onclick=()=>{artifactViewer.classList.remove("on");if(viewerUrl){URL.revokeObjectURL(viewerUrl);viewerUrl=""}};
 chat.addEventListener("click",event=>{const button=event.target.closest(".artifact-card");if(button)openArtifact(button)});
-function resumeBackgroundTask(conversation){if(!conversation?.pendingTaskId||conversation.resumeRunning)return;conversation.resumeRunning=true;(async()=>{try{const account=auth.currentUser;if(!account)throw new Error("Sign in to resume this task.");const idToken=await account.getIdToken(),id=conversation.pendingTaskId;let state;for(let i=0;i<540;i++){const response=await fetch(API_BASE_URL+"/.netlify/functions/tasks?id="+encodeURIComponent(id),{headers:{Authorization:"Bearer "+idToken},cache:"no-store"});state=await response.json().catch(()=>({}));if(!response.ok)throw new Error(state.error||"Could not restore the background task.");if(state.status==="completed"&&state.result)break;if(state.status==="failed")throw new Error(state.error||"The background task failed.");await new Promise(resolve=>setTimeout(resolve,2000))}if(state?.status!=="completed"||!state.result)throw new Error("This task is still running. Reopen this conversation shortly.");const answer=String(state.result.content||state.result.answer||"").trim();if(!answer)throw new Error("The background task finished without a response.");conversation.history=conversation.history||[];if(!conversation.history.some(m=>m.role==="assistant"&&m.taskId===id))conversation.history.push({role:"assistant",content:answer,model:"maw_ai_2_0",timestamp:new Date().toISOString(),taskId:id});conversation.pendingTaskId="";const cleaned=document.createElement("div");cleaned.innerHTML=conversation.html||"";cleaned.querySelectorAll(".st").forEach(el=>{const parent=el.parentElement;if(parent?.querySelector(".det"))parent.remove()});conversation.html=cleaned.innerHTML;const temp=document.createElement("div");temp.innerHTML='<div class="md">'+answerHtml(answer)+'</div>';renderArtifactCards(temp,answer);conversation.html=(conversation.html||"")+'<div>'+temp.innerHTML+'</div>';conversation.updatedAt=new Date().toISOString();persistChats();renderList();if(cur?.id===conversation.id){chat.innerHTML=conversation.html;down()}}catch(error){console.warn("[IsaiahAI] Could not resume background task:",error);if(cur?.id===conversation.id){const notice=document.createElement("p");notice.className="md";notice.textContent=String(error?.message||"Background task is still running.");chat.append(notice)}}finally{conversation.resumeRunning=false}})()}
+function resumeBackgroundTask(conversation){if(!conversation?.pendingTaskId||conversation.resumeRunning)return;conversation.resumeRunning=true;(async()=>{try{const account=auth.currentUser;if(!account)throw new Error("Sign in to resume this task.");const idToken=await account.getIdToken(),id=conversation.pendingTaskId;let state;for(let i=0;i<540;i++){const response=await fetch(API_BASE_URL+"/.netlify/functions/tasks?id="+encodeURIComponent(id),{headers:{Authorization:"Bearer "+idToken},cache:"no-store"});state=await response.json().catch(()=>({}));if(!response.ok)throw new Error(state.error||"Could not restore the background task.");if(state.status==="completed"&&state.result)break;if(state.status==="failed")throw new Error(state.error||"The background task failed.");await new Promise(resolve=>setTimeout(resolve,2000))}if(state?.status!=="completed"||!state.result)throw new Error("This task is still running. Reopen this conversation shortly.");const answer=String(state.result.content||state.result.answer||"").trim();if(!answer)throw new Error("The background task finished without a response.");conversation.history=conversation.history||[];if(!conversation.history.some(m=>m.role==="assistant"&&m.taskId===id))conversation.history.push({role:"assistant",content:answer,model:"maw_ai_2_0",timestamp:new Date().toISOString(),taskId:id});conversation.pendingTaskId="";const cleaned=document.createElement("div");cleaned.innerHTML=conversation.html||"";cleaned.querySelectorAll(".st").forEach(el=>{const parent=el.parentElement;if(parent?.querySelector(".det"))parent.remove()});conversation.html=cleaned.innerHTML;const temp=document.createElement("div");temp.innerHTML='<div class="md">'+answerHtml(answer)+'</div>';renderArtifactCards(temp,answer);conversation.html=(conversation.html||"")+'<div>'+temp.innerHTML+'</div>';conversation.updatedAt=new Date().toISOString();persistChats();renderList();if(cur?.id===conversation.id){setChatHtml(conversation.html);down()}}catch(error){console.warn("[IsaiahAI] Could not resume background task:",error);if(cur?.id===conversation.id){const notice=document.createElement("p");notice.className="md";notice.textContent=String(error?.message||"Background task is still running.");chat.append(notice)}}finally{conversation.resumeRunning=false}})()}
 
 const AGENT_MAX_STEPS=12;
-async function reply(text,images=[],files=[]){
- isGenerating=true;fast=false;let fastRequested=false,streamController=new AbortController();const full=/test all gen ui/i.test(text),blk=h('<div></div>');chat.append(blk);const s=status("Thinking",I.spark,()=>{fastRequested=true;streamController.abort()});s.set("Thinking",I.spark,true);blk.append(s.el);down();await sleep(full?900:60);
- if(full){s.set("Searching the web",I.globe,true);s.det.append(h('<p>Checking sources and preparing the response interface.</p>'));await sleep(700);for(const[d,col]of SRC){s.det.append(h('<p class="src"><i style="background:'+col+'">'+d[0].toUpperCase()+'</i>'+d+'</p>'));down();await sleep(170)}s.set("Exploring and organizing information",I.spark,true);s.det.append(h("<p>Previewing the response interface.</p>"));down();await sleep(650);s.set("Generating response",I.dots,false);const preview=h('<div class="md"></div>');blk.append(preview);renderSources(preview,SRC.map(([host])=>({title:host,uri:"https://"+host})),{sample:true});for(const[tag,value]of FULL){const el=preview.appendChild(document.createElement(tag));if(tag==="ul")for(const li of value)await typeInto(el.appendChild(document.createElement("li")),li);else await typeInto(el,value)}s.done("UI preview complete");blk.append(h('<div class="fin">'+I.copy+I.share+'<span>'+I.up+'</span><span class="dn">'+I.up+'</span></div>'));down();isGenerating=false;save();return}
- const selected=MODES[mi];if(!firebaseUser){s.done("Sign in required");blk.append(h('<div class="md"><p>Please sign in with Google from the menu before using IsaiahAI.</p></div>'));down();isGenerating=false;return}
- const imageIntent=!images.length&&(/\b(generate|create|draw|make|paint|illustrate|design|render)\b[\s\S]{0,100}\b(image|picture|pic|photo|illustration|artwork|logo|wallpaper|drawing|painting)\b/i.test(text)||/^\s*(draw|paint|sketch|illustrate)\b/i.test(text))&&!/\b(code|html|svg|css|script|website|app)\b/i.test(text);
+async function reply(text,images=[],files=[],opts={}){
+ const turnId=opts.turnId||("t"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)),turnStart=Date.now(),chatRef=cur;
+ isGenerating=true;activeTurnId=turnId;fast=false;let fastRequested=false,streamController=new AbortController();const full=/test all gen ui/i.test(text),blk=h('<div></div>');blk.dataset.turn=turnId;chat.append(blk);const s=status("Thinking",I.spark,()=>{fastRequested=true;streamController.abort()});s.set("Thinking",I.spark,true);blk.append(s.el);down();await sleep(full?900:60);
+ if(full){s.set("Searching the web",I.globe,true);s.det.append(h('<p>Checking sources and preparing the response interface.</p>'));await sleep(700);for(const[d,col]of SRC){s.det.append(h('<p class="src"><i style="background:'+col+'">'+d[0].toUpperCase()+'</i>'+d+'</p>'));down();await sleep(170)}s.set("Exploring and organizing information",I.spark,true);s.det.append(h("<p>Previewing the response interface.</p>"));down();await sleep(650);s.set("Generating response",I.dots,false);const preview=h('<div class="md"></div>');blk.append(preview);renderSources(preview,SRC.map(([host])=>({title:host,uri:"https://"+host})),{sample:true});for(const[tag,value]of FULL){const el=preview.appendChild(document.createElement(tag));if(tag==="ul")for(const li of value)await typeInto(el.appendChild(document.createElement("li")),li);else await typeInto(el,value)}s.done("UI preview complete");blk.append(h(FIN()));down();isGenerating=false;save();return""}
+ const selected=MODES[mi];if(!firebaseUser){s.done("Sign in required");blk.append(h('<div class="md"><p>Please sign in with Google from the menu before using IsaiahAI.</p></div>'));down();isGenerating=false;return""}
+ // Images come from the chat itself: "make me an image of…", "draw…", "a picture of…".
+ const imageIntent=!images.length&&!opts.voice&&(/\b(generate|create|draw|make|paint|illustrate|design|render|produce|give me|show me|imagine)\b[\s\S]{0,80}?\b(images?|pictures?|pics?|photos?|photographs?|illustrations?|artworks?|art|logos?|icons?|wallpapers?|drawings?|paintings?|sketch(?:es)?|portraits?|posters?|banners?|memes?)\b/i.test(text)||/^\s*(draw|paint|sketch|illustrate|imagine)\b/i.test(text)||/\b(image|picture|photo|drawing|painting|illustration) of\b/i.test(text))&&!/\b(code|html|svg|css|javascript|python|script|component|website|web ?page|function|describe|analy[sz]e|this (?:image|picture|photo))\b/i.test(text);
  const ctx={usedComputer:false,madeSlides:false},segments=[],toolLog=[],newCards=[];
  try{
   let data={},answer="",md=null,wantsWebSearch=false;
@@ -726,19 +877,22 @@ async function reply(text,images=[],files=[]){
    if(wantsWebSearch){s.set("Searching the web",I.globe,true);s.det.append(h("<p>Looking for current pages and checking their sources.</p>"));down()}
    const history=(cur?.history||[]).slice(0,-1).slice(-18);
    const deep=/\b(debug|code|program|build|calculate|math|proof|analy[sz]e|analysis|plan|architecture|step[- ]by[- ]step|deep dive|comprehensive|research|complex|why does|how does .* work)\b/i.test(text);
-   const base={model:selected.id,selectedModel:selected.id,searchWebEnabled:wantsWebSearch,disableWebSearch:!wantsWebSearch,fastResponse:fastRequested,showThinking:false,reasoningEffort:fastRequested?"low":(deep?"medium":"low"),systemInstruction:buildSystemInstruction(selected.id)};
-   const stream=(body,target)=>apiStreamRequest(body,partial=>{answer=partial;if(partial)s.set("Writing response",I.dots,false);target.innerHTML=answerHtml(stripTools(partial));down()},phase=>{const state=String(phase||"").toLowerCase();if(/switch|backup/.test(state))s.set("Switching to a backup model",I.dots,true);else if(/think|reason|plan/.test(state))s.set("Thinking",I.spark,true);else if(/write|generat|stream/.test(state))s.set("Generating response",I.dots,false)},streamController.signal);
+   const base={model:selected.id,selectedModel:selected.id,searchWebEnabled:wantsWebSearch,disableWebSearch:!wantsWebSearch,fastResponse:fastRequested,showThinking:false,reasoningEffort:fastRequested?"low":(deep?"medium":"low"),systemInstruction:buildSystemInstruction(selected.id,{voice:!!opts.voice})};
+   let step=0;
+   // chatId and turnId let the server save the finished reply into this chat if the app closes.
+   const stream=(body,target)=>apiStreamRequest({...body,chatId:chatRef?.docId||chatRef?.id||"",turnId,step:step++},partial=>{answer=partial;if(partial)s.set("Writing response",I.dots,false);target.innerHTML=answerHtml(stripTools(partial));down()},phase=>{const state=String(phase||"").toLowerCase();if(/think|reason|plan|switch|backup/.test(state))s.set("Thinking",I.spark,true);else if(/write|generat|stream/.test(state))s.set("Generating response",I.dots,false)},streamController.signal);
    md=h('<div class="md"></div>');blk.append(md);
    const first={...base,message:text,images,files,history};
    try{data=await stream(first,md)}
    catch(error){if(!fastRequested||error?.name!=="AbortError")throw error;first.fastResponse=true;first.reasoningEffort="low";s.set("Switching to faster response",I.dots,false);streamController=new AbortController();data=await stream(first,md)}
    answer=String(data.content||answer||"");
    const turn=[...history,{role:"user",content:text}];
-   for(let step=0;;step++){
-    const tools=parseTools(answer).slice(0,8),visible=stripTools(answer);
+   for(let loop=0;;loop++){
+    const remembered=saveMemories(answer,blk);
+    const tools=parseTools(answer).filter(t=>t.kind!=="remember").slice(0,8),visible=stripTools(answer);
     md.innerHTML=renderRichAnswer(visible);newCards.push(...renderArtifactCards(md,visible));if(!visible)md.remove();else segments.push(visible);
     if(!tools.length)break;
-    if(step>=AGENT_MAX_STEPS){const note=h('<div class="md"></div>');note.innerHTML=answerHtml("I've paused after "+AGENT_MAX_STEPS+" steps. Say **continue** and I'll keep going.");blk.append(note);segments.push("(Paused after "+AGENT_MAX_STEPS+" steps.)");break}
+    if(loop>=AGENT_MAX_STEPS){const note=h('<div class="md"></div>');note.innerHTML=answerHtml("I've paused after "+AGENT_MAX_STEPS+" steps. Say **continue** and I'll keep going.");blk.append(note);segments.push("(Paused after "+AGENT_MAX_STEPS+" steps.)");break}
     turn.push({role:"assistant",content:answer.slice(0,15000)});
     const results=[];
     for(const tool of tools){
@@ -756,12 +910,23 @@ async function reply(text,images=[],files=[]){
   for(const card of newCards)saveArtifactToDrive(card,{interactive:false}).catch(()=>{});
   if(ctx.usedComputer)saveWorkspaceToDrive().catch(()=>{});
   const final=segments.filter(Boolean).join("\n\n")+(toolLog.length?"\n\n(Tools used: "+toolLog.join(" | ").slice(0,1500)+")":"");
-  if(cur){if(cur.pendingTaskId)cur.pendingTaskId="";cur.history=cur.history||[];cur.history.push({role:"assistant",content:final||"Done.",model:selected.id,timestamp:new Date().toISOString()})}
+  if(chatRef){if(chatRef.pendingTaskId)chatRef.pendingTaskId="";chatRef.history=chatRef.history||[];chatRef.history.push({role:"assistant",content:final||"Done.",model:selected.id,turnId,timestamp:new Date().toISOString()})}
   if(!segments.length&&!blk.querySelector(".tool,.artifact-card,.slides-card,img"))blk.append(h('<div class="md"><p>I received an empty response. Please try again.</p></div>'));
-  s.done(imageIntent?"Image created":"Done");blk.append(h('<div class="fin">'+I.copy+I.share+'<span>'+I.up+'</span><span class="dn">'+I.up+'</span></div>'));down();isGenerating=false;save()
- }catch(error){s.done("Could not complete");const failed=h('<div class="md"></div>');failed.innerHTML=answerHtml("**Request failed:** "+(error?.message||"Unknown error"));blk.append(failed);if(cur){cur.history=cur.history||[];if(segments.length)cur.history.push({role:"assistant",content:segments.join("\n\n"),model:selected.id,timestamp:new Date().toISOString()})}down();isGenerating=false;save()}
+  s.done(imageIntent?"Image created":"Done");blk.append(h(FIN()));down();isGenerating=false;activeTurnId="";save();
+  nameChat(chatRef,text,segments.join("\n\n"));
+  return segments.filter(Boolean).join("\n\n");
+ }catch(error){
+  isGenerating=false;activeTurnId="";
+  // The phone paused the app mid-reply: the server keeps writing and saves the answer into this chat.
+  if(lastHiddenAt>=turnStart&&!imageIntent){s.done("Still finishing");const wait=h('<div class="md"></div>');wait.innerHTML=answerHtml("IsaiahAI kept working while the app was closed. The answer will appear here in a moment.");blk.append(wait);save();integratePendingReplies();return""}
+  s.done("Could not complete");const failed=h('<div class="md"></div>');failed.innerHTML=answerHtml("**Request failed:** "+(error?.message||"Unknown error"));blk.append(failed);if(chatRef){chatRef.history=chatRef.history||[];if(segments.length)chatRef.history.push({role:"assistant",content:segments.join("\n\n"),model:selected.id,turnId,timestamp:new Date().toISOString()})}down();save();throw error}
 }
-function send(t,images=[],files=[]){if(app.dataset.m==="home"||!cur){cur={id:String(Date.now()),ownerId:firebaseUser.uid,t:t.length>34?t.slice(0,34)+"…":t,html:"",history:[]};chats.unshift(cur);renderList();app.dataset.m="chat"}cur.history=cur.history||[];cur.history.push({role:"user",content:t,...(images.length?{images}: {}),...(files.length?{files:files.map(file=>({name:file.name,kind:file.kind||"text"}))}:{})});const userBlock=h('<div class="u">'+esc(t)+'</div>');images.forEach(img=>appendImage(userBlock,img.data,"Image attachment"));chat.append(userBlock,h('<div class="acts">'+I.copy+I.edit+'</div>'));save();down();reply(t,images,files)}
+/* The AI names each chat after its first reply, instead of using the first words typed. */
+async function nameChat(c,message,answer){
+ if(!c||c.named||(c.history||[]).filter(m=>m.role==="user").length!==1)return;c.named=true;
+ try{const d=await apiRequest("/api/title",{message:message.slice(0,1500),reply:stripTools(answer).slice(0,1500)});const title=String(d.title||"").trim();if(title){c.t=title.slice(0,60);c.updatedAt=new Date().toISOString();persistChats(false);if(firebaseUser&&cloudLoaded)syncOneChat(c);renderList()}}catch(error){console.warn("[IsaiahAI] Could not name the chat:",error)}
+}
+function send(t,images=[],files=[],opts={}){if(app.dataset.m==="home"||!cur){cur={id:String(Date.now()),ownerId:firebaseUser.uid,t:t.length>34?t.slice(0,34)+"…":t,html:"",history:[]};chats.unshift(cur);renderList();app.dataset.m="chat"}const turnId="t"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);cur.history=cur.history||[];cur.history.push({role:"user",content:t,turnId,...(images.length?{images}: {}),...(files.length?{files:files.map(file=>({name:file.name,kind:file.kind||"text"}))}:{})});const userBlock=h('<div class="u">'+esc(t)+'</div>');images.forEach(img=>appendImage(userBlock,img.data,"Image attachment"));chat.append(userBlock,h(ACTS()));save();down();return reply(t,images,files,{...opts,turnId}).catch(()=>"")}
 /* The AI's own Linux computer: Alpine Linux in the v86 emulator, running in a Web Worker on this
    device (isaiahcode/linux/vm-worker.js). It is sealed off from the phone's files and has no
    network. Its /workspace folder is saved to the user's Google Drive after each turn. */
@@ -844,15 +1009,25 @@ async function saveWorkspaceToDrive(){
 }
 
 /* Tool blocks the models write in their replies. */
-const TOOL_KINDS="google_action|github_action|run|artifact|image";
+const TOOL_KINDS="google_action|github_action|run|artifact|image|remember";
 const TOOL_RE=new RegExp("\x60\x60\x60("+TOOL_KINDS+")[^\\n]*\\n([\\s\\S]*?)\x60\x60\x60","g");
 const TOOL_OPEN_RE=new RegExp("\x60\x60\x60(?:"+TOOL_KINDS+")[^\\n]*(?:\\n[\\s\\S]*)?$");
 function parseTools(text){return[...String(text||"").matchAll(TOOL_RE)].map(m=>({kind:m[1],body:m[2].trim()}))}
 function stripTools(text){return String(text||"").replace(TOOL_RE,"").replace(TOOL_OPEN_RE,"").replace(/\n{3,}/g,"\n\n").trim()}
 function parseLooseJson(body){const t=String(body||"").trim();try{return JSON.parse(t)}catch{}const m=t.match(/\{[\s\S]*\}|\[[\s\S]*\]/);if(m){try{return JSON.parse(m[0])}catch{}}return null}
-function buildSystemInstruction(modelId){
+const STYLES={balanced:["Balanced","Clear, natural answers with as much detail as the question needs."],concise:["Short","Brief and to the point. Lead with the answer; skip extras unless asked."],detailed:["Detailed","Thorough, well-organized answers with examples and the reasoning behind them."],friendly:["Friendly","Warm, upbeat and encouraging, like a helpful friend."],professional:["Professional","Polished, precise and businesslike."]};
+function personalInstruction(){
+ const p=Profile.data,name=firstName(),lines=[];
+ if(name)lines.push("Their name is "+name+". Use it naturally now and then, not in every reply.");
+ if(p.about)lines.push("About them, in their words: "+String(p.about).slice(0,1200));
+ if(p.memories?.length)lines.push("Things you remember about them:\n"+p.memories.slice(-40).map(m=>"- "+m).join("\n"));
+ const st=STYLES[p.style]||STYLES.balanced;lines.push("How they like replies: "+st[1]);
+ return "THE PERSON YOU'RE TALKING WITH (personalize every reply for them):\n"+lines.join("\n")+"\nMEMORY: When they tell you something lasting about themselves that would help next time (their name, school or job, interests, goals, preferences, people or projects they mention), save it with a block: \x60\x60\x60remember\none short fact, written about them\n\x60\x60\x60. Save only what they'd want remembered, never passwords, money or health details unless they ask. If they ask you to forget something, write \x60\x60\x60remember\nforget: the fact\n\x60\x60\x60.";
+}
+function buildSystemInstruction(modelId,opts={}){
  const persona=modelId==="maw_ai_2_0"?"You are MawAI 2.0 by St.Amour Electronics, an expert coding agent. For every request, first work out the real goal, then actually do the work: build it in your Linux computer, run it, fix what breaks, and deliver the result as an artifact. Keep refinement proportionate for simple tasks and ask one short question only if you are blocked.":modelId==="isaiahai_7_super"?"You are IsaiahAI 7.0 SUPER by St.Amour Electronics, an advanced reasoning and engineering assistant. Understand the user's real goal, reason through constraints and edge cases, and deliver complete, practical results. Use your Linux computer to check your work.":"You are IsaiahAI 7.5 Sparkle by St.Amour Electronics, a highly capable all-purpose assistant. Understand the user's real goal and answer it directly. Be accurate, thoughtful, resourceful and naturally conversational. Use headings and lists where they help, and give enough detail to act on without padding. Never fabricate sources, citations, account information, tool results or completed actions. Keep a warm, confident, respectful voice.";
- return(persona+"\n\n"+COMPUTER_INSTRUCTION+"\n\n"+GOOGLE_AGENT_SYSTEM_INSTRUCTION).slice(0,11800);
+ const voiceNote=opts.voice?"VOICE CONVERSATION: The user is talking to you out loud and will hear your reply spoken. Answer like a person in conversation: usually one to three short sentences, warm and natural. No markdown, lists, headings, tables, code, links or emoji. Don't use tool blocks unless they clearly ask for something only a tool can do.\n\n":"";
+ return(voiceNote+persona+"\n\n"+personalInstruction()+"\n\n"+COMPUTER_INSTRUCTION+"\n\n"+GOOGLE_AGENT_SYSTEM_INSTRUCTION).slice(0,11800);
 }
 
 /* Cards that show each tool the AI used, inline in the chat. */
@@ -932,47 +1107,120 @@ function drawMM(){mm.innerHTML="";MODES.forEach((m,i)=>{const b=h('<button class
 mb.onclick=e=>{e.stopPropagation();setMM(!mm.classList.contains("on"))};document.addEventListener("click",e=>{if(!e.target.closest("#mm"))setMM(false)});
 $("#ml").textContent=MODES[mi].name;mb.insertAdjacentHTML("beforeend",I.chev);drawMM();
 
-/* keyboard:/* keyboard: keep the layout fixed, never zoom */
+/* Feel like an app: the page never zooms or slides when you type. The layout follows the visible
+   area above the keyboard instead of iOS scrolling the whole page. */
 const vv=window.visualViewport;
-if(vv){const fit=()=>{app.style.height=vv.height<innerHeight-120?`calc(${vv.height}px - env(safe-area-inset-top,0px))`:"";scrollTo(0,0)};vv.onresize=vv.onscroll=fit}
+if(vv){const fit=()=>{const kb=vv.height<innerHeight-120;app.style.height=kb?`calc(${vv.height}px - env(safe-area-inset-top,0px))`:"";if(kb)app.dataset.kb="1";else delete app.dataset.kb;document.body.style.transform=vv.offsetTop?`translateY(${vv.offsetTop}px)`:"";if(scrollY)scrollTo(0,0)};vv.addEventListener("resize",fit);vv.addEventListener("scroll",fit);fit()}
+["gesturestart","gesturechange","gestureend"].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{passive:false}));
+q.addEventListener("focus",()=>setTimeout(()=>{scrollTo(0,0);down()},60));
 
-/* orb renderer, shared by home and voice */
+/* The IsaiahAI orb, shared by the home screen and voice mode: a glass sphere with light moving
+   inside it. en() is its energy (0 to 1): the voice level while listening or speaking. */
 function orb(cv,en,on){
- const x=cv.getContext("2d"),D=Math.min(devicePixelRatio||1,2);let W,t=0;
- const sz=()=>{W=cv.clientWidth||300;cv.width=cv.height=W*D;x.setTransform(D,0,0,D,0,0)};sz();addEventListener("resize",sz);
- const RB=[[.1,.5,1,.9,0],[-.2,.42,1.4,-1.1,2.1],[.35,.38,.8,1.3,4],[-.4,.3,1.8,-.7,1]];
- const P=[[26,.05,"50,120,255"],[12,.1,"60,150,255"],[4.5,.3,"130,200,255"],[1.4,.9,"225,245,255"]];
- (function f(){requestAnimationFrame(f);if(!on())return;
-  const e=en(),k=W/340,c=W/2,R=W*.36;t+=.016*(1+e*1.6);
-  x.clearRect(0,0,W,W);
-  let g=x.createRadialGradient(c,c,R*.7,c,c,W*.5);g.addColorStop(0,`rgba(30,110,255,${.4+e*.4})`);g.addColorStop(1,"rgba(0,30,160,0)");x.fillStyle=g;x.fillRect(0,0,W,W);
-  x.save();x.beginPath();x.arc(c,c,R*(1+e*.05),0,7);x.clip();
-  g=x.createRadialGradient(c+R*.35,c+R*.25,0,c,c,R);g.addColorStop(0,"rgba(25,70,170,.7)");g.addColorStop(.65,"rgba(3,10,42,.95)");g.addColorStop(1,"rgba(8,34,110,.95)");x.fillStyle=g;x.fillRect(0,0,W,W);
-  x.globalCompositeOperation="lighter";x.translate(c,c);x.rotate(t*.2);x.lineCap=x.lineJoin="round";
-  for(const[o,a,fr,s,p]of RB)for(const[w,al,col]of P){x.beginPath();
-   for(let i=0;i<=36;i++){const u=i/36,px=(u*2-1)*R*1.15,py=R*(o+a*Math.sin(u*Math.PI*fr*1.7+p+t*s*(1+e))*(.55+.45*Math.sin(u*Math.PI))+e*.1*Math.sin(u*11+t*7));i?x.lineTo(px,py):x.moveTo(px,py)}
-   x.lineWidth=w*k*(1+e*.5);x.strokeStyle=`rgba(${col},${al*(.8+e*.6)})`;x.stroke()}
+ const x=cv.getContext("2d");let W=0,D=1,t=Math.random()*20,e=0;
+ const sz=()=>{D=Math.min(devicePixelRatio||1,2);W=cv.clientWidth||300;cv.width=cv.height=Math.round(W*D);x.setTransform(D,0,0,D,0,0)};sz();addEventListener("resize",sz);
+ const blobs=[[.66,.33,0,"36,104,255"],[.56,-.27,2.1,"0,196,255"],[.5,.21,4.2,"128,86,255"],[.46,-.39,1.3,"70,176,255"],[.36,.47,3.3,"190,230,255"]];
+ (function f(){requestAnimationFrame(f);if(!on())return;if(Math.abs((cv.clientWidth||W)-W)>1)sz();
+  e+=(Math.max(0,Math.min(1,en()))-e)*.14;t+=.011*(1+e*1.6);
+  const c=W/2,k=W/300,R=W*.335*(1+e*.05+Math.sin(t*1.25)*.008);
+  x.setTransform(D,0,0,D,0,0);x.globalCompositeOperation="source-over";x.shadowBlur=0;x.clearRect(0,0,W,W);
+  let g=x.createRadialGradient(c,c,R*.75,c,c,W*.5);g.addColorStop(0,`rgba(40,118,255,${.34+e*.36})`);g.addColorStop(.5,`rgba(22,82,235,${.13+e*.16})`);g.addColorStop(1,"rgba(0,20,120,0)");x.fillStyle=g;x.fillRect(0,0,W,W);
+  x.save();x.beginPath();x.arc(c,c,R,0,Math.PI*2);x.clip();
+  g=x.createRadialGradient(c-R*.32,c-R*.38,R*.05,c,c,R);g.addColorStop(0,"#1c449c");g.addColorStop(.5,"#081a4c");g.addColorStop(1,"#030a26");x.fillStyle=g;x.fillRect(c-R,c-R,2*R,2*R);
+  x.globalCompositeOperation="lighter";
+  for(const[r,sp,ph,col]of blobs){const a=t*sp*2.2+ph,bx=c+Math.cos(a)*R*.4*(1+e*.35),by=c+Math.sin(a*1.27+ph)*R*.36*(1+e*.35),br=R*r*(1+e*.3);g=x.createRadialGradient(bx,by,0,bx,by,br);g.addColorStop(0,`rgba(${col},${.5+e*.32})`);g.addColorStop(.55,`rgba(${col},${.16+e*.12})`);g.addColorStop(1,`rgba(${col},0)`);x.fillStyle=g;x.fillRect(c-R,c-R,2*R,2*R)}
+  x.translate(c,c);x.rotate(Math.sin(t*.21)*.5+t*.05);x.lineCap="round";x.shadowColor="rgba(140,200,255,.95)";x.shadowBlur=9*k;
+  for(let j=0;j<3;j++){x.beginPath();for(let i=0;i<=56;i++){const u=i/56,px=(u*2-1)*R*1.08,py=R*(.15*(j-1)+(.2+e*.2)*Math.sin(u*Math.PI*(1.5+j*.45)+t*(1.1+j*.55)+j*2.2)*Math.sin(u*Math.PI));i?x.lineTo(px,py):x.moveTo(px,py)}x.strokeStyle=j===1?`rgba(230,244,255,${.5+e*.4})`:`rgba(130,195,255,${.32+e*.35})`;x.lineWidth=(j===1?1.7:1.1)*k*(1+e*.7);x.stroke()}
+  x.setTransform(D,0,0,D,0,0);x.globalCompositeOperation="source-over";x.shadowBlur=0;
+  g=x.createRadialGradient(c,c,R*.66,c,c,R);g.addColorStop(0,"rgba(80,160,255,0)");g.addColorStop(.86,`rgba(90,170,255,${.16+e*.2})`);g.addColorStop(1,`rgba(175,218,255,${.6+e*.25})`);x.fillStyle=g;x.fillRect(c-R,c-R,2*R,2*R);
+  g=x.createRadialGradient(c-R*.36,c-R*.5,0,c-R*.36,c-R*.5,R*.6);g.addColorStop(0,"rgba(255,255,255,.5)");g.addColorStop(.32,"rgba(255,255,255,.13)");g.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=g;x.fillRect(c-R,c-R,2*R,2*R);
+  g=x.createRadialGradient(c+R*.22,c+R*.8,0,c+R*.22,c+R*.8,R*.62);g.addColorStop(0,`rgba(90,205,255,${.32+e*.22})`);g.addColorStop(1,"rgba(90,205,255,0)");x.fillStyle=g;x.fillRect(c-R,c-R,2*R,2*R);
   x.restore();
-  g=x.createRadialGradient(c,c,R*.72,c,c,R);g.addColorStop(0,"rgba(30,100,255,0)");g.addColorStop(1,`rgba(70,160,255,${.45+e*.3})`);x.fillStyle=g;x.beginPath();x.arc(c,c,R,0,7);x.fill();
-  x.save();x.translate(c,c);x.rotate(-.5+Math.sin(t*.4)*.35);x.lineCap="round";x.shadowColor="#6ab4ff";x.shadowBlur=14*k;
-  x.strokeStyle="rgba(90,170,255,.5)";x.lineWidth=7*k;x.beginPath();x.arc(0,0,R*.97,-.7,.4);x.stroke();
-  x.strokeStyle="rgba(215,240,255,.95)";x.lineWidth=2.6*k;x.beginPath();x.arc(0,0,R*.985,-1,.7);x.stroke();
-  x.restore();
-  x.strokeStyle="rgba(110,180,255,.35)";x.lineWidth=1;x.beginPath();x.arc(c,c,R,0,7);x.stroke()})()}
+  x.save();x.translate(c,c);x.lineCap="round";x.strokeStyle="rgba(240,248,255,.8)";x.lineWidth=1.5*k;x.beginPath();x.arc(0,0,R-1.2*k,Math.PI*1.06,Math.PI*1.44);x.stroke();
+  x.strokeStyle="rgba(200,230,255,.35)";x.lineWidth=1*k;x.beginPath();x.arc(0,0,R-1.5*k,Math.PI*.18,Math.PI*.42);x.stroke();
+  x.strokeStyle=`rgba(150,205,255,${.3+e*.3})`;x.lineWidth=1;x.beginPath();x.arc(0,0,R-.5,0,Math.PI*2);x.stroke();x.restore()})()}
 
-/* voice mode */
-const voice=$("#voice"),vs=$("#vs"),cameraPreview=$("#voiceCameraPreview"),cameraToggle=$("#cameraToggle"),cameraCapture=$("#cameraCapture");let lvl=0,an,buf,stream,ac,cameraStream=null;
+/* Voice conversations: IsaiahAI listens, works out when you've stopped talking, turns your words
+   into text (Whisper on IsaiahCloud), answers in the chat and speaks the answer. Tap the orb to
+   interrupt it or to talk again. */
+const voice=$("#voice"),vs=$("#vs"),vt=$("#vt"),cameraPreview=$("#voiceCameraPreview"),cameraToggle=$("#cameraToggle"),cameraCapture=$("#cameraCapture");
+let cameraStream=null,vState="off",vStream=null,vCtx=null,vProc=null,vAn=null,vBuf=null,vChunks=[],vPre=[],vSpeechMs=0,vSilenceMs=0,vNoise=.006,vRate=48000,vImage=null,speakT=0;
 $("#vx").innerHTML=I.x;
-async function voiceOn(){voice.classList.add("on");vs.textContent="Listening…";try{stream=await navigator.mediaDevices.getUserMedia({audio:true});ac=new AudioContext();const s=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=256;s.connect(an);buf=new Uint8Array(an.frequencyBinCount)}catch(e){an=null;vs.textContent="Microphone unavailable. Camera can still be enabled separately."}}
-async function toggleVoiceCamera(){if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;cameraPreview.srcObject=null;cameraPreview.hidden=true;cameraToggle.textContent="Turn camera on";cameraCapture.disabled=true;vs.textContent="Camera off. Microphone remains active.";return}if(!navigator.mediaDevices?.getUserMedia){vs.textContent="Camera access is not supported in this browser.";return}try{cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false});cameraPreview.srcObject=cameraStream;cameraPreview.hidden=false;cameraToggle.textContent="Turn camera off";cameraCapture.disabled=false;vs.textContent="Camera is on. IsaiahAI only receives a frame when you tap Share a camera frame."}catch(error){vs.textContent=error?.name==="NotAllowedError"?"Camera permission was denied. Enable it in browser settings if you want to use it.":"Camera unavailable: "+String(error?.message||error)}}
+const setV=(st,text)=>{vState=st;if(text!==undefined)vs.textContent=text};
+function unlockSpeech(){try{if(!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}catch{}}
+function pickVoice(){const all=window.speechSynthesis?.getVoices?.()||[],lang=(navigator.language||"en-US").toLowerCase(),base=lang.split("-")[0];const same=all.filter(v=>String(v.lang).toLowerCase().startsWith(base));const rank=v=>(/premium|enhanced|neural|natural|siri/i.test(v.name)?4:0)+(String(v.lang).toLowerCase()===lang?2:0)+(/samantha|ava|allison|zoe|evan|nathan|google us english|aria|jenny/i.test(v.name)?1:0)+(v.localService?0:.5);return same.sort((a,b)=>rank(b)-rank(a))[0]||null}
+function spokenText(text){return String(text||"").replace(/```[\s\S]*?```/g," ").replace(/!\[[^\]]*\]\([^)]*\)/g,"").replace(/\[([^\]]+)\]\([^)]*\)/g,"$1").replace(/https?:\/\/\S+/g,"").replace(/^#+\s*/gm,"").replace(/[*_`~>|#]/g,"").replace(/\s+/g," ").trim().slice(0,1600)}
+function speak(text){
+ const clean=spokenText(text);if(!clean||!window.speechSynthesis)return Promise.resolve();
+ return new Promise(done=>{
+  speechSynthesis.cancel();setV("speaking",clean.length>150?clean.slice(0,147)+"…":clean);speakT=Date.now();
+  const parts=clean.match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g)||[clean],voiceChoice=pickVoice();let left=parts.length,finished=false;
+  const end=()=>{if(finished)return;finished=true;clearTimeout(guard);done()};
+  const guard=setTimeout(end,clean.length*95+6000);
+  for(const part of parts){const u=new SpeechSynthesisUtterance(part.trim());if(voiceChoice)u.voice=voiceChoice;u.lang=voiceChoice?.lang||navigator.language||"en-US";u.rate=1.03;u.pitch=1;u.onend=u.onerror=()=>{if(--left<=0||vState!=="speaking")end()};speechSynthesis.speak(u)}
+ });
+}
+function listen(){vChunks=[];vPre=[];vSpeechMs=0;vSilenceMs=0;setV("listening",vImage?"Listening… your camera frame will go with what you say":"Listening…")}
+function onAudio(ev){
+ if(vState!=="listening"&&vState!=="hearing")return;
+ const data=ev.inputBuffer.getChannelData(0);let sum=0;for(let i=0;i<data.length;i++)sum+=data[i]*data[i];
+ const rms=Math.sqrt(sum/data.length),ms=data.length/vRate*1000,threshold=Math.max(.014,vNoise*2.8),chunk=new Float32Array(data);
+ if(vState==="listening"){if(rms<threshold)vNoise=vNoise*.96+rms*.04;vPre.push(chunk);if(vPre.length>5)vPre.shift();if(rms>threshold){vState="hearing";vChunks=vPre.slice();vSpeechMs=ms;vSilenceMs=0}return}
+ vChunks.push(chunk);if(rms>threshold*.8){vSpeechMs+=ms;vSilenceMs=0}else vSilenceMs+=ms;
+ const total=vChunks.length*ms;
+ if(vSpeechMs<300&&vSilenceMs>900){listen();return}
+ if((vSilenceMs>1050&&vSpeechMs>=300)||total>30000)finishUtterance();
+}
+function encodeWav(chunks,rate,outRate=16000){
+ let n=0;for(const c of chunks)n+=c.length;const input=new Float32Array(n);let o=0;for(const c of chunks){input.set(c,o);o+=c.length}
+ const ratio=rate/outRate,len=Math.floor(n/ratio),pcm=new Int16Array(len);
+ for(let i=0;i<len;i++){const start=Math.floor(i*ratio),end=Math.min(n,Math.floor((i+1)*ratio));let s=0;for(let j=start;j<end;j++)s+=input[j];const v=Math.max(-1,Math.min(1,s/Math.max(1,end-start)));pcm[i]=v<0?v*32768:v*32767}
+ const buf=new ArrayBuffer(44+pcm.length*2),dv=new DataView(buf),w=(off,str)=>{for(let i=0;i<str.length;i++)dv.setUint8(off+i,str.charCodeAt(i))};
+ w(0,"RIFF");dv.setUint32(4,36+pcm.length*2,true);w(8,"WAVE");w(12,"fmt ");dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,outRate,true);dv.setUint32(28,outRate*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);w(36,"data");dv.setUint32(40,pcm.length*2,true);
+ new Uint8Array(buf,44).set(new Uint8Array(pcm.buffer));return new Uint8Array(buf);
+}
+async function finishUtterance(){
+ const chunks=vChunks;vChunks=[];setV("thinking","Thinking…");
+ try{
+  const data=await apiRequest("/api/transcribe",{audio:bytesToB64(encodeWav(chunks,vRate)),mimeType:"audio/wav",language:(navigator.language||"en").slice(0,2)});
+  const text=String(data.text||"").trim();
+  if(!voice.classList.contains("on"))return;
+  if(text.replace(/[^\p{L}\p{N}]/gu,"").length<2){listen();return}
+  vt.textContent="“"+text+"”";
+  const images=vImage?[vImage]:[];vImage=null;
+  const answer=await send(text,images,[],{voice:true});
+  if(!voice.classList.contains("on"))return;
+  if(answer)await speak(answer);else setV("thinking","IsaiahAI answered in the chat.");
+  if(voice.classList.contains("on"))listen();
+ }catch(error){if(voice.classList.contains("on"))setV("error",(error?.message||"Something went wrong.")+" Tap the orb to try again.")}
+}
+async function voiceOn(){
+ if(!firebaseUser){menu(true);alert("Sign in with Google first, then tap the voice button to talk with IsaiahAI.");return}
+ voice.classList.add("on");unlockSpeech();vt.textContent="";setV("starting","Starting…");
+ if(!navigator.mediaDevices?.getUserMedia){setV("error","Voice isn't supported in this browser.");return}
+ try{
+  vStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  vCtx=new (window.AudioContext||window.webkitAudioContext)();await vCtx.resume();vRate=vCtx.sampleRate;
+  const src=vCtx.createMediaStreamSource(vStream);vAn=vCtx.createAnalyser();vAn.fftSize=512;vAn.smoothingTimeConstant=.7;vBuf=new Uint8Array(vAn.frequencyBinCount);src.connect(vAn);
+  vProc=vCtx.createScriptProcessor(4096,1,1);const sink=vCtx.createGain();sink.gain.value=0;src.connect(vProc);vProc.connect(sink);sink.connect(vCtx.destination);vProc.onaudioprocess=onAudio;
+  if(!voice.classList.contains("on")){voiceOff();return}
+  listen();
+ }catch(error){setV("error",error?.name==="NotAllowedError"?"Microphone access is off. Allow it in Settings, then try again.":"The microphone isn't available right now.")}
+}
+async function toggleVoiceCamera(){if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;cameraPreview.srcObject=null;cameraPreview.hidden=true;cameraToggle.textContent="Turn camera on";cameraCapture.disabled=true;return}if(!navigator.mediaDevices?.getUserMedia){vs.textContent="Camera access is not supported in this browser.";return}try{cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false});cameraPreview.srcObject=cameraStream;cameraPreview.hidden=false;cameraToggle.textContent="Turn camera off";cameraCapture.disabled=false}catch(error){vs.textContent=error?.name==="NotAllowedError"?"Camera permission was denied. Enable it in Settings if you want to use it.":"Camera unavailable: "+String(error?.message||error)}}
 cameraToggle.onclick=toggleVoiceCamera;
-cameraCapture.onclick=()=>{if(!cameraStream||!cameraPreview.videoWidth)return;const canvas=document.createElement("canvas"),scale=Math.min(1,1600/cameraPreview.videoWidth);canvas.width=Math.round(cameraPreview.videoWidth*scale);canvas.height=Math.round(cameraPreview.videoHeight*scale);canvas.getContext("2d").drawImage(cameraPreview,0,0,canvas.width,canvas.height);pendingImages=[{data:canvas.toDataURL("image/jpeg",.84),mimeType:"image/jpeg"}];drawAttachmentPreview();voiceOff();q.placeholder="Ask IsaiahAI about this camera view…";q.focus()};
-function voiceOff(){voice.classList.remove("on");stream&&stream.getTracks().forEach(t=>t.stop());cameraStream&&cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;cameraPreview.srcObject=null;cameraPreview.hidden=true;cameraToggle.textContent="Turn camera on";cameraCapture.disabled=true;ac&&ac.close();stream=ac=an=null}
-const level=()=>{if(an){an.getByteFrequencyData(buf);let s=0;for(const v of buf)s+=v;return Math.min(1,s/buf.length/70)}const n=Date.now();return .3+.25*Math.sin(n/330)*Math.sin(n/870)};
+cameraCapture.onclick=()=>{if(!cameraStream||!cameraPreview.videoWidth)return;const canvas=document.createElement("canvas"),scale=Math.min(1,1600/cameraPreview.videoWidth);canvas.width=Math.round(cameraPreview.videoWidth*scale);canvas.height=Math.round(cameraPreview.videoHeight*scale);canvas.getContext("2d").drawImage(cameraPreview,0,0,canvas.width,canvas.height);vImage={data:canvas.toDataURL("image/jpeg",.84),mimeType:"image/jpeg"};toast("Camera frame ready. Ask about it");if(vState==="listening")listen()};
+function voiceOff(){voice.classList.remove("on");vState="off";try{speechSynthesis.cancel()}catch{}if(vProc){vProc.onaudioprocess=null;try{vProc.disconnect()}catch{}}vStream&&vStream.getTracks().forEach(t=>t.stop());cameraStream&&cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;cameraPreview.srcObject=null;cameraPreview.hidden=true;cameraToggle.textContent="Turn camera on";cameraCapture.disabled=true;vCtx&&vCtx.close().catch(()=>{});vStream=vCtx=vProc=vAn=null;vImage=null}
+$("#vc").onclick=()=>{if(vState==="speaking"){speechSynthesis.cancel();listen()}else if(vState==="error"||vState==="thinking"&&!isGenerating)listen()};
+const level=()=>{
+ if(vState==="speaking"){const n=(Date.now()-speakT)/1000;return .45+.3*Math.abs(Math.sin(n*7.3)*Math.sin(n*2.9+1))}
+ if(vState==="thinking")return .2+.1*Math.sin(Date.now()/260);
+ if(vAn&&(vState==="listening"||vState==="hearing")){vAn.getByteFrequencyData(vBuf);let s=0;for(const v of vBuf)s+=v;return Math.min(1,s/vBuf.length/60)}
+ return .12+.06*Math.sin(Date.now()/700)};
 $("#vx").onclick=voiceOff;
 go.onclick=e=>{if(!q.value.trim()){e.preventDefault();voiceOn()}};
-orb($("#hc"),()=>0,()=>app.dataset.m==="home"&&!voice.classList.contains("on"));
-orb($("#vc"),()=>(lvl+=(level()-lvl)*.15),()=>voice.classList.contains("on"));
+orb($("#hc"),()=>.08+.05*Math.sin(Date.now()/1400),()=>app.dataset.m==="home"&&!voice.classList.contains("on"));
+orb($("#vc"),level,()=>voice.classList.contains("on"));
 renderList();acct();
 
 /* Install prompt for supported mobile browsers. iOS Safari uses the Share menu. */
