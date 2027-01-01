@@ -190,7 +190,7 @@ input,textarea,select{font-size:16px!important}
 .g:active,.ttl:active,#imageBtn:active,#go:active,.nw:active,.fin button:active,.acts button:active,#connectorMenu button:active{transform:scale(.9)}
 .g,.ttl{position:relative;background:var(--glass);border:1px solid var(--glass-edge);-webkit-backdrop-filter:blur(22px) saturate(1.9);backdrop-filter:blur(22px) saturate(1.9);box-shadow:var(--glass-shadow)}
 .g::before,.ttl::before,.comp::before,#mm::before,#connectorMenu::before,.sheet::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(135deg,rgba(255,255,255,.7),rgba(255,255,255,.05) 35%,rgba(255,255,255,0) 60%,rgba(255,255,255,.35));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
-#mm{background:linear-gradient(160deg,rgba(70,100,170,.32),rgba(12,18,36,.62));-webkit-backdrop-filter:blur(40px) saturate(2);backdrop-filter:blur(40px) saturate(2);transition:transform .5s var(--spring),opacity .3s,visibility .3s}
+#mm{background:linear-gradient(160deg,rgba(58,84,146,.6),rgba(10,15,30,.88));-webkit-backdrop-filter:blur(40px) saturate(2);backdrop-filter:blur(40px) saturate(2);transition:transform .5s var(--spring),opacity .3s,visibility .3s}
 /* composer: a lens of glass sitting in the blue glow */
 .comp{height:62px;bottom:calc(14px + env(safe-area-inset-bottom,0px));border-radius:31px;padding:0 8px 0 8px;border:1px solid rgba(255,255,255,.28);background:linear-gradient(180deg,rgba(120,170,255,.16),rgba(150,195,255,.3) 60%,rgba(190,220,255,.42));-webkit-backdrop-filter:blur(28px) saturate(2);backdrop-filter:blur(28px) saturate(2);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),inset 0 -10px 20px rgba(255,255,255,.12),0 14px 40px rgba(15,70,220,.38);transition:box-shadow .3s,transform .4s var(--spring)}
 .comp:focus-within{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.7),inset 0 -10px 20px rgba(255,255,255,.16),0 0 0 4px rgba(120,175,255,.18),0 14px 44px rgba(15,70,220,.5)}
@@ -251,6 +251,28 @@ input,textarea,select{font-size:16px!important}
 #vs{min-height:56px;max-width:330px;font-size:18px;line-height:1.35;color:#cdd7ea;transition:opacity .3s}
 #vt{min-height:20px;max-width:330px;margin:-18px 24px 22px;color:#8d9ab3;font-size:14px;text-align:center;line-height:1.35}
 #vc{cursor:pointer}
+
+/* Slices: apps, games and pages the AI built, running live right in the chat */
+.slice{margin:12px 0;border:1px solid rgba(255,255,255,.16);border-radius:22px;overflow:hidden;background:rgba(255,255,255,.05);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 14px 34px rgba(0,0,0,.35);animation:bubbleIn .5s var(--spring) both;transform-origin:50% 0}
+.slice-head{display:flex;align-items:center;gap:8px;padding:9px 10px 9px 14px;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.03));border-bottom:1px solid rgba(255,255,255,.08)}
+.slice-head b{flex:1;min-width:0;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slice-head .live{font-size:11px;color:#8fe3b0;display:flex;align-items:center;gap:5px}.slice-head .live::before{content:"";width:7px;height:7px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80}
+.slice-head button{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:#cfdaf0;background:rgba(255,255,255,.07);transition:transform .3s var(--pop)}
+.slice-head button:active{transform:scale(.88)}.slice-head svg{width:17px;height:17px}
+.slice-stage{position:relative;height:min(62vh,460px);background:#fff}
+.slice-stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+.slice-play{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:10px;background:radial-gradient(circle at 50% 45%,#13306e,#050b1c);color:#fff;font-size:15px;font-weight:600}
+.slice-play span{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.1));border:1px solid rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 10px 30px rgba(20,80,255,.45);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.slice-play svg{width:28px;height:28px;margin-left:4px}
+.slice .artifact-card{margin:0;border:0;border-radius:0;border-top:1px solid rgba(255,255,255,.08);background:transparent;box-shadow:none}
+/* Unattended access switch in the model menu */
+.mm-sep{height:1px;margin:6px 10px;background:rgba(255,255,255,.12)}
+.ua{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:20px;text-align:left}
+.ua b{display:block;font-size:15px;font-weight:600}.ua small{display:block;color:var(--mute);font-size:12px;line-height:1.3;margin-top:2px}
+.sw{position:relative;flex:0 0 51px;width:51px;height:31px;margin-left:auto;border-radius:16px;background:rgba(255,255,255,.18);transition:background .3s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.3);transition:transform .35s var(--pop)}
+.ua[aria-checked=true] .sw{background:#34c759}.ua[aria-checked=true] .sw::after{transform:translateX(20px)}
+.ttl .ua-badge{font-size:10px;font-weight:700;letter-spacing:.04em;padding:3px 7px;border-radius:9px;background:#34c759;color:#04210d}
 </style>
 </head>
 <body>
@@ -346,8 +368,11 @@ When the user uses @Gmail, @Calendar, @Drive, @Slides, @Tasks or @Contacts, trea
 GITHUB CONNECTOR: When the user uses @GitHub or asks about their GitHub account, repositories, issues, pull requests, workflows or repository files, emit a github_action JSON block. Supported actions: github.user {}; github.repos {}; github.issues {owner,repo,state?}; github.pull_requests {owner,repo,state?}; github.workflows {owner,repo}; github.get_file {owner,repo,path,ref?}; github.create_issue {owner,repo,title,body?,labels?}; github.create_repo {name,description?,private?}; github.save_file {owner,repo,path,message,branch?, content OR workspace_path} (commits one file; workspace_path copies a file from your Linux computer). For repository actions, first identify the owner and repository from the user or by listing their repositories. The app asks the user to confirm every change. Never claim a GitHub action succeeded until its result confirms it.`;
 const COMPUTER_INSTRUCTION=`YOUR LINUX COMPUTER: You have your own isolated Linux computer: Alpine Linux 3.21 (32-bit) in a sandbox on the user's device, with bash, git, python3 (standard library only), ripgrep and busybox (sed, awk, grep, find, tar, base64). It has no internet, no pip or npm, no node and no compiler, so use Python and shell. Work in /workspace. When Google Drive is connected, /workspace is saved to the user's Google Drive after each turn and restored next time.
 Use it whenever it helps: when the user asks you to run commands or code, to build, test or debug something, to calculate or process data, or to make files. To run commands, write a fenced block that starts with \`\`\`run and ends with \`\`\`. The app runs it, shows it to the user, and sends you the output; then continue. Keep each step small, check the output and fix errors. Write files with heredocs (cat > file <<'EOF' ... EOF). Use \`\`\`bash (never \`\`\`run) only for commands meant for the user's own computer.
-DELIVERING WORK: Do not paste long code for the user to copy. Build it in /workspace, test it, then show it as an artifact with a block: \`\`\`artifact
-{"path":"/workspace/app/index.html","title":"Short title"}
+CODING TASKS AND SLICES: For any coding task (a game, app, website, tool, animation, calculator, quiz, visual), build it on your Linux computer, not in the chat. Make a folder such as /workspace/snake/ with index.html (plus style.css and script.js if you like; keep every path relative), check it with shell and Python (for example that the files exist and the HTML is well formed), fix problems, then deliver it as a slice so the user can use or play it right in the chat: \`\`\`slice
+{"path":"/workspace/snake/index.html","title":"Snake"}
+\`\`\` A slice runs the page live inside the app (JavaScript, canvas, touch and keyboard all work; there's no network). Make it work on a phone: touch controls, fits a small screen, no reliance on a physical keyboard. After a slice, tell the user in a sentence or two what you built and how to play or use it, and offer changes. Never paste the whole code into the chat instead.
+DELIVERING OTHER FILES: Do not paste long code for the user to copy. Build it in /workspace, test it, then show it as an artifact with a block: \`\`\`artifact
+{"path":"/workspace/report.md","title":"Short title"}
 \`\`\` The app shows a preview (HTML, SVG, images, PDF, text and code) and saves the file to the user's Google Drive. For presentations use google_action slides.create. To create an image, use \`\`\`image
 {"prompt":"detailed description"}
 \`\`\` Tool blocks may be combined in one reply; they run in order. Never claim a command ran, a test passed or a file was saved unless the results show it.`;
@@ -530,6 +555,9 @@ x:S('<path d="M6 6l12 12M18 6L6 18"/>'),
 wave:S('<path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4" stroke-width="2"/>'),
 arrow:S('<path d="M12 19V5M6 11l6-6 6 6" stroke-width="2.2"/>'),
 down:S('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>'),
+play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
+reload:S('<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>'),
+expand:S('<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>'),
 person:S('<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-4 3.9-6 7.5-6s6.7 2 7.5 6"/>'),
 brain:S('<path d="M9 4.5a3 3 0 0 0-3 3 3 3 0 0 0-1.5 5.3A3.2 3.2 0 0 0 9 18.5V4.5zM15 4.5a3 3 0 0 1 3 3 3 3 0 0 1 1.5 5.3 3.2 3.2 0 0 1-4.5 5.7V4.5z"/>'),
 dots:'<span class="dots"><i></i><i></i><i></i></span>',
@@ -600,7 +628,7 @@ function renderList(){list.innerHTML="";if(!chats.length){const empty=h('<p styl
 /* Reply and message buttons. They are plain markup (data-a) so they keep working in saved chats. */
 const FIN=(fb)=>'<div class="fin"><button type="button" data-a="copy" aria-label="Copy">'+I.copy+'</button><button type="button" data-a="download" aria-label="Download">'+I.down+'</button><button type="button" data-a="share" aria-label="Share">'+I.share+'</button><button type="button" data-a="like" class="up'+(fb==="up"?" on":"")+'" aria-label="Good response" aria-pressed="'+(fb==="up")+'">'+I.up+'</button><button type="button" data-a="dislike" class="dn'+(fb==="down"?" on":"")+'" aria-label="Bad response" aria-pressed="'+(fb==="down")+'">'+I.up+'</button></div>';
 const ACTS=()=>'<div class="acts"><button type="button" data-a="ucopy" aria-label="Copy message">'+I.copy+'</button><button type="button" data-a="uedit" aria-label="Edit message">'+I.edit+'</button></div>';
-function normalizeChat(root){root.querySelectorAll(".fin").forEach(f=>{if(!f.querySelector("button[data-a]"))f.outerHTML=FIN()});root.querySelectorAll(".acts").forEach(a=>{if(!a.querySelector("button[data-a]"))a.outerHTML=ACTS()})}
+let normalizeChat=function(root){root.querySelectorAll(".fin").forEach(f=>{if(!f.querySelector("button[data-a]"))f.outerHTML=FIN()});root.querySelectorAll(".acts").forEach(a=>{if(!a.querySelector("button[data-a]"))a.outerHTML=ACTS()})}
 function setChatHtml(html){chat.innerHTML=html||"";normalizeChat(chat)}
 let toastTimer=0;function toast(text){const t=$("#toast");t.textContent=text;t.classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("on"),1800)}
 async function copyText(text){try{await navigator.clipboard.writeText(text);toast("Copied")}catch{const a=document.createElement("textarea");a.value=text;a.style.cssText="position:fixed;opacity:0";document.body.append(a);a.select();try{document.execCommand("copy");toast("Copied")}catch{toast("Couldn't copy")}a.remove()}}
@@ -650,7 +678,7 @@ onAuthStateChanged(auth,account=>{
  const nextUser=account&&!account.isAnonymous?account:null,nextUid=nextUser?.uid||null;
  firebaseUser=nextUser;user=firebaseUser?.displayName||firebaseUser?.email||null;
  if(nextUid===activeAccountUid){acct();return}
- activeAccountUid=nextUid;Computer.reset();
+ activeAccountUid=nextUid;Computer.reset();try{drawMM();drawTitle()}catch{}
  if(firebaseUser){
   if(sessionStorage.getItem("google_access_token_uid")!==firebaseUser.uid)clearWorkspaceToken();
   CHAT_STORAGE_KEY=CHAT_STORAGE_PREFIX+firebaseUser.uid;chats=loadAccountChats(firebaseUser.uid);cur=null;chat.innerHTML="";app.dataset.m="home";Profile.load(firebaseUser.uid);startCloudSync(firebaseUser);
@@ -810,7 +838,7 @@ function renderRichAnswer(raw){
 }
 function buildRichAnswerMarkup(raw){const holder=document.createElement("div");holder.innerHTML=renderRichAnswer(raw);renderArtifactCards(holder,raw);return holder.innerHTML}
 function renderArtifactCards(container,raw){
- const re=/\`\`\`([a-zA-Z0-9_+.-]*)\n([\s\S]*?)\`\`\`/g;let m;const made=[];while((m=re.exec(String(raw||"")))){const lang=(m[1]||"text").toLowerCase(),code=String(m[2]||"").replace(/\s+$/,"");if(code.split("\n").length<5&&!/^(html|htm|jsx|tsx|svg|css|javascript|js|typescript|ts|json|python|py|xml|md|markdown)$/i.test(lang))continue;const ext=({javascript:"js",typescript:"ts",python:"py",markdown:"md",htm:"html",text:"txt",bash:"sh",shell:"sh"})[lang]||lang||"txt";const label=ARTIFACT_LABEL[lang]||"Generated file";const b=artifactButton(label,label.replace(/ /g,"-").toLowerCase()+"."+ext,ext,new TextEncoder().encode(code));container.append(b);made.push(b)}
+ const re=/\`\`\`([a-zA-Z0-9_+.-]*)\n([\s\S]*?)\`\`\`/g;let m;const made=[];while((m=re.exec(String(raw||"")))){const lang=(m[1]||"text").toLowerCase(),code=String(m[2]||"").replace(/\s+$/,"");if(code.split("\n").length<5&&!/^(html|htm|jsx|tsx|svg|css|javascript|js|typescript|ts|json|python|py|xml|md|markdown)$/i.test(lang))continue;const ext=({javascript:"js",typescript:"ts",python:"py",markdown:"md",htm:"html",text:"txt",bash:"sh",shell:"sh"})[lang]||lang||"txt";const label=ARTIFACT_LABEL[lang]||"Generated file";const b=artifactButton(label,label.replace(/ /g,"-").toLowerCase()+"."+ext,ext,new TextEncoder().encode(code));container.append(ext==="html"&&/<(?:body|script|canvas|div)\b/i.test(code)?sliceFor(b,"Live preview",{autoplay:true}):b);made.push(b)}
  return made;
 }
 const ARTIFACT_LABEL={html:"HTML file",htm:"HTML file",jsx:"React component",tsx:"React component",js:"JavaScript file",javascript:"JavaScript file",css:"CSS file",json:"JSON file",py:"Python file",python:"Python file",svg:"SVG graphic",md:"Markdown document",markdown:"Markdown document",ts:"TypeScript file",typescript:"TypeScript file",sh:"Shell script",bash:"Shell script",csv:"Spreadsheet (CSV)",txt:"Text file",pdf:"PDF document",png:"Image",jpg:"Image",jpeg:"Image",gif:"Image",webp:"Image",xml:"XML file"};
@@ -855,7 +883,11 @@ $("#artifactClose").onclick=()=>{artifactViewer.classList.remove("on");if(viewer
 chat.addEventListener("click",event=>{const button=event.target.closest(".artifact-card");if(button)openArtifact(button)});
 function resumeBackgroundTask(conversation){if(!conversation?.pendingTaskId||conversation.resumeRunning)return;conversation.resumeRunning=true;(async()=>{try{const account=auth.currentUser;if(!account)throw new Error("Sign in to resume this task.");const idToken=await account.getIdToken(),id=conversation.pendingTaskId;let state;for(let i=0;i<540;i++){const response=await fetch(API_BASE_URL+"/.netlify/functions/tasks?id="+encodeURIComponent(id),{headers:{Authorization:"Bearer "+idToken},cache:"no-store"});state=await response.json().catch(()=>({}));if(!response.ok)throw new Error(state.error||"Could not restore the background task.");if(state.status==="completed"&&state.result)break;if(state.status==="failed")throw new Error(state.error||"The background task failed.");await new Promise(resolve=>setTimeout(resolve,2000))}if(state?.status!=="completed"||!state.result)throw new Error("This task is still running. Reopen this conversation shortly.");const answer=String(state.result.content||state.result.answer||"").trim();if(!answer)throw new Error("The background task finished without a response.");conversation.history=conversation.history||[];if(!conversation.history.some(m=>m.role==="assistant"&&m.taskId===id))conversation.history.push({role:"assistant",content:answer,model:"maw_ai_2_0",timestamp:new Date().toISOString(),taskId:id});conversation.pendingTaskId="";const cleaned=document.createElement("div");cleaned.innerHTML=conversation.html||"";cleaned.querySelectorAll(".st").forEach(el=>{const parent=el.parentElement;if(parent?.querySelector(".det"))parent.remove()});conversation.html=cleaned.innerHTML;const temp=document.createElement("div");temp.innerHTML='<div class="md">'+answerHtml(answer)+'</div>';renderArtifactCards(temp,answer);conversation.html=(conversation.html||"")+'<div>'+temp.innerHTML+'</div>';conversation.updatedAt=new Date().toISOString();persistChats();renderList();if(cur?.id===conversation.id){setChatHtml(conversation.html);down()}}catch(error){console.warn("[IsaiahAI] Could not resume background task:",error);if(cur?.id===conversation.id){const notice=document.createElement("p");notice.className="md";notice.textContent=String(error?.message||"Background task is still running.");chat.append(notice)}}finally{conversation.resumeRunning=false}})()}
 
-const AGENT_MAX_STEPS=12;
+// Unattended access: IsaiahAI uses tools and makes changes (email, calendar, GitHub) without asking
+// each time, and keeps working for more steps before it pauses. Off by default; per device and account.
+const uaKey=()=>"isaiahai_unattended:"+(auth.currentUser?.uid||"");
+const unattended=()=>localStorage.getItem(uaKey())==="1";
+const AGENT_STEPS=()=>unattended()?30:12;
 async function reply(text,images=[],files=[],opts={}){
  const turnId=opts.turnId||("t"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)),turnStart=Date.now(),chatRef=cur;
  isGenerating=true;activeTurnId=turnId;fast=false;let fastRequested=false,streamController=new AbortController();const full=/test all gen ui/i.test(text),blk=h('<div></div>');blk.dataset.turn=turnId;chat.append(blk);const s=status("Thinking",I.spark,()=>{fastRequested=true;streamController.abort()});s.set("Thinking",I.spark,true);blk.append(s.el);down();await sleep(full?900:60);
@@ -892,7 +924,7 @@ async function reply(text,images=[],files=[],opts={}){
     const tools=parseTools(answer).filter(t=>t.kind!=="remember").slice(0,8),visible=stripTools(answer);
     md.innerHTML=renderRichAnswer(visible);newCards.push(...renderArtifactCards(md,visible));if(!visible)md.remove();else segments.push(visible);
     if(!tools.length)break;
-    if(loop>=AGENT_MAX_STEPS){const note=h('<div class="md"></div>');note.innerHTML=answerHtml("I've paused after "+AGENT_MAX_STEPS+" steps. Say **continue** and I'll keep going.");blk.append(note);segments.push("(Paused after "+AGENT_MAX_STEPS+" steps.)");break}
+    if(loop>=AGENT_STEPS()){const note=h('<div class="md"></div>');note.innerHTML=answerHtml("I've paused after "+AGENT_STEPS()+" steps. Say **continue** and I'll keep going.");blk.append(note);segments.push("(Paused after "+AGENT_STEPS()+" steps.)");break}
     turn.push({role:"assistant",content:answer.slice(0,15000)});
     const results=[];
     for(const tool of tools){
@@ -1009,7 +1041,7 @@ async function saveWorkspaceToDrive(){
 }
 
 /* Tool blocks the models write in their replies. */
-const TOOL_KINDS="google_action|github_action|run|artifact|image|remember";
+const TOOL_KINDS="google_action|github_action|run|artifact|slice|image|remember";
 const TOOL_RE=new RegExp("\x60\x60\x60("+TOOL_KINDS+")[^\\n]*\\n([\\s\\S]*?)\x60\x60\x60","g");
 const TOOL_OPEN_RE=new RegExp("\x60\x60\x60(?:"+TOOL_KINDS+")[^\\n]*(?:\\n[\\s\\S]*)?$");
 function parseTools(text){return[...String(text||"").matchAll(TOOL_RE)].map(m=>({kind:m[1],body:m[2].trim()}))}
@@ -1026,8 +1058,9 @@ function personalInstruction(){
 }
 function buildSystemInstruction(modelId,opts={}){
  const persona=modelId==="maw_ai_2_0"?"You are MawAI 2.0 by St.Amour Electronics, an expert coding agent. For every request, first work out the real goal, then actually do the work: build it in your Linux computer, run it, fix what breaks, and deliver the result as an artifact. Keep refinement proportionate for simple tasks and ask one short question only if you are blocked.":modelId==="isaiahai_7_super"?"You are IsaiahAI 7.0 SUPER by St.Amour Electronics, an advanced reasoning and engineering assistant. Understand the user's real goal, reason through constraints and edge cases, and deliver complete, practical results. Use your Linux computer to check your work.":"You are IsaiahAI 7.5 Sparkle by St.Amour Electronics, a highly capable all-purpose assistant. Understand the user's real goal and answer it directly. Be accurate, thoughtful, resourceful and naturally conversational. Use headings and lists where they help, and give enough detail to act on without padding. Never fabricate sources, citations, account information, tool results or completed actions. Keep a warm, confident, respectful voice.";
+ const uaNote=unattended()?"UNATTENDED ACCESS IS ON: the user lets you work on your own. Don't stop to ask for permission or confirmation; make sensible choices, use your tools, and keep going until the task is completely finished and checked. Still never do anything destructive or irreversible they didn't ask for.\n\n":"";
  const voiceNote=opts.voice?"VOICE CONVERSATION: The user is talking to you out loud and will hear your reply spoken. Answer like a person in conversation: usually one to three short sentences, warm and natural. No markdown, lists, headings, tables, code, links or emoji. Don't use tool blocks unless they clearly ask for something only a tool can do.\n\n":"";
- return(voiceNote+persona+"\n\n"+personalInstruction()+"\n\n"+COMPUTER_INSTRUCTION+"\n\n"+GOOGLE_AGENT_SYSTEM_INSTRUCTION).slice(0,11800);
+ return(uaNote+voiceNote+persona+"\n\n"+personalInstruction()+"\n\n"+COMPUTER_INSTRUCTION+"\n\n"+GOOGLE_AGENT_SYSTEM_INSTRUCTION).slice(0,11800);
 }
 
 /* Cards that show each tool the AI used, inline in the chat. */
@@ -1045,6 +1078,43 @@ function slidesCard(deck){
  const meta=h('<span class="slides-meta">'+BRAND.slides+'<span><b></b><small></small></span></span>');meta.querySelector("b").textContent=deck.title;meta.querySelector("small").textContent=deck.slideCount+" slides · Google Slides · Saved in your Drive · Tap to open";a.append(meta);return a;
 }
 
+/* Slices. The page is bundled into one document (its local scripts, styles and images are read from
+   the Linux computer and put inline), then runs in a sandboxed frame: it can't reach the app, the
+   user's accounts or the network. */
+async function bundleHtml(path,bytes){
+ let html=new TextDecoder().decode(bytes);const dir=String(path).replace(/\/[^/]*$/,"")||"/workspace";
+ const local=u=>u&&!/^(?:[a-z]+:|\/\/|#)/i.test(u);
+ const abs=u=>{const parts=(u.startsWith("/")?u:dir+"/"+u).split("/"),out=[];for(const p of parts){if(!p||p===".")continue;if(p==="..")out.pop();else out.push(p)}return "/"+out.join("/")};
+ const read=async u=>{try{return await Computer.readFile(abs(u.split(/[?#]/)[0]),8e6)}catch{return null}};
+ const text=b=>new TextDecoder().decode(b);
+ const mime=u=>ARTIFACT_MIME[(u.match(/\.([a-z0-9]+)(?:[?#]|$)/i)?.[1]||"").toLowerCase()]||"application/octet-stream";
+ const swaps=[];
+ const attr=(tag,name)=>{const m=tag.match(new RegExp("\\b"+name+"\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))","i"));return m?(m[1]??m[2]??m[3]):null};
+ for(const m of html.matchAll(/<script\b[^>]*>\s*<\/script>/gi)){const src=attr(m[0],"src");if(!local(src))continue;const b=await read(src);if(b){const open=m[0].replace(/\s+src\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i,"").replace(/<\/script>$/i,"").replace(/\s*>\s*$/,">");swaps.push([m[0],open+text(b).replace(/<\/script/gi,"<\\/script")+"<\/script>"])}}
+ for(const m of html.matchAll(/<link\b[^>]*?rel\s*=\s*["']?stylesheet["']?[^>]*>/gi)){const href=attr(m[0],"href");if(!local(href))continue;const b=await read(href);if(b)swaps.push([m[0],"<style>"+text(b)+"</style>"])}
+ for(const m of html.matchAll(/\b(src|href)\s*=\s*["']?([^"'\s>]+\.(?:png|jpe?g|gif|webp|svg|mp3|wav|ogg|json))["']?/gi)){if(!local(m[2]))continue;const b=await read(m[2]);if(b&&b.length<3e6)swaps.push([m[0],m[1]+'="data:'+mime(m[2])+';base64,'+bytesToB64(b)+'"'])}
+ for(const[a,b]of swaps)html=html.split(a).join(b);
+ // Phones: fit the width, and no zoom inside the slice either.
+ if(!/<meta[^>]+viewport/i.test(html))html=html.replace(/<head[^>]*>/i,m=>m+'<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">')||html;
+ return new TextEncoder().encode(html);
+}
+function sliceFor(card,title,{autoplay=true}={}){
+ const w=document.createElement("div");w.className="slice";
+ w.innerHTML='<div class="slice-head"><b></b><span class="live">Live</span><button type="button" data-s="reload" aria-label="Restart">'+I.reload+'</button><button type="button" data-s="full" aria-label="Open full screen">'+I.expand+'</button></div><div class="slice-stage"></div>';
+ w.querySelector("b").textContent=title||card.dataset.artifactName||"Slice";w.append(card);
+ if(autoplay)playSlice(w);else sliceCover(w);return w;
+}
+function sliceCover(w){const st=w.querySelector(".slice-stage");st.innerHTML='<button type="button" class="slice-play" data-s="play"><span>'+I.play+'</span>Tap to play</button>'}
+function playSlice(w){
+ const card=w.querySelector(".artifact-card"),bytes=card&&cardBytes(card),st=w.querySelector(".slice-stage");
+ if(!bytes){st.innerHTML='<div class="slice-play">This slice is saved in your Google Drive.</div>';return}
+ const f=document.createElement("iframe");f.title=(w.querySelector("b")?.textContent||"Slice")+" (live)";f.setAttribute("sandbox","allow-scripts allow-forms allow-pointer-lock allow-modals allow-popups");f.setAttribute("allow","fullscreen; autoplay; accelerometer; gyroscope; gamepad");f.srcdoc=new TextDecoder().decode(bytes);
+ st.innerHTML="";st.append(f);
+}
+chat.addEventListener("click",e=>{const b=e.target.closest(".slice [data-s]");if(!b)return;e.stopPropagation();const w=b.closest(".slice");
+ if(b.dataset.s==="play"||b.dataset.s==="reload")playSlice(w);else if(b.dataset.s==="full"){const card=w.querySelector(".artifact-card");if(card)openArtifact(card)}},true);
+// Saved chats keep slices as a cover; tap to play again (running every old slice at once would be slow).
+const _normalizeChat=normalizeChat;normalizeChat=function(root){_normalizeChat(root);root.querySelectorAll(".slice").forEach(sliceCover)};
 async function runTool(tool,blk,ctx){
  const shortJson=v=>{try{return JSON.stringify(v,null,1).slice(0,12000)}catch{return String(v)}};
  if(tool.kind==="run"){
@@ -1058,12 +1128,12 @@ async function runTool(tool,blk,ctx){
    return "$ "+cmd+"\n"+(r.output||"(no output)").slice(-7000)+"\n[exit "+r.exitCode+(r.timedOut?", timed out":"")+"; cwd "+r.cwd+"]";
   }catch(error){card.detail(String(error.message||error));card.done("Failed",true);return "$ "+cmd+"\nThe Linux computer failed: "+(error.message||error)}
  }
- if(tool.kind==="artifact"){
+ if(tool.kind==="artifact"||tool.kind==="slice"){
   const spec=parseLooseJson(tool.body),list=(Array.isArray(spec)?spec:[spec]).filter(x=>x&&x.path).slice(0,6);
   if(!list.length)return "artifact: the block needs JSON like {\"path\":\"/workspace/file.html\",\"title\":\"...\"}.";
   const out=[];
   for(const item of list){
-   try{await ensureComputer(()=>{});const bytes=await Computer.readFile(item.path);const card=fileArtifactCard(item.path,item.title,bytes);blk.append(card);down();const saved=await saveArtifactToDrive(card,{interactive:false});out.push("Artifact "+item.path+" ("+bytes.length+" bytes) is shown to the user. Google Drive: "+saved+".")}
+   try{await ensureComputer(()=>{});let bytes=await Computer.readFile(item.path);const isHtml=/\.html?$/i.test(item.path);if(isHtml)bytes=await bundleHtml(item.path,bytes);const card=fileArtifactCard(item.path,item.title,bytes);blk.append(isHtml?sliceFor(card,item.title):card);down();const saved=await saveArtifactToDrive(card,{interactive:false});out.push((isHtml?"Slice "+item.path+" is running live in the chat, so the user can use or play it now":"Artifact "+item.path+" ("+bytes.length+" bytes) is shown to the user")+". Google Drive: "+saved+".")}
    catch(error){const c=toolCard(BRAND.file,"Couldn't show <code></code>");c.el.querySelector("code").textContent=item.path;c.detail(error.message);c.done("Failed",true);blk.append(c.el);out.push("Artifact "+item.path+" failed: "+error.message)}
   }
   return out.join("\n");
@@ -1080,7 +1150,7 @@ async function runTool(tool,blk,ctx){
   try{
    const token=googleTokenFor("full");
    if(!token){card.detail("Google isn't connected in this session.");card.done("Not connected",true);return "google_action "+action+" failed: Google Workspace isn't connected. Ask the user to tap + and choose "+(GOOGLE_LABEL[service]||"the Google app")+" to connect it, then try again."}
-   if(GOOGLE_WRITES.includes(action)&&!confirm("IsaiahAI wants to use "+action+".\n\n"+JSON.stringify(args,null,2).slice(0,1500)+"\n\nAllow this?")){card.done("Cancelled",true);return "google_action "+action+": the user declined. Nothing was changed."}
+   if(GOOGLE_WRITES.includes(action)&&!unattended()&&!confirm("IsaiahAI wants to use "+action+".\n\n"+JSON.stringify(args,null,2).slice(0,1500)+"\n\nAllow this?")){card.done("Cancelled",true);return "google_action "+action+": the user declined. Nothing was changed."}
    const result=prepareGoogleToolResult(action,await runGoogleAgentAction(token,action,args));
    if(action==="slides.create"){blk.append(slidesCard(result));card.detail("Created "+result.url);ctx.madeSlides=true}else card.detail(shortJson(result));
    card.done("Done");down();
@@ -1092,7 +1162,7 @@ async function runTool(tool,blk,ctx){
   const card=toolCard(BRAND.github,"GitHub · "+esc(action.replace(/^github\./,"").replace(/_/g," ")),true);blk.append(card.el);down();
   try{
    if(!githubConnected()){card.done("Not connected",true);return "github_action "+action+" failed: GitHub isn't connected. Ask the user to tap + and choose GitHub to connect it."}
-   if(GITHUB_WRITES.includes(action)&&!confirm("IsaiahAI wants to "+action.replace("github.","").replace(/_/g," ")+" on GitHub.\n\n"+JSON.stringify({...args,content:args.content?String(args.content).slice(0,300)+(String(args.content).length>300?"…":""):undefined},null,2).slice(0,1500)+"\n\nAllow this?")){card.done("Cancelled",true);return "github_action "+action+": the user declined. Nothing was changed."}
+   if(GITHUB_WRITES.includes(action)&&!unattended()&&!confirm("IsaiahAI wants to "+action.replace("github.","").replace(/_/g," ")+" on GitHub.\n\n"+JSON.stringify({...args,content:args.content?String(args.content).slice(0,300)+(String(args.content).length>300?"…":""):undefined},null,2).slice(0,1500)+"\n\nAllow this?")){card.done("Cancelled",true);return "github_action "+action+": the user declined. Nothing was changed."}
    const result=await runGithubAction(action,args);card.detail(shortJson(result));card.done("Done");down();
    return "github_action "+action+" result:\n"+shortJson(result);
   }catch(error){card.detail(error.message);card.done("Failed",true);return "github_action "+action+" failed: "+error.message}
@@ -1103,9 +1173,13 @@ async function runTool(tool,blk,ctx){
 const MODES=[{id:"isaiahai_7_5_sparkle",name:"IsaiahAI 7.5 Sparkle",desc:"All-purpose · creative · text & images"},{id:"isaiahai_7_super",name:"IsaiahAI 7.0 Super",desc:"Advanced reasoning · coding · problem solving"},{id:"maw_ai_2_0",name:"MawAI 2.0",desc:"Mobile coding · debugging · engineering"}],mm=$("#mm"),mb=$("#mb");
 let mi=Math.max(0,MODES.findIndex(m=>m.id===localStorage.getItem("isaiahai_mobile_model")));
 const setMM=o=>{mm.classList.toggle("on",o);mb.setAttribute("aria-expanded",o)};
-function drawMM(){mm.innerHTML="";MODES.forEach((m,i)=>{const b=h('<button class="mi'+(i===mi?' sel':'')+'" role="menuitem"><span><b>'+m.name+'</b><small>'+m.desc+'</small></span>'+I.check+'</button>');b.onclick=()=>{mi=i;localStorage.setItem("isaiahai_mobile_model",m.id);$("#ml").textContent=m.name;drawMM();setMM(false)};mm.append(b)})}
+function drawTitle(){$("#ml").innerHTML=esc(MODES[mi].name)+(unattended()?' <span class="ua-badge">AUTO</span>':"")}
+function drawMM(){mm.innerHTML="";MODES.forEach((m,i)=>{const b=h('<button class="mi'+(i===mi?' sel':'')+'" role="menuitem"><span><b>'+m.name+'</b><small>'+m.desc+'</small></span>'+I.check+'</button>');b.onclick=()=>{mi=i;localStorage.setItem("isaiahai_mobile_model",m.id);drawTitle();drawMM();setMM(false)};mm.append(b)});
+ const on=unattended(),ua=h('<button class="ua" type="button" role="switch" aria-checked="'+on+'"><span><b>Unattended access</b><small>'+(on?"On: IsaiahAI works on its own and doesn't ask before each change.":"IsaiahAI asks before it sends email, changes your calendar or GitHub, or keeps going past 12 steps.")+'</small></span><i class="sw"></i></button>');
+ ua.onclick=e=>{e.stopPropagation();if(!unattended()){if(!confirm("Turn on unattended access?\n\nIsaiahAI will send email, change your calendar and GitHub, and keep working for up to 30 steps without asking you first. You can turn it off here at any time."))return;localStorage.setItem(uaKey(),"1");toast("Unattended access is on")}else{localStorage.removeItem(uaKey());toast("Unattended access is off")}drawMM();drawTitle()};
+ mm.append(h('<div class="mm-sep"></div>'),ua)}
 mb.onclick=e=>{e.stopPropagation();setMM(!mm.classList.contains("on"))};document.addEventListener("click",e=>{if(!e.target.closest("#mm"))setMM(false)});
-$("#ml").textContent=MODES[mi].name;mb.insertAdjacentHTML("beforeend",I.chev);drawMM();
+drawTitle();mb.insertAdjacentHTML("beforeend",I.chev);drawMM();
 
 /* Feel like an app: the page never zooms or slides when you type. The layout follows the visible
    area above the keyboard instead of iOS scrolling the whole page. */
